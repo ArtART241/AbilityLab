@@ -1,0 +1,6 @@
+{
+  "name": "Fireball",
+  "cost": 20,
+  "cooldown": 2,
+  "delivery": { "type": "self", "effects": [ { "type": "heal", "amount": 10 }, ] }
+}

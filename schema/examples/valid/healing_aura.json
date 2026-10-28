@@ -1,0 +1,14 @@
+{
+  "name": "Healing Aura",
+  "cost": 35,
+  "cooldown": 15,
+  "delivery": {
+    "type": "area",
+    "radius": 400,
+    "duration": 6,
+    "tick_interval": 1,
+    "effects": [
+      { "type": "heal", "amount": 10 }
+    ]
+  }
+}

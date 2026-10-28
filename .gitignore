@@ -1,0 +1,34 @@
+# Local tools and model weights (large, not versioned)
+third_party/
+models/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets
+.env
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+
+# Smoke-test outputs (regenerated on demand)
+results/smoke/
+
+# Unreal Engine (generated, rebuilt locally)
+**/Binaries/
+**/Intermediate/
+**/Saved/
+**/DerivedDataCache/
+.vs/
+*.sln
+*.slnx
+*.VC.db
+*.VC.opendb
+*.suo
+*.sdf
+.vsconfig

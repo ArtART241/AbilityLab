@@ -1,0 +1,1 @@
+{ "name": "Slow Rain", "cost": 20, "cooldown": 10, "delivery": { "type": "area", "radius": 400, "duration": 2, "tick_interval": 3, "effects": [ { "type": "damage", "amount": 10, "element": "frost" } ] } }

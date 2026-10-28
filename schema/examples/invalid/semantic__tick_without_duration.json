@@ -1,0 +1,1 @@
+{ "name": "Pulse", "cost": 20, "cooldown": 10, "delivery": { "type": "area", "radius": 400, "duration": 0, "tick_interval": 1, "effects": [ { "type": "damage", "amount": 10, "element": "lightning" } ] } }

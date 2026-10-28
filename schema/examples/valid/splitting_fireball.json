@@ -1,0 +1,24 @@
+{
+  "name": "Splitting Fireball",
+  "cost": 30,
+  "cooldown": 4,
+  "delivery": {
+    "type": "projectile",
+    "speed": 1200,
+    "range": 2000,
+    "on_hit": [
+      { "type": "damage", "amount": 40, "element": "fire" },
+      {
+        "type": "spawn",
+        "count": 3,
+        "spread": 30,
+        "delivery": {
+          "type": "projectile",
+          "speed": 900,
+          "range": 800,
+          "on_hit": [ { "type": "damage", "amount": 15, "element": "fire" } ]
+        }
+      }
+    ]
+  }
+}

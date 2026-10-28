@@ -1,0 +1,1 @@
+{ "name": "Poison Cloud", "cost": 20, "cooldown": 10, "delivery": { "type": "area", "radius": 400, "duration": 5, "effects": [ { "type": "apply_status", "status": "poison", "duration": 2 } ] } }

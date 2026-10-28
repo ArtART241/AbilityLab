@@ -1,0 +1,3 @@
+```json
+{ "name": "Mend", "cost": 10, "cooldown": 3, "delivery": { "type": "self", "effects": [ { "type": "heal", "amount": 30 } ] } }
+```

@@ -1,0 +1,18 @@
+{
+  "name": "Cluster Bomb",
+  "cost": 40,
+  "cooldown": 8,
+  "delivery": {
+    "type": "projectile", "speed": 1000, "range": 1500,
+    "on_hit": [ {
+      "type": "spawn", "count": 3, "spread": 90,
+      "delivery": {
+        "type": "projectile", "speed": 800, "range": 500,
+        "on_hit": [ {
+          "type": "spawn", "count": 3, "spread": 90,
+          "delivery": { "type": "area", "radius": 100, "duration": 0, "effects": [ { "type": "damage", "amount": 5, "element": "fire" } ] }
+        } ]
+      }
+    } ]
+  }
+}

@@ -1,0 +1,1 @@
+{ "name": "Blink", "cost": 10, "cooldown": 3, "delivery": { "type": "self", "effects": [ { "type": "teleport", "distance": 500 } ] } }

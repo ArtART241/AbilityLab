@@ -1,0 +1,1 @@
+{ "name": "Doom", "cost": 10, "cooldown": 3, "delivery": { "type": "cone", "angle": 45, "range": 500, "effects": [ { "type": "damage", "amount": 9999, "element": "arcane" } ] } }

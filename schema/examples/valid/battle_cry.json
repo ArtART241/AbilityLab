@@ -1,0 +1,12 @@
+{
+  "name": "Battle Cry",
+  "cost": 15,
+  "cooldown": 20,
+  "delivery": {
+    "type": "self",
+    "effects": [
+      { "type": "apply_status", "status": "haste", "duration": 5 },
+      { "type": "apply_status", "status": "shield", "duration": 5 }
+    ]
+  }
+}

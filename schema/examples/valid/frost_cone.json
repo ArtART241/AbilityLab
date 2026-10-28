@@ -1,0 +1,14 @@
+{
+  "name": "Frost Breath",
+  "cost": 25,
+  "cooldown": 6,
+  "delivery": {
+    "type": "cone",
+    "angle": 60,
+    "range": 600,
+    "effects": [
+      { "type": "damage", "amount": 25, "element": "frost" },
+      { "type": "apply_status", "status": "slow", "duration": 2.5 }
+    ]
+  }
+}
