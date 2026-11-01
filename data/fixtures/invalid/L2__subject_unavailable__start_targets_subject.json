@@ -1,0 +1,44 @@
+{
+  "name": "Incendio",
+  "style": {
+    "element": "fire",
+    "vfx": "sparks"
+  },
+  "body": {
+    "type": "zone",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "shape": {
+      "kind": "cone",
+      "angle": 40,
+      "length": 6
+    },
+    "duration": 0
+  },
+  "triggers": [
+    {
+      "on": {
+        "event": "start"
+      },
+      "actions": [
+        {
+          "effect": "damage",
+          "target": {
+            "select": "occupants"
+          },
+          "amount": 15,
+          "element": "fire"
+        },
+        {
+          "effect": "apply_state",
+          "target": {
+            "select": "subject"
+          },
+          "state": "burning",
+          "duration": 5
+        }
+      ]
+    }
+  ]
+}

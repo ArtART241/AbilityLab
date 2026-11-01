@@ -1,0 +1,145 @@
+{
+  "name": "Black Hole",
+  "style": {
+    "element": "arcane",
+    "color": "#2A0A3D",
+    "vfx": "swirl"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 15,
+    "max_range": 20,
+    "modifiers": {
+      "stop_on": [
+        "impact",
+        "max_range"
+      ]
+    }
+  },
+  "triggers": [
+    {
+      "on": {
+        "event": "stop"
+      },
+      "actions": [
+        {
+          "spawn": {
+            "spell": {
+              "name": "Event Horizon",
+              "style": {
+                "element": "arcane",
+                "vfx": "swirl"
+              },
+              "body": {
+                "type": "zone",
+                "at": {
+                  "anchor": "this"
+                },
+                "shape": {
+                  "kind": "sphere",
+                  "radius": 6
+                },
+                "duration": 3
+              },
+              "triggers": [
+                {
+                  "on": {
+                    "event": "every",
+                    "interval": 0.1
+                  },
+                  "actions": [
+                    {
+                      "effect": "impulse",
+                      "target": {
+                        "select": "occupants"
+                      },
+                      "direction": "inward",
+                      "strength": 2
+                    }
+                  ]
+                },
+                {
+                  "on": {
+                    "event": "expire"
+                  },
+                  "actions": [
+                    {
+                      "spawn": {
+                        "spell": {
+                          "name": "Collapse",
+                          "style": {
+                            "element": "arcane",
+                            "vfx": "sparks"
+                          },
+                          "body": {
+                            "type": "zone",
+                            "at": {
+                              "anchor": "this"
+                            },
+                            "shape": {
+                              "kind": "sphere",
+                              "radius": 6
+                            },
+                            "duration": 0
+                          },
+                          "triggers": [
+                            {
+                              "on": {
+                                "event": "start"
+                              },
+                              "actions": [
+                                {
+                                  "effect": "damage",
+                                  "target": {
+                                    "select": "occupants"
+                                  },
+                                  "amount": 40
+                                },
+                                {
+                                  "effect": "impulse",
+                                  "target": {
+                                    "select": "occupants"
+                                  },
+                                  "direction": "outward",
+                                  "strength": 10
+                                },
+                                {
+                                  "spawn": {
+                                    "spell": {
+                                      "name": "Aftershock",
+                                      "style": {
+                                        "element": "arcane"
+                                      },
+                                      "body": {
+                                        "type": "zone",
+                                        "at": {
+                                          "anchor": "this"
+                                        },
+                                        "shape": {
+                                          "kind": "sphere",
+                                          "radius": 8
+                                        },
+                                        "duration": 0
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

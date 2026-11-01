@@ -1,59 +1,63 @@
-import json
 from pathlib import Path
 
 import pytest
 
-from harness.dsl.canonical import canonical
-from harness.dsl.validate import load_schema, validate
+from harness.dsl.validate import validate
 
-EXAMPLES = Path(__file__).resolve().parents[2] / "schema" / "examples"
-VALID = sorted((EXAMPLES / "valid").glob("*.json"))
-INVALID = sorted((EXAMPLES / "invalid").glob("*.json"))
+FIXTURES = Path(__file__).resolve().parents[2] / "data" / "fixtures"
+VALID = sorted((FIXTURES / "valid").glob("*.json"))
+INVALID = sorted((FIXTURES / "invalid").glob("*.json"))
 
 
-def test_examples_exist():
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def test_fixtures_exist():
     assert VALID and INVALID
 
 
 @pytest.mark.parametrize("path", VALID, ids=lambda p: p.stem)
-def test_valid_examples(path):
-    result = validate(path.read_text(encoding="utf-8"))
+def test_valid_fixtures_pass_every_level(path):
+    result = validate(read(path))
     assert result.valid, result.issues
+    assert result.levels == {"L0": True, "L1": True, "L2": True}
 
 
 @pytest.mark.parametrize("path", INVALID, ids=lambda p: p.stem)
-def test_invalid_examples_fail_in_expected_layer(path):
-    # file names start with the layer that must catch the error: "<layer>__<case>.json"
-    expected_layer = path.stem.split("__")[0]
-    result = validate(path.read_text(encoding="utf-8"))
+def test_invalid_fixtures_fail_with_expected_level_and_rule(path):
+    # file names: "<level>__<rule>__<case>.json"; each fixture contains exactly one mistake
+    expected_level, expected_rule, _ = path.stem.split("__")
+    result = validate(read(path))
     assert not result.valid
-    assert result.layer == expected_layer, result.issues
+    assert result.level == expected_level, result.issues
+    assert {i.rule for i in result.issues} == {expected_rule}, result.issues
 
 
-def test_schema_error_points_into_the_failing_effect():
-    result = validate((EXAMPLES / "invalid" / "schema__damage_out_of_range.json").read_text(encoding="utf-8"))
-    assert [i.path for i in result.issues] == ["$.delivery.effects[0].amount"]
+def test_levels_after_the_failing_one_are_not_checked():
+    result = validate(read(FIXTURES / "invalid" / "L1__maximum__projectile_too_fast.json"))
+    assert result.levels == {"L0": True, "L1": False, "L2": None}
+
+
+def test_schema_error_points_into_the_meant_variant():
+    # not "... is not valid under any of the given schemas" at the action list
+    result = validate(read(FIXTURES / "invalid" / "L1__required__effect_without_target.json"))
+    assert [(i.path, i.message) for i in result.issues] == \
+        [("$.triggers[0].actions[0]", "'target' is a required property")]
 
 
 def test_semantic_error_reports_nested_path():
-    result = validate((EXAMPLES / "invalid" / "semantic__nested_spawn.json").read_text(encoding="utf-8"))
-    assert [i.path for i in result.issues] == ["$.delivery.on_hit[0].delivery.on_hit[0]"]
+    result = validate(read(FIXTURES / "invalid" / "L2__required_filter__destroy_without_filter.json"))
+    assert [i.path for i in result.issues] == \
+        ["$.triggers[0].actions[0].spawn.spell.triggers[0].actions[2].target"]
 
 
-def test_schema_itself_is_valid_json_schema():
-    assert load_schema()["$schema"].endswith("2020-12/schema")
-
-
-def test_canonical_ignores_key_order_and_number_spelling():
-    a = json.loads('{"cost": 4, "name": "X", "cooldown": 2.0}')
-    b = json.loads('{"name": "X", "cooldown": 2, "cost": 4.0}')
-    assert canonical(a) == canonical(b)
-
-
-def test_canonical_masked_keeps_structure_only():
-    a = {"type": "damage", "amount": 40, "element": "fire"}
-    b = {"type": "damage", "amount": 15, "element": "fire"}
-    c = {"type": "damage", "amount": 15, "element": "frost"}
-    assert canonical(a) != canonical(b)
-    assert canonical(a, mask_numbers=True) == canonical(b, mask_numbers=True)
-    assert canonical(b, mask_numbers=True) != canonical(c, mask_numbers=True)
+def test_to_dict_is_json_ready():
+    result = validate(read(FIXTURES / "invalid" / "L0__json_syntax__markdown_fence.json"))
+    assert result.to_dict() == {
+        "valid": False,
+        "level": "L0",
+        "levels": {"L0": False, "L1": None, "L2": None},
+        "issues": [{"level": "L0", "rule": "json_syntax", "path": "$",
+                    "message": "Expecting value (line 1, column 1)"}],
+    }

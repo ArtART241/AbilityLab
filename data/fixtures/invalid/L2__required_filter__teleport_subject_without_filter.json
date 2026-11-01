@@ -1,0 +1,32 @@
+{
+  "name": "Accio",
+  "style": {
+    "element": "neutral",
+    "color": "#C8D8FF",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "ray",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "range": 25,
+    "direction": "view"
+  },
+  "triggers": [
+    {
+      "on": {
+        "event": "hit"
+      },
+      "actions": [
+        {
+          "effect": "teleport",
+          "target": {
+            "select": "subject"
+          },
+          "to": "caster"
+        }
+      ]
+    }
+  ]
+}

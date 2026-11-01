@@ -1,11 +1,11 @@
-"""Canonical form of ability programs.
+"""Canonical form of Spell DSL programs (extended in Iteration 0, step 3).
 
 Two programs that differ only in key order or number spelling (4 vs 4.0)
 get the same canonical string, so identity checks and tree comparisons
 count real differences only.
 
 With mask_numbers=True every numeric value becomes "#", which leaves the
-structure of a program (delivery types, effect types, enums). That is the
+structure of a program (body types, effects, enums). That is the
 basis for "same structure, different parameters" in the consistency analysis.
 """
 

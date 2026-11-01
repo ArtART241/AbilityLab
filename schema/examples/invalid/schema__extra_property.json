@@ -1,1 +1,0 @@
-{ "name": "Seeker", "cost": 10, "cooldown": 3, "delivery": { "type": "projectile", "speed": 1000, "range": 1500, "homing": true, "on_hit": [ { "type": "damage", "amount": 20, "element": "arcane" } ] } }

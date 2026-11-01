@@ -2,16 +2,17 @@
 
 Prototype and measurement harness for the bachelor thesis *KI-native Videospiele mittels einer domänenspezifischen Sprache und lokal ausgeführter Sprachmodelle* (IU Internationale Hochschule, 2026). A small local language model translates a player's description of an ability into a program in a JSON-based DSL; the program is validated before the game runs it.
 
-Status: **DSL v0 (draft)**, validator v1, smoke test. No measurements yet.
+Status: **Spell DSL v0.1**, Iteration 0 in progress: vocabulary, schema, validator L0–L2. No model harness or measurements yet. Spec: `spell-dsl-v0-handover.md`; known limitations: `CAVEATS.md`.
 
 ## Layout
 
 | Path | Content |
 |---|---|
-| `schema/ability.schema.json` | DSL v0 as JSON Schema (single source of truth) |
-| `schema/examples/` | Valid and invalid example programs; invalid ones are named `<layer>__<case>.json` |
-| `harness/dsl/` | Validator (parse → schema → semantic) and canonical form |
-| `harness/smoke_llm.py` | End-to-end check: model → program → validator |
+| `harness/dsl/vocab.py` | The Spell DSL vocabulary, the single source for schema and validator |
+| `harness/dsl/schema_gen.py` | Generates `schema/spell.schema.json` (do not edit that file by hand) |
+| `harness/dsl/validate.py`, `semantic.py` | Validator: L0 parse → L1 schema → L2 semantic rules |
+| `harness/dsl/canonical.py` | Canonical form for consistency comparisons |
+| `data/fixtures/` | Valid and invalid programs shared by all validators; invalid ones are named `<level>__<rule>__<case>.json` |
 | `scripts/start-llama-server.ps1` | Starts llama-server with the fixed settings |
 
 ## Setup (Windows, NVIDIA GPU)
@@ -29,8 +30,8 @@ py -3.11 -m venv .venv
 ## Usage
 
 ```powershell
-.venv\Scripts\python.exe -m pytest harness/tests              # validator tests
+.venv\Scripts\python.exe -m pytest harness/tests              # tests
+.venv\Scripts\python.exe -m harness.dsl.schema_gen            # regenerate the schema after editing vocab.py
 .venv\Scripts\python.exe -m harness.dsl.validate program.json # validate one program
 .\scripts\start-llama-server.ps1                              # start the model server (port 8080)
-.venv\Scripts\python.exe -m harness.smoke_llm                 # end-to-end smoke test
 ```

@@ -1,0 +1,71 @@
+{
+  "name": "Bouncing Orb",
+  "style": {
+    "element": "arcane",
+    "color": "#9B4DFF"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 6,
+    "gravity": 0,
+    "lifetime": 7,
+    "modifiers": {
+      "bounce": 5
+    }
+  },
+  "triggers": [
+    {
+      "on": {
+        "event": "every",
+        "interval": 0.1
+      },
+      "actions": [
+        {
+          "spawn": {
+            "spell": {
+              "name": "Orb Pulse",
+              "style": {
+                "element": "arcane"
+              },
+              "body": {
+                "type": "zone",
+                "at": {
+                  "anchor": "this"
+                },
+                "shape": {
+                  "kind": "sphere",
+                  "radius": 4
+                },
+                "duration": 0
+              },
+              "triggers": [
+                {
+                  "on": {
+                    "event": "start"
+                  },
+                  "actions": [
+                    {
+                      "effect": "damage",
+                      "target": {
+                        "select": "occupants",
+                        "filter": {
+                          "tags_all": [
+                            "Enemy"
+                          ]
+                        }
+                      },
+                      "amount": 4
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

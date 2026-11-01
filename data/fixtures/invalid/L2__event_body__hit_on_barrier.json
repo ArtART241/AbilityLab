@@ -1,0 +1,40 @@
+{
+  "name": "Ice Wall",
+  "style": {
+    "element": "ice",
+    "color": "#BDEBFF"
+  },
+  "body": {
+    "type": "barrier",
+    "at": {
+      "anchor": "aim_point"
+    },
+    "shape": {
+      "kind": "box",
+      "width": 8,
+      "height": 3,
+      "depth": 1
+    },
+    "lifetime": 4,
+    "blocks": [
+      "projectiles",
+      "creatures"
+    ]
+  },
+  "triggers": [
+    {
+      "on": {
+        "event": "hit"
+      },
+      "actions": [
+        {
+          "effect": "damage",
+          "target": {
+            "select": "subject"
+          },
+          "amount": 10
+        }
+      ]
+    }
+  ]
+}

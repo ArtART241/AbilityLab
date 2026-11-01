@@ -1,9 +1,0 @@
-{
-  "name": "Odd Bolt",
-  "cost": 10,
-  "cooldown": 2,
-  "delivery": {
-    "type": "projectile", "speed": 1000, "range": 1500,
-    "on_hit": [ { "type": "spawn", "count": 1, "spread": 0, "delivery": { "type": "self", "effects": [ { "type": "heal", "amount": 10 } ] } } ]
-  }
-}

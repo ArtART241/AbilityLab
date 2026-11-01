@@ -1,13 +1,14 @@
-"""Validator for ability programs (DSL v0).
+"""Validator for Spell DSL programs (spec §7.1).
 
-Checks a program in three layers and stops at the first layer that fails:
+Checks a program level by level and stops at the first level that fails:
 
-1. parse    - is the text valid JSON?
-2. schema   - does it conform to schema/ability.schema.json?
-3. semantic - rules the schema does not express (cross-field and nesting rules).
+L0  parse    - is the text valid JSON? (nothing is stripped; salvage is L3, later)
+L1  schema   - does it conform to schema/spell.schema.json?
+L2  semantic - rules the schema cannot express (see semantic.py)
 
-The failing layer is part of the result because which layer catches an error
-is itself a measurement (FF2).
+Every issue names its level and a rule id, because which rule a model breaks
+is itself a measurement (FF2). The result records each level as passed
+(True), failed (False) or not checked (None).
 
 CLI:  python -m harness.dsl.validate <file.json | ->
 """
@@ -25,31 +26,39 @@ from typing import Any, Iterator
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError, best_match
 
-SCHEMA_PATH = Path(__file__).resolve().parents[2] / "schema" / "ability.schema.json"
-
-PARSE, SCHEMA, SEMANTIC = "parse", "schema", "semantic"
-
-
-@dataclass(frozen=True)
-class Issue:
-    layer: str
-    path: str  # JSONPath-like location, e.g. "$.delivery.on_hit[1]"
-    message: str
+from harness.dsl import vocab
+from harness.dsl.issues import L0, L1, L2, LEVELS, Issue
+from harness.dsl.schema_gen import SCHEMA_PATH
+from harness.dsl.semantic import semantic_issues
 
 
 @dataclass(frozen=True)
 class ValidationResult:
     valid: bool
-    layer: str | None  # first failing layer, None if valid
+    level: str | None  # first failing level, None if valid
+    levels: dict[str, bool | None]  # per level: passed, failed, or not checked
     issues: tuple[Issue, ...] = ()
-    program: Any = field(default=None, compare=False)  # parsed JSON, if parsing succeeded
+    program: Any = field(default=None, compare=False)  # parsed JSON, if L0 passed
 
     def to_dict(self) -> dict:
         return {
             "valid": self.valid,
-            "layer": self.layer,
+            "level": self.level,
+            "levels": self.levels,
             "issues": [vars(i) for i in self.issues],
         }
+
+
+def _result(failed_at: str | None, issues: tuple[Issue, ...] = (), program: Any = None) -> ValidationResult:
+    levels: dict[str, bool | None] = {}
+    for level in LEVELS:
+        if failed_at is None or LEVELS.index(level) < LEVELS.index(failed_at):
+            levels[level] = True
+        elif level == failed_at:
+            levels[level] = False
+        else:
+            levels[level] = None
+    return ValidationResult(failed_at is None, failed_at, levels, issues, program)
 
 
 @lru_cache(maxsize=1)
@@ -65,29 +74,29 @@ def _schema_validator() -> Draft202012Validator:
 
 
 def validate(text: str) -> ValidationResult:
-    """Validate program text (raw model output) through all three layers."""
+    """Validate program text (raw model output) through all levels."""
     try:
         program = json.loads(text)
     except json.JSONDecodeError as e:
-        issue = Issue(PARSE, "$", f"{e.msg} (line {e.lineno}, column {e.colno})")
-        return ValidationResult(False, PARSE, (issue,))
+        issue = Issue(L0, "json_syntax", "$", f"{e.msg} (line {e.lineno}, column {e.colno})")
+        return _result(L0, (issue,))
     return validate_program(program)
 
 
 def validate_program(program: Any) -> ValidationResult:
-    """Validate an already parsed program (schema and semantic layers)."""
+    """Validate an already parsed program (L1 and L2)."""
     schema_issues = tuple(_schema_issues(program))
     if schema_issues:
-        return ValidationResult(False, SCHEMA, schema_issues, program)
+        return _result(L1, schema_issues, program)
 
-    semantic_issues = tuple(_semantic_issues(program))
-    if semantic_issues:
-        return ValidationResult(False, SEMANTIC, semantic_issues, program)
+    rule_issues = tuple(semantic_issues(program))
+    if rule_issues:
+        return _result(L2, rule_issues, program)
 
-    return ValidationResult(True, None, (), program)
+    return _result(None, (), program)
 
 
-# --- schema layer -------------------------------------------------------------
+# --- L1: schema ----------------------------------------------------------------
 
 def _schema_issues(program: Any) -> Iterator[Issue]:
     errors = sorted(_schema_validator().iter_errors(program), key=lambda e: list(e.path))
@@ -96,61 +105,60 @@ def _schema_issues(program: Any) -> Iterator[Issue]:
 
 
 def _most_specific(error: ValidationError) -> Issue:
-    """For oneOf failures, report the error from the branch the program meant.
+    """For oneOf failures, report the error from the variant the program meant.
 
-    Every oneOf branch is discriminated by its "type" const. If exactly one
-    branch accepts the program's "type", its errors are the relevant ones;
-    if none does, the type itself is unknown.
-    Without this, an out-of-range value deep inside an effect is reported only
-    as "... is not valid under any of the given schemas" at the delivery.
+    Every variant is recognisable by its tag ("type": "zone", "effect": "damage")
+    or, for wrapped actions, by its single key ("spawn", "set_motion"). If the
+    program names a variant, that variant's own error is the relevant one;
+    otherwise the tag itself is unknown. Without this, a wrong value deep inside
+    an effect is reported only as "... is not valid under any of the given schemas".
     """
     while error.validator == "oneOf" and error.context:
+        if not isinstance(error.instance, dict):
+            return Issue(L1, "type", error.json_path, f"{error.instance!r} is not an object")
         branches: dict[int, list[ValidationError]] = defaultdict(list)
         for sub in error.context:
             branches[sub.relative_schema_path[0]].append(sub)
-        meant = [errs for errs in branches.values() if not any(_is_type_mismatch(e) for e in errs)]
-        if not meant:
-            allowed = [e.validator_value for e in error.context if _is_type_mismatch(e)]
-            found = error.instance.get("type") if isinstance(error.instance, dict) else None
-            return Issue(SCHEMA, f"{error.json_path}.type", f"unknown type {found!r}, expected one of {allowed}")
-        error = best_match(meant[0] if len(meant) == 1 else error.context)
-    return Issue(SCHEMA, error.json_path, error.message)
+        meant = [i for i, ref in enumerate(error.validator_value) if _is_meant(ref, error.instance)]
+        if not meant or not branches[meant[0]]:
+            return _unknown_variant(error)
+        error = best_match(branches[meant[0]])
+    return Issue(L1, str(error.validator), error.json_path, error.message)
 
 
-def _is_type_mismatch(error: ValidationError) -> bool:
-    return error.validator == "const" and list(error.relative_path) == ["type"]
+def _variant_key(ref: dict) -> tuple[str, str | None]:
+    """(key, value) that identifies a oneOf branch: its tag and tag value, or its wrapper key."""
+    definition = load_schema()["$defs"][ref["$ref"].removeprefix("#/$defs/")]
+    for key, prop in definition["properties"].items():
+        if "const" in prop:
+            return key, prop["const"]
+    return definition["required"][0], None
 
 
-# --- semantic layer -------------------------------------------------------------
+def _is_meant(ref: dict, instance: dict) -> bool:
+    key, value = _variant_key(ref)
+    return instance.get(key) == value if value is not None else key in instance
 
-def _semantic_issues(program: dict) -> Iterator[Issue]:
-    yield from _check_delivery(program["delivery"], "$.delivery", spawned=False)
 
+def _unknown_variant(error: ValidationError) -> Issue:
+    keys = [_variant_key(ref) for ref in error.validator_value]
+    instance = error.instance
 
-def _check_delivery(delivery: dict, path: str, spawned: bool) -> Iterator[Issue]:
-    kind = delivery["type"]
+    if "spawn" in instance and ("spawn", None) not in keys and ("effect", "damage") in keys:
+        return Issue(L1, "max_depth", f"{error.json_path}.spawn",
+                     f"spawn is not allowed here: the maximum nesting depth is {vocab.MAX_DEPTH}")
 
-    if spawned and kind == "self":
-        yield Issue(SEMANTIC, path, "a spawned delivery cannot be 'self' (there is no caster at the spawn point)")
-
-    if kind == "area":
-        duration = delivery["duration"]
-        tick = delivery.get("tick_interval")
-        if duration == 0 and tick is not None:
-            yield Issue(SEMANTIC, path, "tick_interval is set, but duration 0 means a single burst")
-        elif duration > 0 and tick is None:
-            yield Issue(SEMANTIC, path, "an area with duration > 0 needs a tick_interval")
-        elif tick is not None and tick > duration:
-            yield Issue(SEMANTIC, path, f"tick_interval ({tick}) is longer than duration ({duration})")
-
-    for key in ("effects", "on_hit", "on_expire"):
-        for i, effect in enumerate(delivery.get(key, [])):
-            if effect["type"] != "spawn":
-                continue
-            effect_path = f"{path}.{key}[{i}]"
-            if spawned:
-                yield Issue(SEMANTIC, effect_path, "spawned deliveries may not spawn again (max. nesting depth 2)")
-            yield from _check_delivery(effect["delivery"], f"{effect_path}.delivery", spawned=True)
+    tags: dict[str, list[str]] = defaultdict(list)
+    for key, value in keys:
+        if value is not None:
+            tags[key].append(value)
+    for tag, allowed in tags.items():
+        if tag in instance:
+            return Issue(L1, "unknown_variant", f"{error.json_path}.{tag}",
+                         f"unknown {tag} {instance[tag]!r}, expected one of {allowed}")
+    expected = [f"'{key}'" for key in tags] + [f"'{key}'" for key, value in keys if value is None]
+    return Issue(L1, "unknown_variant", error.json_path,
+                 f"expected an object with one of the keys {', '.join(expected)}")
 
 
 # --- CLI ----------------------------------------------------------------------

@@ -58,20 +58,6 @@ The DSL uses metres, seconds and m/s; Unreal uses centimetres. The interpreter h
 
 `AD01-dsl-abstraction-level.md` lives in the claude.ai project. Its gist ("middle ground" complexity) is summarised in spec §2. If the thesis cites it as an appendix or design record, export it into the repo.
 
-### C-09 – Old ability schema v0 is superseded
-*Noted 30.10.2026*
-
-The following still implement the old, small ability DSL (commit `b83b955`):
-- `schema/ability.schema.json`
-- `schema/examples/`
-- `harness/dsl/validate.py`
-- `harness/tests/test_validate.py`
-- `harness/smoke_llm.py`
-
-Until they are replaced they are not the Spell DSL, and their tests passing says nothing about the new spec.
-
-*Update 30.10. (step 1):* the new schema exists alongside them (`schema/spell.schema.json`, `data/fixtures/`, `harness/tests/test_spell_schema.py`). The old files are removed in step 2, when the validator is rewritten for the Spell DSL. The canonical form follows in step 3 and the smoke test in step 4.
-
 ### C-10 – Scope: vocabulary size vs. 4B model and UE time box
 *Noted 30.10.2026*
 
@@ -95,19 +81,51 @@ Until they are replaced they are not the Spell DSL, and their tests passing says
 - **Effect:** few-shot examples and fixtures should use the same order (the fixtures in `data/fixtures/valid` do). Otherwise the free and constrained modes see examples that the grammar itself could never produce.
 - **Comparison:** the canonical form sorts keys, so order never counts as a difference.
 
-### C-13 – Semantic (L2) rules collected for step 2
-*Noted 30.10.2026*
+### C-14 – The entity budget check is an estimate
+*Noted 01.11.2026 (step 2)*
 
-These came up while writing the schema; the schema can't express them:
-- `nearest` needs a `range`, except as the target of a `target_in_range` event.
-- A projectile needs `max_range` or `lifetime` (or both), otherwise it never ends.
-- `offset` must not be empty (`{}`).
-- `ring` shape: `inner` < `outer`.
-- `formation` only makes sense with `count` > 1, and `count` > 1 requires `formation` (spec §7.1).
-- Plus the spec's own §7.1 rules.
+- **What L2 does:** rule `entity_budget` computes an upper bound of the bodies a cast can create:
+  - each body counts once per `count`;
+  - `every` fires lifespan ÷ interval times;
+  - a projectile `hit` fires 1 + pierce + bounce times;
+  - every other event fires once.
+- **The gap:** `enter` is counted once, although it fires for every entity that enters. A zone that spawns on `enter` can therefore exceed the budget at runtime.
+- **Consequence:** the engine must enforce the budget itself (spec §5.4), and L2 only rejects programs that are certain to exceed it.
+
+### C-15 – The spec text lags behind the step 1–2 decisions
+*Noted 01.11.2026*
+
+The decisions marked `# DECISION:` in `vocab.py` and `semantic.py` are not yet in `spell-dsl-v0-handover.md`:
+- defaults for optional parameters;
+- omitted instead of empty lists;
+- one parameter per formation;
+- teleport uses `target`;
+- orb motion as a word;
+- `nearest.range`;
+- `max_range` default 100;
+- `enter` counted once.
+
+**To do:** fold them into the spec when Iteration 0 is finished (together with the CHANGELOG, step 6).
 
 ---
 
 ## Resolved
 
-*(none yet)*
+### C-09 – Old ability schema v0 is superseded
+*Noted 30.10.2026 · Resolved 01.11.2026 (Iteration 0, step 2)*
+
+The old ability DSL (commit `b83b955`) was replaced step by step:
+- **Step 1:** the Spell DSL schema and valid fixtures were added alongside it.
+- **Step 2:** the validator was rewritten for the Spell DSL. `schema/ability.schema.json`, `schema/examples/` and `harness/smoke_llm.py` were deleted. The smoke test put the whole schema into the prompt, and the new schema (~10k tokens) doesn't fit the 4096-token context; step 4 (`run.py`) replaces it.
+
+### C-13 – Semantic (L2) rules collected for step 2
+*Noted 30.10.2026 · Resolved 01.11.2026 (Iteration 0, step 2)*
+
+All rules are implemented in `harness/dsl/semantic.py`, each with an invalid fixture:
+- `nearest_range`
+- `empty_object` (covers empty `offset`, `filter`, `modifiers`)
+- `ring_radii`
+- `formation_count`
+- the spec §7.1 rules
+
+One exception, "a projectile needs `max_range` or `lifetime`", was **dropped**: four spec examples set neither. Instead `max_range` defaults to 100 m, the schema maximum, so every projectile ends.

@@ -222,7 +222,10 @@ BODY = Union("body", "type", (
         req("speed", Num(1, 80)),
         opt("direction", Enum(DIRECTIONS), default="view"),
         opt("gravity", Num(0, 2), default=0),
-        opt("max_range", Num(1, 100)),
+        # DECISION: default = the maximum, so a projectile that hits nothing always
+        # ends. Several spec examples (Glacius, Avada Kedavra, ...) set neither
+        # max_range nor lifetime.
+        opt("max_range", Num(1, 100), default=100),
         opt("lifetime", Num(0.1, 180)),
         opt("count", Int(1, 8), default=1),
         opt("formation", Ref("formation")),
@@ -324,3 +327,20 @@ DEFINITIONS: dict[str, Struct | Union] = {d.name: d for d in (
 
 # Definitions that contain a spawn path and therefore exist once per depth level.
 DEPTH_SCOPED = ("spell", "trigger", "action", "spawn", "spawn_action")
+
+
+# --- Engine limits (spec §5.4) ----------------------------------------------------
+
+ENTITY_BUDGET = 32  # max. spell bodies one cast may create in total
+
+
+# --- Helpers ----------------------------------------------------------------------
+
+def variant(union: Union, name: str) -> Struct:
+    return next(v for v in union.variants if v.name == name)
+
+
+def with_defaults(struct: Struct, obj: dict) -> dict:
+    """obj with every left-out optional field set to its documented default."""
+    defaults = {f.name: f.default for f in struct.fields if f.default is not None}
+    return {**defaults, **obj}

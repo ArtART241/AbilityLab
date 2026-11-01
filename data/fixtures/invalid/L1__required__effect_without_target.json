@@ -1,0 +1,27 @@
+{
+  "name": "Glacius",
+  "style": {
+    "element": "ice"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 35
+  },
+  "triggers": [
+    {
+      "on": {
+        "event": "hit"
+      },
+      "actions": [
+        {
+          "effect": "apply_state",
+          "state": "frozen",
+          "duration": 6
+        }
+      ]
+    }
+  ]
+}
