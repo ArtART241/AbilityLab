@@ -1,0 +1,37 @@
+{
+  "name": "Avada Kedavra",
+  "style": {
+    "element": "arcane",
+    "color": "#22FF44"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 60,
+    "modifiers": {
+      "aim_assist": "strong"
+    }
+  },
+  "triggers": [
+    {
+      "on": {
+        "event": "hit"
+      },
+      "actions": [
+        {
+          "effect": "kill",
+          "target": {
+            "select": "subject",
+            "filter": {
+              "tags_all": [
+                "Creature"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

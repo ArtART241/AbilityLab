@@ -1,0 +1,35 @@
+{
+  "name": "Depulso",
+  "style": {
+    "element": "neutral"
+  },
+  "body": {
+    "type": "ray",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "range": 25
+  },
+  "triggers": [
+    {
+      "on": {
+        "event": "hit"
+      },
+      "actions": [
+        {
+          "effect": "impulse",
+          "target": {
+            "select": "subject",
+            "filter": {
+              "tags_all": [
+                "Movable"
+              ]
+            }
+          },
+          "direction": "away_from_caster",
+          "strength": 12
+        }
+      ]
+    }
+  ]
+}

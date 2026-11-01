@@ -1,0 +1,34 @@
+{
+  "name": "Teleport Beacon",
+  "style": {
+    "element": "arcane",
+    "color": "#B04CFF"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 20,
+    "lifetime": 30,
+    "modifiers": {
+      "stick_on_impact": true
+    }
+  },
+  "triggers": [
+    {
+      "on": {
+        "event": "recast"
+      },
+      "actions": [
+        {
+          "effect": "teleport",
+          "target": {
+            "select": "caster"
+          },
+          "to": "this"
+        }
+      ]
+    }
+  ]
+}

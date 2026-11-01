@@ -39,7 +39,9 @@ The spec suggests creative names of usually 1–4 words. This is a hint in the p
 ### C-05 – `set_motion` is still open but already used
 *Noted 30.10.2026*
 
-Spec §8 Q1 (`set_motion` vs. despawn/respawn) is undecided, yet the *Orbiting Blades* example uses `set_motion`. Decide before the schema generator is final.
+Spec §8 Q1 (`set_motion` vs. despawn/respawn) is undecided, yet the *Orbiting Blades* example uses `set_motion`. Decide before the DSL freeze.
+
+*Update 30.10. (step 1):* `set_motion` and `kill` (§8 Q2, also open) are both **in** `vocab.py` provisionally, so the examples that use them (Orbiting Blades, Avada Kedavra) validate. If either gets dropped, remove it there and delete the affected fixture.
 
 ### C-06 – Placement resolution needs checking in UE
 *Noted 30.10.2026*
@@ -59,20 +61,50 @@ The DSL uses metres, seconds and m/s; Unreal uses centimetres. The interpreter h
 ### C-09 – Old ability schema v0 is superseded
 *Noted 30.10.2026*
 
-The following still implement the old, small ability DSL (commit `b83b955`) and will be replaced in Iteration 0, step 1:
+The following still implement the old, small ability DSL (commit `b83b955`):
 - `schema/ability.schema.json`
 - `schema/examples/`
 - `harness/dsl/validate.py`
-- `harness/tests/`
+- `harness/tests/test_validate.py`
 - `harness/smoke_llm.py`
 
-Until then they are not the Spell DSL. Their tests passing says nothing about the new spec.
+Until they are replaced they are not the Spell DSL, and their tests passing says nothing about the new spec.
+
+*Update 30.10. (step 1):* the new schema exists alongside them (`schema/spell.schema.json`, `data/fixtures/`, `harness/tests/test_spell_schema.py`). The old files are removed in step 2, when the validator is rewritten for the Spell DSL. The canonical form follows in step 3 and the smoke test in step 4.
 
 ### C-10 – Scope: vocabulary size vs. 4B model and UE time box
 *Noted 30.10.2026*
 
 - **Prompt and model:** every extra verb makes the prompt longer and gives small models more ways to fail. Keep the vocabulary at roughly the v0.1 size until the DSL freeze (≈ mid-November).
 - **UE interpreter:** it is time-boxed (~30 h) and only needs a subset at first (projectile, zone, damage, impulse, one state; see spec §9 "After Iteration 0"). The rest is a limitation, not a failure.
+
+### C-11 – The grammar allows long decimal spellings, and the model uses them
+*Found 30.10.2026 (llama-server check of the generated schema)*
+
+- **What happened:** with only a two-line system prompt (no vocabulary doc, no examples), Gemma 3 4B under the constraint wrote numbers like `10.000000000000000`. The grammar allows up to 16 decimal digits.
+- **Cost:** one output took 772 tokens instead of ~200, i.e. 13 s instead of ~4 s.
+- **Same output:** it also repeated one action until the list limit of 6 (greedy decoding, T = 0).
+- **Effect:** inflates latency (FF1) and token counts, and depends on prompt quality.
+- **To check in step 4:** whether few-shot examples with short numbers (`1.5`, `40`) fix it. If not, cap the decimal digits in the schema (`pattern` doesn't apply to numbers, so it would need a grammar-level fix), or document it.
+- **Canonical form:** must normalise number spelling (it already does: `10.0` → `10`).
+
+### C-12 – Constrained decoding fixes the key order
+*Found 30.10.2026 (llama.cpp source, `_build_object_rule`)*
+
+- **Rule:** under the grammar, an object's keys come out as required keys first, then optional keys, each group in schema order. `vocab.py` declares fields in exactly that order.
+- **Effect:** few-shot examples and fixtures should use the same order (the fixtures in `data/fixtures/valid` do). Otherwise the free and constrained modes see examples that the grammar itself could never produce.
+- **Comparison:** the canonical form sorts keys, so order never counts as a difference.
+
+### C-13 – Semantic (L2) rules collected for step 2
+*Noted 30.10.2026*
+
+These came up while writing the schema; the schema can't express them:
+- `nearest` needs a `range`, except as the target of a `target_in_range` event.
+- A projectile needs `max_range` or `lifetime` (or both), otherwise it never ends.
+- `offset` must not be empty (`{}`).
+- `ring` shape: `inner` < `outer`.
+- `formation` only makes sense with `count` > 1, and `count` > 1 requires `formation` (spec §7.1).
+- Plus the spec's own §7.1 rules.
 
 ---
 

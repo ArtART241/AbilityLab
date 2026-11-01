@@ -1,0 +1,28 @@
+{
+  "name": "Protego",
+  "style": {
+    "element": "arcane",
+    "color": "#4FA8FF",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "barrier",
+    "at": {
+      "anchor": "caster",
+      "offset": {
+        "forward": 1.5
+      }
+    },
+    "shape": {
+      "kind": "disc",
+      "radius": 1
+    },
+    "lifetime": 4,
+    "blocks": [
+      "projectiles",
+      "spells",
+      "zones"
+    ],
+    "follows_caster": true
+  }
+}

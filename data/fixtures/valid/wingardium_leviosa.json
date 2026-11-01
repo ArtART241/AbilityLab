@@ -1,0 +1,35 @@
+{
+  "name": "Wingardium Leviosa",
+  "style": {
+    "element": "neutral"
+  },
+  "body": {
+    "type": "ray",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "range": 20
+  },
+  "triggers": [
+    {
+      "on": {
+        "event": "hit"
+      },
+      "actions": [
+        {
+          "effect": "apply_state",
+          "target": {
+            "select": "subject",
+            "filter": {
+              "tags_all": [
+                "Movable"
+              ]
+            }
+          },
+          "state": "levitating",
+          "duration": 10
+        }
+      ]
+    }
+  ]
+}

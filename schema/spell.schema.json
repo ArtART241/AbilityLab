@@ -1,0 +1,1730 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spell",
+  "description": "Spell DSL v0.1, generated from harness/dsl/vocab.py - do not edit by hand. Max nesting depth 2. Units: metres, seconds, m/s, degrees.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "creative name, usually 1-4 words"
+    },
+    "style": {
+      "$ref": "#/$defs/style"
+    },
+    "body": {
+      "$ref": "#/$defs/body"
+    },
+    "properties": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/property"
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "triggers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/trigger_0"
+      },
+      "minItems": 1,
+      "maxItems": 6
+    }
+  },
+  "required": [
+    "name",
+    "style",
+    "body"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "action_0": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/effect_damage"
+        },
+        {
+          "$ref": "#/$defs/effect_heal"
+        },
+        {
+          "$ref": "#/$defs/effect_apply_state"
+        },
+        {
+          "$ref": "#/$defs/effect_remove_state"
+        },
+        {
+          "$ref": "#/$defs/effect_impulse"
+        },
+        {
+          "$ref": "#/$defs/effect_carry"
+        },
+        {
+          "$ref": "#/$defs/effect_teleport"
+        },
+        {
+          "$ref": "#/$defs/effect_modify_property"
+        },
+        {
+          "$ref": "#/$defs/effect_destroy"
+        },
+        {
+          "$ref": "#/$defs/effect_kill"
+        },
+        {
+          "$ref": "#/$defs/set_motion_action"
+        },
+        {
+          "$ref": "#/$defs/spawn_action_0"
+        }
+      ]
+    },
+    "action_1": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/effect_damage"
+        },
+        {
+          "$ref": "#/$defs/effect_heal"
+        },
+        {
+          "$ref": "#/$defs/effect_apply_state"
+        },
+        {
+          "$ref": "#/$defs/effect_remove_state"
+        },
+        {
+          "$ref": "#/$defs/effect_impulse"
+        },
+        {
+          "$ref": "#/$defs/effect_carry"
+        },
+        {
+          "$ref": "#/$defs/effect_teleport"
+        },
+        {
+          "$ref": "#/$defs/effect_modify_property"
+        },
+        {
+          "$ref": "#/$defs/effect_destroy"
+        },
+        {
+          "$ref": "#/$defs/effect_kill"
+        },
+        {
+          "$ref": "#/$defs/set_motion_action"
+        },
+        {
+          "$ref": "#/$defs/spawn_action_1"
+        }
+      ]
+    },
+    "action_2": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/effect_damage"
+        },
+        {
+          "$ref": "#/$defs/effect_heal"
+        },
+        {
+          "$ref": "#/$defs/effect_apply_state"
+        },
+        {
+          "$ref": "#/$defs/effect_remove_state"
+        },
+        {
+          "$ref": "#/$defs/effect_impulse"
+        },
+        {
+          "$ref": "#/$defs/effect_carry"
+        },
+        {
+          "$ref": "#/$defs/effect_teleport"
+        },
+        {
+          "$ref": "#/$defs/effect_modify_property"
+        },
+        {
+          "$ref": "#/$defs/effect_destroy"
+        },
+        {
+          "$ref": "#/$defs/effect_kill"
+        },
+        {
+          "$ref": "#/$defs/set_motion_action"
+        }
+      ]
+    },
+    "body": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/body_self"
+        },
+        {
+          "$ref": "#/$defs/body_ray"
+        },
+        {
+          "$ref": "#/$defs/body_projectile"
+        },
+        {
+          "$ref": "#/$defs/body_orb"
+        },
+        {
+          "$ref": "#/$defs/body_zone"
+        },
+        {
+          "$ref": "#/$defs/body_barrier"
+        }
+      ]
+    },
+    "body_barrier": {
+      "type": "object",
+      "description": "Solid shape that blocks things.",
+      "properties": {
+        "type": {
+          "const": "barrier"
+        },
+        "at": {
+          "$ref": "#/$defs/placement"
+        },
+        "shape": {
+          "$ref": "#/$defs/shape"
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "projectiles",
+              "spells",
+              "zones",
+              "creatures"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "follows_caster": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "shape",
+        "lifetime",
+        "blocks"
+      ],
+      "additionalProperties": false
+    },
+    "body_orb": {
+      "type": "object",
+      "description": "Static or attached object, e.g. a light source.",
+      "properties": {
+        "type": {
+          "const": "orb"
+        },
+        "at": {
+          "$ref": "#/$defs/placement"
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 300
+        },
+        "motion": {
+          "enum": [
+            "stationary",
+            "follow"
+          ],
+          "default": "stationary"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "lifetime"
+      ],
+      "additionalProperties": false
+    },
+    "body_projectile": {
+      "type": "object",
+      "description": "Moving object.",
+      "properties": {
+        "type": {
+          "const": "projectile"
+        },
+        "at": {
+          "$ref": "#/$defs/placement"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 80
+        },
+        "direction": {
+          "enum": [
+            "view",
+            "toward_caster",
+            "away_from_caster",
+            "toward_subject",
+            "outward",
+            "inward",
+            "up",
+            "down"
+          ],
+          "default": "view"
+        },
+        "gravity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 0
+        },
+        "max_range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 180
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "default": 1
+        },
+        "formation": {
+          "$ref": "#/$defs/formation"
+        },
+        "motion": {
+          "$ref": "#/$defs/motion"
+        },
+        "modifiers": {
+          "$ref": "#/$defs/modifiers"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "speed"
+      ],
+      "additionalProperties": false
+    },
+    "body_ray": {
+      "type": "object",
+      "description": "Instant line trace, hits the first object.",
+      "properties": {
+        "type": {
+          "const": "ray"
+        },
+        "at": {
+          "$ref": "#/$defs/placement"
+        },
+        "range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "direction": {
+          "enum": [
+            "view",
+            "toward_caster",
+            "away_from_caster",
+            "toward_subject",
+            "outward",
+            "inward",
+            "up",
+            "down"
+          ],
+          "default": "view"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "body_self": {
+      "type": "object",
+      "description": "No physical body; acts on/at the caster immediately.",
+      "properties": {
+        "type": {
+          "const": "self"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "body_zone": {
+      "type": "object",
+      "description": "Area that affects everything inside.",
+      "properties": {
+        "type": {
+          "const": "zone"
+        },
+        "at": {
+          "$ref": "#/$defs/placement"
+        },
+        "shape": {
+          "$ref": "#/$defs/shape"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30,
+          "description": "0 = instant burst"
+        },
+        "falloff": {
+          "enum": [
+            "none",
+            "linear"
+          ],
+          "default": "none"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "shape",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_apply_state": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "apply_state"
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep"
+          ]
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_carry": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "carry"
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        },
+        "to": {
+          "enum": [
+            "caster",
+            "aim_point",
+            "this"
+          ]
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "lift": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "stop_distance": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 5
+        },
+        "wobble": {
+          "enum": [
+            "none",
+            "low",
+            "high"
+          ],
+          "default": "none"
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "to",
+        "speed",
+        "lift",
+        "stop_distance"
+      ],
+      "additionalProperties": false
+    },
+    "effect_damage": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "damage"
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "element": {
+          "enum": [
+            "neutral",
+            "fire",
+            "ice",
+            "lightning",
+            "water",
+            "arcane",
+            "light"
+          ],
+          "description": "defaults to style.element"
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_destroy": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "destroy"
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        }
+      },
+      "required": [
+        "effect",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "effect_heal": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "heal"
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_impulse": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "impulse"
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        },
+        "direction": {
+          "enum": [
+            "view",
+            "toward_caster",
+            "away_from_caster",
+            "toward_subject",
+            "outward",
+            "inward",
+            "up",
+            "down"
+          ]
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "direction",
+        "strength"
+      ],
+      "additionalProperties": false
+    },
+    "effect_kill": {
+      "type": "object",
+      "description": "Spec §8 Q2 still open; included provisionally.",
+      "properties": {
+        "effect": {
+          "const": "kill"
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        }
+      },
+      "required": [
+        "effect",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "effect_modify_property": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "modify_property"
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        },
+        "property": {
+          "enum": [
+            "scale",
+            "mass",
+            "gravity",
+            "speed"
+          ]
+        },
+        "factor": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 4
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "property",
+        "factor",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_remove_state": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "remove_state"
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "effect_teleport": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "teleport"
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        },
+        "to": {
+          "enum": [
+            "this",
+            "aim_point",
+            "subject",
+            "caster"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "event": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/event_start"
+        },
+        {
+          "$ref": "#/$defs/event_hit"
+        },
+        {
+          "$ref": "#/$defs/event_stop"
+        },
+        {
+          "$ref": "#/$defs/event_expire"
+        },
+        {
+          "$ref": "#/$defs/event_after"
+        },
+        {
+          "$ref": "#/$defs/event_every"
+        },
+        {
+          "$ref": "#/$defs/event_enter"
+        },
+        {
+          "$ref": "#/$defs/event_target_in_range"
+        },
+        {
+          "$ref": "#/$defs/event_recast"
+        }
+      ]
+    },
+    "event_after": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "after"
+        },
+        "time": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "event",
+        "time"
+      ],
+      "additionalProperties": false
+    },
+    "event_enter": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "enter"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "additionalProperties": false
+    },
+    "event_every": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "every"
+        },
+        "interval": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "event",
+        "interval"
+      ],
+      "additionalProperties": false
+    },
+    "event_expire": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "expire"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "additionalProperties": false
+    },
+    "event_hit": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "hit"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "additionalProperties": false
+    },
+    "event_recast": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "recast"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "additionalProperties": false
+    },
+    "event_start": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "start"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "additionalProperties": false
+    },
+    "event_stop": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "stop"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "additionalProperties": false
+    },
+    "event_target_in_range": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "target_in_range"
+        },
+        "range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        }
+      },
+      "required": [
+        "event",
+        "range",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "filter": {
+      "type": "object",
+      "properties": {
+        "tags_all": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "Creature",
+              "Enemy",
+              "Ally",
+              "Movable",
+              "Destructible",
+              "Flammable",
+              "Conductive"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 7,
+          "uniqueItems": true
+        },
+        "tags_any": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "Creature",
+              "Enemy",
+              "Ally",
+              "Movable",
+              "Destructible",
+              "Flammable",
+              "Conductive"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 7,
+          "uniqueItems": true
+        },
+        "states_any": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "burning",
+              "frozen",
+              "wet",
+              "petrified",
+              "slowed",
+              "levitating",
+              "asleep"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 7,
+          "uniqueItems": true
+        },
+        "exclude_caster": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "formation": {
+      "description": "Laid out around the body's `at`.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/formation_single"
+        },
+        {
+          "$ref": "#/$defs/formation_ring"
+        },
+        {
+          "$ref": "#/$defs/formation_line"
+        },
+        {
+          "$ref": "#/$defs/formation_fan"
+        },
+        {
+          "$ref": "#/$defs/formation_random"
+        }
+      ]
+    },
+    "formation_fan": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "fan"
+        },
+        "angle": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 360
+        }
+      },
+      "required": [
+        "kind",
+        "angle"
+      ],
+      "additionalProperties": false
+    },
+    "formation_line": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "line"
+        },
+        "spacing": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "kind",
+        "spacing"
+      ],
+      "additionalProperties": false
+    },
+    "formation_random": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "random"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "kind",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "formation_ring": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "ring"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "kind",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "formation_single": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "single"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "modifiers": {
+      "type": "object",
+      "properties": {
+        "bounce": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 0
+        },
+        "pierce": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "default": 0
+        },
+        "stick_on_impact": {
+          "type": "boolean",
+          "default": false
+        },
+        "stop_on": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "impact",
+              "max_range"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "aim_assist": {
+          "enum": [
+            "none",
+            "weak",
+            "strong"
+          ],
+          "default": "none"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "motion": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/motion_straight"
+        },
+        {
+          "$ref": "#/$defs/motion_seek"
+        },
+        {
+          "$ref": "#/$defs/motion_orbit"
+        },
+        {
+          "$ref": "#/$defs/motion_follow"
+        },
+        {
+          "$ref": "#/$defs/motion_return"
+        },
+        {
+          "$ref": "#/$defs/motion_stationary"
+        }
+      ]
+    },
+    "motion_follow": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "follow"
+        },
+        "anchor": {
+          "enum": [
+            "caster",
+            "subject",
+            "aim_point"
+          ]
+        },
+        "offset": {
+          "$ref": "#/$defs/offset"
+        }
+      },
+      "required": [
+        "kind",
+        "anchor"
+      ],
+      "additionalProperties": false
+    },
+    "motion_orbit": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "orbit"
+        },
+        "anchor": {
+          "enum": [
+            "caster",
+            "subject",
+            "aim_point"
+          ]
+        },
+        "angular_speed": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "kind",
+        "anchor",
+        "angular_speed"
+      ],
+      "additionalProperties": false
+    },
+    "motion_return": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "return"
+        },
+        "after_distance": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 40
+        }
+      },
+      "required": [
+        "kind",
+        "after_distance"
+      ],
+      "additionalProperties": false
+    },
+    "motion_seek": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "seek"
+        },
+        "target": {
+          "$ref": "#/$defs/selector"
+        },
+        "turn_rate": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "target",
+        "turn_rate"
+      ],
+      "additionalProperties": false
+    },
+    "motion_stationary": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "stationary"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "motion_straight": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "straight"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "offset": {
+      "type": "object",
+      "description": "Position relative to the anchor.",
+      "properties": {
+        "forward": {
+          "type": "number",
+          "minimum": -10,
+          "maximum": 10,
+          "description": "metres along the anchor's facing",
+          "default": 0
+        },
+        "up": {
+          "type": "number",
+          "minimum": -10,
+          "maximum": 10,
+          "description": "metres upward",
+          "default": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "placement": {
+      "type": "object",
+      "description": "Where a body appears. Anchors resolve where the spell is created (spec §4.3).",
+      "properties": {
+        "anchor": {
+          "enum": [
+            "caster",
+            "wand_tip",
+            "aim_point",
+            "this",
+            "subject"
+          ]
+        },
+        "offset": {
+          "$ref": "#/$defs/offset"
+        }
+      },
+      "required": [
+        "anchor"
+      ],
+      "additionalProperties": false
+    },
+    "property": {
+      "description": "Attachable extras for any body.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/property_light"
+        }
+      ]
+    },
+    "property_light": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "light"
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "intensity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "kind",
+        "color",
+        "intensity",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "selector": {
+      "type": "object",
+      "properties": {
+        "select": {
+          "enum": [
+            "subject",
+            "occupants",
+            "caster",
+            "this",
+            "nearest"
+          ]
+        },
+        "filter": {
+          "$ref": "#/$defs/filter"
+        },
+        "range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30,
+          "description": "search range for `nearest`"
+        }
+      },
+      "required": [
+        "select"
+      ],
+      "additionalProperties": false
+    },
+    "set_motion_action": {
+      "type": "object",
+      "description": "Spec §8 Q1 still open; included because Orbiting Blades uses it.",
+      "properties": {
+        "set_motion": {
+          "$ref": "#/$defs/motion"
+        }
+      },
+      "required": [
+        "set_motion"
+      ],
+      "additionalProperties": false
+    },
+    "shape": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/shape_sphere"
+        },
+        {
+          "$ref": "#/$defs/shape_cone"
+        },
+        {
+          "$ref": "#/$defs/shape_box"
+        },
+        {
+          "$ref": "#/$defs/shape_ring"
+        },
+        {
+          "$ref": "#/$defs/shape_line"
+        },
+        {
+          "$ref": "#/$defs/shape_disc"
+        }
+      ]
+    },
+    "shape_box": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "box"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 15
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 15
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 15
+        }
+      },
+      "required": [
+        "kind",
+        "width",
+        "height",
+        "depth"
+      ],
+      "additionalProperties": false
+    },
+    "shape_cone": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "cone"
+        },
+        "angle": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 120
+        },
+        "length": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15
+        }
+      },
+      "required": [
+        "kind",
+        "angle",
+        "length"
+      ],
+      "additionalProperties": false
+    },
+    "shape_disc": {
+      "type": "object",
+      "description": "flat, e.g. a shield or a ground circle",
+      "properties": {
+        "kind": {
+          "const": "disc"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "kind",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "shape_line": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "line"
+        },
+        "length": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 3
+        }
+      },
+      "required": [
+        "kind",
+        "length",
+        "width"
+      ],
+      "additionalProperties": false
+    },
+    "shape_ring": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "ring"
+        },
+        "inner": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "outer": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "kind",
+        "inner",
+        "outer"
+      ],
+      "additionalProperties": false
+    },
+    "shape_sphere": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "sphere"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "kind",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "spawn_0": {
+      "type": "object",
+      "properties": {
+        "spell": {
+          "$ref": "#/$defs/spell_1"
+        }
+      },
+      "required": [
+        "spell"
+      ],
+      "additionalProperties": false
+    },
+    "spawn_1": {
+      "type": "object",
+      "properties": {
+        "spell": {
+          "$ref": "#/$defs/spell_2"
+        }
+      },
+      "required": [
+        "spell"
+      ],
+      "additionalProperties": false
+    },
+    "spawn_action_0": {
+      "type": "object",
+      "properties": {
+        "spawn": {
+          "$ref": "#/$defs/spawn_0"
+        }
+      },
+      "required": [
+        "spawn"
+      ],
+      "additionalProperties": false
+    },
+    "spawn_action_1": {
+      "type": "object",
+      "properties": {
+        "spawn": {
+          "$ref": "#/$defs/spawn_1"
+        }
+      },
+      "required": [
+        "spawn"
+      ],
+      "additionalProperties": false
+    },
+    "spell_1": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "creative name, usually 1-4 words"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/property"
+          },
+          "minItems": 1,
+          "maxItems": 3
+        },
+        "triggers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trigger_1"
+          },
+          "minItems": 1,
+          "maxItems": 6
+        }
+      },
+      "required": [
+        "name",
+        "style",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "spell_2": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "creative name, usually 1-4 words"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/property"
+          },
+          "minItems": 1,
+          "maxItems": 3
+        },
+        "triggers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trigger_2"
+          },
+          "minItems": 1,
+          "maxItems": 6
+        }
+      },
+      "required": [
+        "name",
+        "style",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "element": {
+          "enum": [
+            "neutral",
+            "fire",
+            "ice",
+            "lightning",
+            "water",
+            "arcane",
+            "light"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "presentation only"
+        },
+        "vfx": {
+          "enum": [
+            "sparks",
+            "smoke",
+            "glow",
+            "swirl",
+            "none"
+          ],
+          "description": "presentation only"
+        }
+      },
+      "required": [
+        "element"
+      ],
+      "additionalProperties": false
+    },
+    "trigger_0": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "$ref": "#/$defs/event"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action_0"
+          },
+          "minItems": 1,
+          "maxItems": 6,
+          "description": "run in listed order"
+        }
+      },
+      "required": [
+        "on",
+        "actions"
+      ],
+      "additionalProperties": false
+    },
+    "trigger_1": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "$ref": "#/$defs/event"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action_1"
+          },
+          "minItems": 1,
+          "maxItems": 6,
+          "description": "run in listed order"
+        }
+      },
+      "required": [
+        "on",
+        "actions"
+      ],
+      "additionalProperties": false
+    },
+    "trigger_2": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "$ref": "#/$defs/event"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action_2"
+          },
+          "minItems": 1,
+          "maxItems": 6,
+          "description": "run in listed order"
+        }
+      },
+      "required": [
+        "on",
+        "actions"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

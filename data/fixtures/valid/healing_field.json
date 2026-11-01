@@ -1,0 +1,79 @@
+{
+  "name": "Healing Field",
+  "style": {
+    "element": "light",
+    "color": "#FFE27A"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 20,
+    "gravity": 1
+  },
+  "triggers": [
+    {
+      "on": {
+        "event": "hit"
+      },
+      "actions": [
+        {
+          "spawn": {
+            "spell": {
+              "name": "Healing Burst",
+              "style": {
+                "element": "light",
+                "vfx": "glow"
+              },
+              "body": {
+                "type": "zone",
+                "at": {
+                  "anchor": "this"
+                },
+                "shape": {
+                  "kind": "sphere",
+                  "radius": 4
+                },
+                "duration": 0
+              },
+              "triggers": [
+                {
+                  "on": {
+                    "event": "start"
+                  },
+                  "actions": [
+                    {
+                      "effect": "heal",
+                      "target": {
+                        "select": "occupants",
+                        "filter": {
+                          "tags_all": [
+                            "Ally"
+                          ]
+                        }
+                      },
+                      "amount": 30
+                    },
+                    {
+                      "effect": "damage",
+                      "target": {
+                        "select": "occupants",
+                        "filter": {
+                          "tags_all": [
+                            "Enemy"
+                          ]
+                        }
+                      },
+                      "amount": 30
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "Lumos",
+  "style": {
+    "element": "light"
+  },
+  "body": {
+    "type": "orb",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "lifetime": 60,
+    "motion": "follow"
+  },
+  "properties": [
+    {
+      "kind": "light",
+      "color": "#E8F0FF",
+      "intensity": "medium",
+      "radius": 8
+    }
+  ]
+}
