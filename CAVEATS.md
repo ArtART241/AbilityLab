@@ -154,7 +154,7 @@ UnrealEditor-Cmd.exe AbilityLab.uproject /Game/ThirdPerson/Lvl_ThirdPerson -game
 ```
 `-SpellSmokeOnly=<fixture>` tests just one, in a fresh level.
 
-It shows crashes and which effects fired on what. It does **not** show whether something looks right, such as how far a carried box moves, whether a barrier stops a projectile, or whether a light shines. The boxes also get used up during a run, so late fixtures may have no target left. `Ally`/`Enemy` tags are only added at runtime for this test; the saved level doesn't have them, so Healing Field finds no targets in normal Play yet.
+It shows crashes and which effects fired on what. It does **not** show whether something looks right, such as how far a carried box moves, whether a barrier stops a projectile, or whether a light shines. The boxes also get used up during a run, so late fixtures may have no target left. The test also tags all `Movable` boxes as `Ally` at runtime, so Healing Field has something to heal; in normal Play only the player is `Ally` and the dummy is `Enemy`.
 
 ### C-24 – Adaptive unity and commits
 *Noted 04.11.2026*

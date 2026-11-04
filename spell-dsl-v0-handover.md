@@ -356,7 +356,7 @@ Unless written otherwise, rays and projectiles start at `at: wand_tip`, and spaw
 3. **`damage` + `heal` vs. one signed `change_health`.** Draft: keep both, because they're clearer for small models.
 4. **Conditions beyond target filters** (e.g. "if caster health < 30 %")? Draft: not in v0.
 5. **Exact cost formula** (engine-side).
-6. **Allies** in a single-player game: companions, summoned things?
+6. **Allies** in a single-player game: companions, summoned things? For now the player is `Ally` and the test dummy is `Enemy` (04.11.).
 7. **Teleport swap** (caster ↔ subject)?
 8. **Max depth 2 vs. 3**: revisit after the dev-set coverage test.
 9. Do `orb` and `zone` need separate body types, or should `orb` become a zone with a light? Draft: keep them separate.
