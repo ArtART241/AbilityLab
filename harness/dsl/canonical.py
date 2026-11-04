@@ -11,8 +11,8 @@ mask_numbers=True turns every number into "#", which leaves the structure of a
 program. That is the basis for "same structure, different parameters" (FF2).
 
 strip_presentation=True removes what doesn't affect gameplay: `name`, `style.color`
-and `style.vfx`. Models invent a new name in almost every run, so without this,
-two functionally identical spells would rarely count as identical.
+and `style.vfx`, so that two functionally identical spells count as identical even if
+they are named differently.
 
 Expects a schema-valid program (L1).
 """
@@ -35,6 +35,7 @@ IMPLICIT_OBJECTS = {
     "filter": {},
     "offset": {},
     "motion": {"kind": "straight"},
+    "formation": {"kind": "single"},
 }
 
 

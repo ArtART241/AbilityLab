@@ -13,5 +13,5 @@ Rules:
 - The cast spell's `at.anchor` can't be `this` or `subject`.
 - `destroy` needs a filter with `Destructible`, `kill` one with `Creature`, and `teleport` of anything but the caster one with `Creature` or `Movable`.
 - `set_motion` only works on a `projectile` or `orb`.
-- `count` above 1 needs a `formation`, and a `formation` needs `count` above 1.
+- `count` above 1 needs a `formation`. Every formation except `single` needs `count` above 1.
 - A ring's `inner` must be smaller than its `outer`.

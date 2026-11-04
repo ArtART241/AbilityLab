@@ -25,6 +25,7 @@ from typing import Iterable, TextIO
 from harness.backends.api_stub import ApiBackend
 from harness.backends.llama_server import LlamaServerBackend
 from harness.dsl.canonical import canonical
+from harness.dsl.fence import FENCE_POLICIES, REJECT, apply_policy
 from harness.dsl.metrics import identity_rate
 from harness.dsl.validate import L1, load_schema, validate
 from harness.prompt import dynamic_message, hash_of, static_messages
@@ -37,14 +38,10 @@ def load_descriptions(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def run_one(backend, description: dict, mode: str, repetition: int, sampling: dict, run_id: str) -> dict:
-    """One model call as a log record."""
-    static = static_messages()
-    dynamic = dynamic_message(description["description"], description.get("game_state"))
-    schema = load_schema() if mode == CONSTRAINED else None
-
-    completion = backend.generate(static + [dynamic], schema, sampling)
-    result = validate(completion.text)
+def evaluate(output: str, fence_policy: str) -> dict:
+    """The parts of a log record that follow from the raw output. Needs no model, so old logs can be re-evaluated."""
+    text, had_fence = apply_policy(output, fence_policy)
+    result = validate(text)
 
     forms = None
     if result.levels[L1]:  # canonical forms need a schema-valid program
@@ -53,6 +50,21 @@ def run_one(backend, description: dict, mode: str, repetition: int, sampling: di
             "stripped": canonical(result.program, strip_presentation=True),  # the main identity measure (spec §7.3)
             "masked": canonical(result.program, mask_numbers=True, strip_presentation=True),
         }
+    return {
+        "fence_policy": fence_policy,
+        "had_fence": had_fence,
+        "validity": result.to_dict(),
+        "canonical": forms,
+    }
+
+
+def run_one(backend, description: dict, mode: str, repetition: int, sampling: dict, run_id: str, fence_policy: str) -> dict:
+    """One model call as a log record."""
+    static = static_messages()
+    dynamic = dynamic_message(description["description"], description.get("game_state"))
+    schema = load_schema() if mode == CONSTRAINED else None
+
+    completion = backend.generate(static + [dynamic], schema, sampling)
 
     return {
         "run_id": run_id,
@@ -77,19 +89,18 @@ def run_one(backend, description: dict, mode: str, repetition: int, sampling: di
         "prompt_ms": completion.prompt_ms,
         # cold: the static prefix had to be processed; warm: it came from the prompt cache
         "cold": not completion.cached_tokens,
-        "validity": result.to_dict(),
-        "canonical": forms,
+        **evaluate(completion.text, fence_policy),
     }
 
 
-def run(backend, descriptions: Iterable[dict], modes: list[str], reps: int, sampling: dict, seed: int, run_id: str, out: TextIO) -> list[dict]:
+def run(backend, descriptions: Iterable[dict], modes: list[str], reps: int, sampling: dict, seed: int, run_id: str, out: TextIO, fence_policy: str = REJECT) -> list[dict]:
     """All combinations, in the order: description, mode, repetition."""
     records = []
     for description in descriptions:
         for mode in modes:
             for repetition in range(reps):
                 call_sampling = {**sampling, "seed": seed + repetition}
-                record = run_one(backend, description, mode, repetition, call_sampling, run_id)
+                record = run_one(backend, description, mode, repetition, call_sampling, run_id, fence_policy)
                 out.write(json.dumps(record, ensure_ascii=False) + "\n")
                 out.flush()
                 records.append(record)
@@ -114,8 +125,10 @@ def summarize(records: list[dict]) -> str:
         subset = [r for r in records if r["mode"] == mode]
         share = lambda level: sum(1 for r in subset if r["validity"]["levels"][level]) / len(subset)
         warm = [r for r in subset if not r["cold"]]
+        fenced = sum(1 for r in subset if r.get("had_fence"))
+        policy = subset[0].get("fence_policy", REJECT)
         lines.append(
-            f"{mode}: {len(subset)} calls  L0 {share('L0'):.0%}  L1 {share('L1'):.0%}  L2 {share('L2'):.0%}  "
+            f"{mode} (fence {policy}, {fenced} fenced): {len(subset)} calls  L0 {share('L0'):.0%}  L1 {share('L1'):.0%}  L2 {share('L2'):.0%}  "
             f"median {statistics.median(r['total_s'] for r in subset):.1f} s "
             f"(warm TTFT {statistics.median(r['ttft_s'] for r in warm if r['ttft_s'] is not None) if warm else 0:.2f} s), "
             f"{statistics.median(r['output_tokens'] or 0 for r in subset):.0f} output tokens, "
@@ -139,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--backend", choices=["llama", "api"], default="llama")
     parser.add_argument("--url", default="http://127.0.0.1:8080")
     parser.add_argument("--mode", choices=[FREE, CONSTRAINED, "both"], default="both")
+    parser.add_argument("--fence", choices=FENCE_POLICIES, default=REJECT,
+                        help="reject: output must be pure JSON; strip: remove one code fence around it first")
     parser.add_argument("--reps", type=int, default=3)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--temperature", type=float, default=0.7)
@@ -159,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     out_path = RUNS_DIR / f"{run_id}.jsonl"
     started = time.perf_counter()
     with out_path.open("w", encoding="utf-8") as out:
-        records = run(backend, load_descriptions(args.descriptions), modes, args.reps, sampling, args.seed, run_id, out)
+        records = run(backend, load_descriptions(args.descriptions), modes, args.reps, sampling, args.seed, run_id, out, args.fence)
 
     print(f"\n{summarize(records)}\n\n{len(records)} calls in {time.perf_counter() - started:.0f} s, log: {out_path}")
     return 0

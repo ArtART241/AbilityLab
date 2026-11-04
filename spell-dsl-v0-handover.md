@@ -106,7 +106,7 @@ Ranges are **provisional**. Units: metres, seconds, m/s. Out-of-range values fai
 
 `at` is required on every body except `self` (§4.3).
 
-`count` > 1 requires `formation`: `single` \| `ring` \| `line` \| `fan` \| `random`, plus `spacing`/`radius`. The formation is laid out around the body's `at`, so it has no anchor of its own.
+`count` > 1 requires `formation`: `single` \| `ring` \| `line` \| `fan` \| `random`, plus `spacing`/`radius`. The formation is laid out around the body's `at`, so it has no anchor of its own. **[DECIDED 04.11., Artem]** `formation: single` with `count` 1 is allowed and means the same as no formation; every other formation needs `count` > 1.
 
 ### 4.2 Shapes – *for zones and barriers*
 
@@ -322,10 +322,12 @@ Unless written otherwise, rays and projectiles start at `at: wand_tip`, and spaw
 ### 7.1 Validity levels (record every level for every output)
 | Level | Check |
 |---|---|
-| **L0** | Output parses as JSON (after stripping nothing). |
+| **L0** | Output parses as JSON. Whether one code fence around the output is removed first is the **fence policy** (see below). |
 | **L1** | Valid against the JSON Schema (structure, enums, ranges, depth ≤ 2). Note: constrained decoding does not enforce decimal ranges (see `CAVEATS.md`). |
 | **L2** | Semantically valid. Rules below. |
 | **L3** | Valid after **salvage**: strip text around the JSON, fill missing optional params with defaults, clamp out-of-range numbers, drop unknown keys. If still invalid → "fizzle". |
+
+**Fence policy [DECIDED 04.11., Artem]:** an evaluation parameter next to the decoding mode. `reject`: the output must be pure JSON. `strip`: one code fence around the whole output is removed deterministically before L0; text around it or several fences stay failures (that's L3). It applies after generation, so the raw output is always logged and one run can be evaluated under both policies without calling the model (`python -m harness.reevaluate`). Reason: 35 of 36 free outputs in the first run were fenced, so rejecting alone measures a chat habit rather than the model's ability to write the DSL (`docs/findings/iteration-0-first-run.md`).
 
 **L2 rules (initial set):**
 - Event must be valid for the body type (§4.5): `hit` only on ray/projectile; `enter`/`every` occupants only on zone; `recast` needs a lifetime.
@@ -344,7 +346,7 @@ Unless written otherwise, rays and projectiles start at `at: wand_tip`, and spaw
 
 ### 7.3 Metrics (stubs are enough in Iteration 0)
 
-**Comparison modes [DECIDED 04.11., Artem]:** every run logs three canonical forms: **full**; **`strip_presentation`** (without `name`, `style.color`, `style.vfx`, because a model invents a new name in almost every run); and **masked** (`strip_presentation` plus every number replaced by `#`: "same structure, different parameters"). **`strip_presentation` is the main identity measure for H2.** `style.element` always counts, because it affects gameplay.
+**Comparison modes [DECIDED 04.11., Artem]:** every run logs three canonical forms: **full**; **`strip_presentation`** (without `name`, `style.color`, `style.vfx`, because they don't affect gameplay); and **masked** (`strip_presentation` plus every number replaced by `#`: "same structure, different parameters"). **`strip_presentation` is the main identity measure for H2.** `style.element` always counts, because it affects gameplay.
 
 - **Exact match** of canonical forms (FF2 identity rate).
 - **Tree edit distance** via APTED (Python package `apted`) on the canonical tree, also normalised by tree size.

@@ -80,8 +80,9 @@ def _check_body(body: dict, path: str, parent_event: str | None, spawned: bool) 
     if body["type"] == "projectile":
         if body["count"] > 1 and "formation" not in body:
             yield Issue(L2, "formation_count", path, "count > 1 needs a formation")
-        if body["count"] == 1 and "formation" in body:
-            yield Issue(L2, "formation_count", f"{path}.formation", "a formation needs count > 1")
+        kind = body.get("formation", {}).get("kind", "single")
+        if body["count"] == 1 and kind != "single":
+            yield Issue(L2, "formation_count", f"{path}.formation", f"a {kind} formation needs count > 1")
         motion = body.get("motion", {})
         if motion.get("kind") == "seek":
             yield from _check_nearest_range(motion["target"], f"{path}.motion.target")

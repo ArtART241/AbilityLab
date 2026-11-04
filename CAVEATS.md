@@ -26,19 +26,26 @@ Rules of the form "if X, then Y" can't be enforced by the grammar, e.g. "a zone 
 ### C-26 – Free decoding almost always wraps its answer in a code fence
 *Found 04.11.2026 (first real run, Gemma 3 4B)*
 
-- **What happened:** 11 of 12 free outputs start with ` ```json `, although the prompt forbids it and the examples show none. All 11 parse once the fence is removed. The 12th has extra text after the JSON.
-- **Effect:** with strict L0, free decoding scores 0 %. That is correct, but it measures a chat habit more than the model's ability to write the DSL. Report L0 **and** L3 side by side (step 5), or FF3 compares the wrong thing.
+- **What happened:** 35 of 36 free outputs are fenced, although the prompt forbids it and the examples show none.
+- **Effect:** with strict L0, free decoding scores 0 %. With the fence removed: L0 94 %, L1 36 %, L2 36 %.
+- **Handled by:** the fence policy (`run.py --fence reject|strip`, `harness.reevaluate`, spec §7.1). **For the thesis:** always state which policy a number uses, and report both.
 - **Don't fix it in the prompt per model:** prompting is held fixed across configurations (spec §2). Other models may behave differently.
-
-### C-28 – Is `formation: single` with `count` 1 an error?
-*Found 04.11.2026 (first real run); open, for Artem*
-
-Half of Gemma's constrained failures (6 of 12) are `formation_count`: it writes `"count": 1, "formation": {"kind": "single"}`. That means exactly what it says and does no harm, but L2 rejects it because of a rule added in step 2 (C-13). The spec itself only requires a formation for `count` > 1, and it lists `single` as a kind. **Options:** allow `single` with `count` 1 and treat it like no formation in the canonical form (would raise constrained L2 from 67 % to about 83 % in this run), or remove `single` from the vocabulary. Either must happen before the freeze, and the prompt's rules must match.
 
 ### C-27 – Validity says nothing about content
 *Found 04.11.2026 (first real run, Gemma 3 4B)*
 
-Valid programs can still miss the point: asked for a wall, Gemma built a `zone` instead of a `barrier`; a lightning bolt got `gravity: 1` and `direction: toward_subject`. L0–L2 can't see that. FF3's fidelity comparison needs reference programs for the evaluation corpus (TED against a reference). Consider reviewing the few-shot examples and vocabulary doc before the freeze, since they're what the model learns from.
+Valid programs can still miss the point: asked for a wall, Gemma built a `zone` instead of a `barrier`; a lightning bolt got `gravity: 1` and `direction: toward_subject`. L0–L2 can't see that. FF3's fidelity comparison needs reference programs for the evaluation corpus (TED against a reference). Consider reviewing the few-shot examples and vocabulary doc before the freeze, since they're what the model learns from. Details: `docs/findings/iteration-0-first-run.md`.
+
+### C-29 – Open points from the first run
+*Found 04.11.2026; details in `docs/findings/iteration-0-first-run.md`*
+
+Decide before the DSL freeze:
+- **L2 gap:** `direction: toward_subject` on a cast body means nothing (no subject yet) but passes. 6 programs had it. Add a rule?
+- **Orb's `motion` is a plain word, projectile's an object.** Models trip over it (8 issues in free). Make both objects?
+- **`tags_all`** seems to be read as "any of these", which produces filters nothing can match.
+- **Few-shot examples:** consider one with `every` and one with `spawn` as a split. `barrier`, `set_motion`, `every` and `light` were hardly used, even when asked for. Their pseudo-Latin names also carry over into every output.
+- **Pretty-printed output** costs 1.85× the characters. A grammar without optional whitespace could be a cheap latency win for FF1.
+- **Failure statistics** must look at all issues of a program, not just the first.
 
 ### C-04 – `name` length is not enforced
 *Noted 30.10.2026*
@@ -180,6 +187,11 @@ Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfigu
 
 ## Resolved
 
+### C-28 – Is `formation: single` with `count` 1 an error?
+*Found 04.11.2026 · Decided 04.11.2026 (Artem)*
+
+Gemma often writes `"count": 1, "formation": {"kind": "single"}`, and L2 rejected that because of a rule from step 2. It's now allowed and equals no formation in the canonical form; every other formation still needs `count` > 1. Constrained L2 only rose from 67 % to 69 %, not to the 83 % I had predicted: most of those programs also break another rule.
+
 ### C-03 – Context length of llama-server too small for the full prompt
 *Found 30.10.2026 · Resolved 04.11.2026 (Iteration 0, step 4)*
 
@@ -195,12 +207,12 @@ The full static prompt measures **2885 tokens** with Gemma 3 4B; the longest out
 ### C-25 – Which comparison counts for FF2?
 *Noted 04.11.2026 · Decided 04.11.2026 (Artem)*
 
-A model's creative `name` alone would make almost every run count as different, so `canonical` and every metric can compare in three ways:
+`canonical` and every metric can compare in three ways:
 - **Full:** everything, including `name`, `color` and `vfx`.
 - **`strip_presentation`:** ignores those three, keeps `style.element` because it affects gameplay.
 - **`mask_numbers`** (with `strip_presentation`): also ignores all numbers: "same structure, different parameters".
 
-**Decision:** every run logs all three, and `strip_presentation` is the main identity measure for H2. Recorded in spec §7.3.
+**Decision:** every run logs all three, and `strip_presentation` is the main identity measure for H2. Recorded in spec §7.3. *Correction from the first run:* names turned out quite stable for Gemma (the same name in every run for 6 of 12 descriptions); `strip_presentation` changed the identity count for 2 of 12. The reason for the decision stands: a name doesn't affect gameplay.
 
 Other choices in `canonical.py`: 2 decimals, so `35.001` equals `35`; an absent `modifiers`, `filter`, `offset` or `motion` equals its written-out defaults.
 

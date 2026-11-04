@@ -2,7 +2,7 @@
 
 Prototype and measurement harness for the bachelor thesis *KI-native Videospiele mittels einer domänenspezifischen Sprache und lokal ausgeführter Sprachmodelle* (IU Internationale Hochschule, 2026). A small local language model translates a player's description of an ability into a program in a JSON-based DSL; the program is validated before the game runs it.
 
-Status: **Spell DSL v0.1**, Iteration 0 in progress: vocabulary, schema, validator L0–L2. No model harness or measurements yet. Spec: `spell-dsl-v0-handover.md`; known limitations: `CAVEATS.md`.
+Status: **Spell DSL v0.1**, Iteration 0 in progress: vocabulary, schema, validator L0–L2, model harness. No measurements yet. Spec: `spell-dsl-v0-handover.md`; known limitations: `CAVEATS.md`; first observations: `docs/findings/iteration-0-first-run.md`.
 
 ## Layout
 
@@ -34,4 +34,6 @@ py -3.11 -m venv .venv
 .venv\Scripts\python.exe -m harness.dsl.schema_gen            # regenerate the schema after editing vocab.py
 .venv\Scripts\python.exe -m harness.dsl.validate program.json # validate one program
 .\scripts\start-llama-server.ps1                              # start the model server (port 8080)
+.venv\Scripts\python.exe -m harness.run data/dev/descriptions.jsonl --mode both --reps 3 --fence reject   # log to runs/
+.venv\Scripts\python.exe -m harness.reevaluate runs/<run id>.jsonl                                         # both fence policies, no model needed
 ```
