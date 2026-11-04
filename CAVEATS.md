@@ -107,21 +107,6 @@ The DSL uses metres, seconds and m/s; Unreal uses centimetres. The interpreter h
 - **The gap:** `enter` is counted once, although it fires for every entity that enters. A zone that spawns on `enter` can therefore exceed the budget at runtime.
 - **Consequence:** the engine must enforce the budget itself (spec §5.4), and L2 only rejects programs that are certain to exceed it.
 
-### C-15 – The spec text lags behind the step 1–2 decisions
-*Noted 01.11.2026*
-
-The decisions marked `# DECISION:` in `vocab.py` and `semantic.py` are not yet in `spell-dsl-v0-handover.md`:
-- defaults for optional parameters;
-- omitted instead of empty lists;
-- one parameter per formation;
-- teleport uses `target`;
-- orb motion as a word;
-- `nearest.range`;
-- `max_range` default 100;
-- `enter` counted once.
-
-**To do:** fold them into the spec when Iteration 0 is finished (together with the CHANGELOG, step 6).
-
 ### C-19 – Should creatures be pushable?
 *Noted 04.11.2026*
 
@@ -195,6 +180,11 @@ Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfigu
 ---
 
 ## Resolved
+
+### C-15 – The spec text lags behind the step 1–2 decisions
+*Noted 01.11.2026 · Resolved 04.11.2026 (Iteration 0, step 6)*
+
+Folded into the spec as v0.2: defaults for optional parameters, omitted instead of empty lists, one parameter per formation, teleport with `target`, orb motion as a word, `nearest.range`, `max_range` default 100, `enter` counted once. Changes per iteration are in `CHANGELOG.md` from now on.
 
 ### C-28 – Is `formation: single` with `count` 1 an error?
 *Found 04.11.2026 · Decided 04.11.2026 (Artem)*

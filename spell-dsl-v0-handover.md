@@ -1,6 +1,6 @@
 # Spell DSL v0 – Vocabulary & Handover for Claude Code
 
-*Compiled 30.10.2026 from the thesis design discussions (AD-01 and follow-ups). Status: **draft v0.1**, meant to be iterated, not a frozen spec.*
+*Compiled 30.10.2026 from the thesis design discussions (AD-01 and follow-ups). Status: **draft v0.2**, meant to be iterated, not a frozen spec. Changes per iteration: `CHANGELOG.md`.*
 
 **v0.1 (30.10.2026, review with Claude Code):**
 - `target` is required on every effect.
@@ -86,6 +86,7 @@ Spell
 - Lists are **semantically unordered**, except `actions` inside one trigger. Those run in listed order within the same tick.
 - Every effect needs a **target selector** (§4.7). **[DECIDED 30.10.] `target` is required**: there are no event-dependent defaults, so each target is written exactly one way.
 - A body without triggers that has a lifetime is legal (e.g. a light orb).
+- **[DECIDED, v0.2]** An empty list is written by leaving the field out, so there is one way to say "none" (`triggers`, `properties`, filter lists). Optional parameters with an obvious neutral value have a documented default (`direction` = `view`, `gravity` = 0, `count` = 1, `max_range` = 100, ...). The canonical form fills them in, so "left out" and "written out" compare as equal.
 
 ---
 
@@ -99,14 +100,14 @@ Ranges are **provisional**. Units: metres, seconds, m/s. Out-of-range values fai
 |---|---|---|
 | `self` | No physical body. Acts on/at the caster immediately. | – |
 | `ray` | Instant line trace, hits the first object. | `at`, `direction`, `range` (1–40) |
-| `projectile` | Moving object. | `at`, `direction`, `speed` (1–80), `gravity` (0–2), `max_range` (1–100), `motion` (§4.4), `modifiers` (§4.4), `count` (1–8), `formation`, `lifetime` (0.1–180) |
-| `orb` | Static or attached object (e.g. a light source). | `at`, `motion` (`stationary` \| `follow`), `lifetime` (0.1–300) |
+| `projectile` | Moving object. | `at`, `direction`, `speed` (1–80), `gravity` (0–2), `max_range` (1–100, default 100, so a projectile that hits nothing always ends), `motion` (§4.4), `modifiers` (§4.4), `count` (1–8), `formation`, `lifetime` (0.1–180) |
+| `orb` | Static or attached object (e.g. a light source). | `at`, `motion` (the plain word `stationary` \| `follow`; `follow` stays with its `at` anchor; see `CAVEATS.md` C-29), `lifetime` (0.1–300) |
 | `zone` | Area that affects everything inside. `duration: 0` = instant burst (explosion). | `at`, `shape` (§4.2), `duration` (0–30), `falloff` (`none` \| `linear`) |
 | `barrier` | Solid shape that blocks things. | `at`, `shape`, `follows_caster` (bool), `lifetime` (0.5–30), `blocks[]` ⊂ {`projectiles`, `spells`, `zones`, `creatures`} |
 
 `at` is required on every body except `self` (§4.3).
 
-`count` > 1 requires `formation`: `single` \| `ring` \| `line` \| `fan` \| `random`, plus `spacing`/`radius`. The formation is laid out around the body's `at`, so it has no anchor of its own. **[DECIDED 04.11., Artem]** `formation: single` with `count` 1 is allowed and means the same as no formation; every other formation needs `count` > 1.
+`count` > 1 requires `formation`, with one parameter per kind **[DECIDED, v0.2]**: `single`; `ring` (`radius`); `line` (`spacing`); `fan` (`angle` in degrees); `random` (`radius`). The formation is laid out around the body's `at`, so it has no anchor of its own. **[DECIDED 04.11., Artem]** `formation: single` with `count` 1 is allowed and means the same as no formation; every other formation needs `count` > 1.
 
 ### 4.2 Shapes – *for zones and barriers*
 
@@ -171,7 +172,7 @@ Since `target` is required, the third column only says what the selector `subjec
 | `remove_state` | Remove a world state. | `state` |
 | `impulse` | One-off physics kick. | `direction`, `strength` (0–20) |
 | `carry` | Guided kinematic move to a destination, then released to physics. | `to` (`caster` \| `aim_point` \| `this`), `speed` (1–15), `lift` (0–3), `stop_distance` (0.5–5), `wobble` (`none` \| `low` \| `high`) |
-| `teleport` | Move instantly. | `who` (`caster` \| `subject`), `to` (`this` \| `aim_point` \| `subject` \| `caster`) |
+| `teleport` | Move instantly. **[DECIDED, v0.2]** Whom it moves is the normal `target`; there is no `who`. | `to` (`this` \| `aim_point` \| `subject` \| `caster`) |
 | `modify_property` | Temporary physical change. | `property` (`scale` \| `mass` \| `gravity` \| `speed`), `factor` (0.25–4), `duration` (1–30) |
 | `destroy` | Break the target (engine allows it only on `Destructible`). | – |
 | `kill` [OPEN] | Kill a creature. Meaning (ragdoll/dissolve) is engine-defined. | – |
@@ -180,7 +181,7 @@ Two motion verbs on purpose: `carry` is guided and ends at a destination (Accio)
 
 ### 4.7 Selectors & filters – *to whom* (= the only form of conditions)
 
-- **Selectors:** `subject`, `occupants` (the world's entities in a zone), `caster`, `this`, `nearest` (+ filter, within range).
+- **Selectors:** `subject`, `occupants` (the world's entities in a zone), `caster`, `this`, `nearest` (+ filter, within `range` 1–30, which is required **[DECIDED, v0.2]** except as the target of a `target_in_range` event, whose own range applies).
 - **`occupants` [DECIDED 04.11., Artem]:** every Pawn, plus every actor with at least one tag, inside the zone. Untagged actors (floor, walls, spell bodies) are not part of the world model and are never occupants. This is only the candidate list; the `filter` narrows it down. Price: see `CAVEATS.md` C-18.
 - **Filter:** `{ tags_all?: [...], tags_any?: [...], states_any?: [...], exclude_caster?: bool }`.
 - Example: "if the target is Movable" → `target: { select: "subject", filter: { tags_all: ["Movable"] } }`.
@@ -334,8 +335,8 @@ Unless written otherwise, rays and projectiles start at `at: wand_tip`, and spaw
 - `set_motion` only on projectile/orb.
 - `count` > 1 requires `formation`.
 - A `zone` with `duration: 0` may only use `start`.
-- Total potential spawned bodies (count × nested spawns, incl. `every` over the duration) ≤ entity budget.
-- `teleport` with `who: subject` needs a filter with `Creature` or `Movable`.
+- Total potential spawned bodies (count × nested spawns, incl. `every` over the duration) ≤ entity budget. `enter` counts once, although it fires per entity, so the engine must also enforce the budget at runtime (`CAVEATS.md` C-14).
+- `teleport` of anything but the caster needs a filter with `Creature` or `Movable`.
 - `destroy` only with the `Destructible` filter; `kill` only with the `Creature` filter.
 
 ### 7.2 Canonical form
@@ -372,6 +373,8 @@ Unless written otherwise, rays and projectiles start at `at: wand_tip`, and spaw
 ## 9. Iteration 0 – task for Claude Code
 
 **Goal:** iterate the DSL **without Unreal**. A text → program pipeline against `llama-server`, with validation and logging. Python ≥ 3.11.
+
+**Status 04.11.2026: done.** Built in the existing repo layout rather than a `spell-dsl/` folder: `harness/dsl/` (vocab, schema generator, docs generator, validator, salvage, canonical, metrics), `harness/` (`prompt.py`, `run.py`, `backends/`), `prompts/`, `data/`, `schema/`. Run it with `python -m harness.run`. Later decisions and deviations: `CHANGELOG.md`.
 
 ### Suggested layout
 ```

@@ -1,0 +1,44 @@
+# Changelog
+
+What changed in the DSL and the prototype per iteration, and why. Feeds the thesis (Design Science build–evaluate cycles). Open points: `CAVEATS.md`. Spec: `spell-dsl-v0-handover.md`.
+
+## Iteration 0: text to program, without Unreal (until 04.11.2026)
+
+**Goal:** iterate on the DSL with a text → program pipeline against `llama-server`, with validation and logging.
+
+### Built
+- `vocab.py` as the single source of the language; the JSON Schema (unrolled to depth 2, no recursive references) and the prompt's vocabulary doc are generated from it.
+- Validator with levels L0 parse, L1 schema, L2 semantic (12 rules), L3 salvage; 17 valid and 28 invalid fixtures.
+- Canonical form and metrics: exact match, identity rate, tree edit distance, Jaccard.
+- Fixed prompt (system rules, vocabulary doc, 4 few-shot examples) and `run.py`, which logs one JSONL line per call. `reevaluate.py` evaluates a log again without the model.
+
+### Changes to the DSL, and why
+| Change | Why |
+|---|---|
+| `target` required on every effect | One way to say it instead of event-dependent defaults |
+| Placement is one `at` on the body (anchor + offset); `spawn` has none | A reference on `spawn` can't work for the cast spell, which has no `spawn` |
+| `style.element` affects gameplay | It's the default damage element and feeds the interaction rules |
+| Projectile `lifetime` up to 180 | Lumos Maxima needs it |
+| `name` length is a hint | Can't be enforced by the grammar, and the examples are one word |
+| Formation has one parameter per kind; `orbit` has no radius | A shared "spacing/radius" was vague; `formation.radius` is the clearer name |
+| `teleport` uses `target` instead of `who` | `who` was just a target; filters then work as everywhere else |
+| `nearest` has a `range` | The spec named a range but had no field for it |
+| Optional parameters have defaults; empty lists are left out | One way to say "none"; "left out" and "written out" compare as equal |
+| `max_range` defaults to 100 | Four examples set neither `max_range` nor `lifetime` |
+| `occupants` = Pawns plus actors with at least one tag | Written by Artem: the overlap query also found the floor and the spell's own projectile |
+| `formation: single` allowed with `count` 1 | Harmless, and models write it (found in the first run) |
+
+### Decisions about the evaluation
+- **Comparison modes:** every run logs full, `strip_presentation` and masked forms; `strip_presentation` is the main identity measure for H2.
+- **Fence policy:** `reject` or `strip`, a parameter next to the decoding mode, applied after generation. 35 of 36 free outputs were fenced.
+- **L3:** "fill missing optional parameters" isn't a repair because it changes no verdict; dropping empty optional lists was added.
+
+### Learned from the first run (Gemma 3 4B, development data)
+Details: `docs/findings/iteration-0-first-run.md`.
+- Constrained reaches L0 100 %, L1 97 %, L2 69 %. Free with the fence stripped reaches 94 %, 36 %, 36 %. Latency is about the same.
+- The same seed gives the same program in both modes while free stays valid.
+- Salvage gains nothing beyond removing the fence.
+- Few-shot examples ended the long decimal numbers. Composition (`spawn`) and large parts of the vocabulary hardly get used.
+
+## Alongside: UE spell lab (ahead of the original plan)
+Interprets all 17 fixtures in Unreal with debug drawing, with keys and a headless smoke test. Interpretations of what the spec leaves to the engine: `CAVEATS.md` C-22.
