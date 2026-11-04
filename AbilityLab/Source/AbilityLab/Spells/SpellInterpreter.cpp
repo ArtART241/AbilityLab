@@ -141,10 +141,7 @@ namespace
 		}
 		else if (Anchor == TEXT("aim_point"))
 		{
-			FHitResult Hit;
-			const FVector End = ViewLocation + ViewDirection * ToCm(100.0);
-			FCollisionQueryParams Params(TEXT("SpellAim"), false, Context.Caster);
-			Location = Context.World->LineTraceSingleByChannel(Hit, ViewLocation, End, ECC_Visibility, Params) ? Hit.Location : End;
+			Location = SpellInterpreter::AimPoint(Context.Caster);
 			Facing = ViewDirection;
 		}
 		else if (Anchor == TEXT("this"))
@@ -293,7 +290,12 @@ namespace
 		{
 			return;
 		}
-		for (AActor* Target : SelectTargets(Selector, Context))
+		const TArray<AActor*> Targets = SelectTargets(Selector, Context);
+		if (Targets.IsEmpty())
+		{
+			SpellInterpreter::Report(FString::Printf(TEXT("%s: no valid target"), *Name), FColor::Silver);
+		}
+		for (AActor* Target : Targets)
 		{
 			if (Name == TEXT("damage"))
 			{
@@ -320,6 +322,25 @@ namespace
 
 	void CreateBody(const TSharedPtr<FJsonObject>& Spell, const FSpellContext& Parent);
 
+	/**
+	 *  The direction a ray or projectile leaves in. `view` means toward the aim point: the body
+	 *  starts at the character, not at the camera, so flying parallel to the camera would miss
+	 *  what the middle of the screen shows.
+	 */
+	FVector BodyDirection(const TSharedPtr<FJsonObject>& Body, const FVector& Origin, const FSpellContext& Parent)
+	{
+		const FString Name = StringOr(Body, TEXT("direction"), TEXT("view"));
+		if (Name == TEXT("view"))
+		{
+			const FVector ToAim = SpellInterpreter::AimPoint(Parent.Caster) - Origin;
+			if (!ToAim.IsNearlyZero(1.0))
+			{
+				return ToAim.GetSafeNormal();
+			}
+		}
+		return ResolveDirection(Name, Origin, Parent);
+	}
+
 	void CreateSelf(const TSharedPtr<FJsonObject>& Spell, const FSpellContext& Parent)
 	{
 		FSpellContext Context;
@@ -337,7 +358,7 @@ namespace
 		Context.World = Parent.World;
 		Context.Caster = Parent.Caster;
 		Context.ThisLocation = ResolvePlacement(ObjectOrNull(Body, TEXT("at")), Parent);
-		Context.ThisFacing = ResolveDirection(StringOr(Body, TEXT("direction"), TEXT("view")), Context.ThisLocation, Parent);
+		Context.ThisFacing = BodyDirection(Body, Context.ThisLocation, Parent);
 		SpellInterpreter::RunTriggers(Spell, TEXT("start"), Context);
 
 		const FVector Start = Context.ThisLocation;
@@ -354,6 +375,10 @@ namespace
 			Context.Subject = Hit.GetActor();
 			SpellInterpreter::RunTriggers(Spell, TEXT("hit"), Context);
 		}
+		else
+		{
+			SpellInterpreter::Report(TEXT("ray hit nothing"), FColor::Silver);
+		}
 	}
 
 	void CreateProjectile(const TSharedPtr<FJsonObject>& Spell, const TSharedPtr<FJsonObject>& Body, const FSpellContext& Parent)
@@ -368,7 +393,7 @@ namespace
 		}
 
 		const FVector Origin = ResolvePlacement(ObjectOrNull(Body, TEXT("at")), Parent);
-		const FVector Direction = ResolveDirection(StringOr(Body, TEXT("direction"), TEXT("view")), Origin, Parent);
+		const FVector Direction = BodyDirection(Body, Origin, Parent);
 
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -489,11 +514,7 @@ namespace
 			SpellInterpreter::Report(TEXT("Spell.Cast needs a running game (press Play first)"), FColor::Orange);
 			return;
 		}
-		if (const TSharedPtr<FJsonObject> Spell = SpellInterpreter::LoadFixture(Args[0]))
-		{
-			SpellInterpreter::Report(FString::Printf(TEXT("cast %s"), *StringOr(Spell, TEXT("name"), Args[0])), SpellInterpreter::SpellColor(Spell));
-			SpellInterpreter::CastSpell(Spell, Caster);
-		}
+		SpellInterpreter::CastFixture(Args[0], Caster);
 	}
 
 	FAutoConsoleCommandWithWorldAndArgs GCastCommand(
@@ -532,6 +553,26 @@ void SpellInterpreter::CastSpell(const TSharedPtr<FJsonObject>& Spell, AActor* C
 	Context.ThisLocation = Caster->GetActorLocation();
 	Context.ThisFacing = Caster->GetActorForwardVector();
 	CreateBody(Spell, Context);
+}
+
+void SpellInterpreter::CastFixture(const FString& Name, AActor* Caster)
+{
+	if (const TSharedPtr<FJsonObject> Spell = LoadFixture(Name))
+	{
+		Report(FString::Printf(TEXT("cast %s"), *StringOr(Spell, TEXT("name"), Name)), SpellColor(Spell));
+		CastSpell(Spell, Caster);
+	}
+}
+
+FVector SpellInterpreter::AimPoint(AActor* Caster)
+{
+	FVector ViewLocation, ViewDirection;
+	GetCasterView(Caster, ViewLocation, ViewDirection);
+
+	FHitResult Hit;
+	const FVector End = ViewLocation + ViewDirection * ToCm(100.0);
+	FCollisionQueryParams Params(TEXT("SpellAim"), false, Caster);
+	return Caster->GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, End, ECC_Visibility, Params) ? Hit.Location : End;
 }
 
 void SpellInterpreter::RunTriggers(const TSharedPtr<FJsonObject>& Spell, const FString& Event, const FSpellContext& Context)

@@ -42,6 +42,12 @@ namespace SpellInterpreter
 	/** Casts a spell: creates its body in the caster's context. */
 	void CastSpell(const TSharedPtr<FJsonObject>& Spell, AActor* Caster);
 
+	/** Loads a fixture and casts it, reporting the cast on screen. */
+	void CastFixture(const FString& Name, AActor* Caster);
+
+	/** What the middle of the screen points at, up to 100 m away. */
+	FVector AimPoint(AActor* Caster);
+
 	/** Runs the actions of every trigger on the given event. */
 	void RunTriggers(const TSharedPtr<FJsonObject>& Spell, const FString& Event, const FSpellContext& Context);
 
