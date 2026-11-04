@@ -29,8 +29,7 @@ struct FSpellContext
 };
 
 /**
- *  Interprets Spell DSL programs (first slice: self, ray, projectile, burst zone;
- *  damage, impulse, destroy). Walks the JSON directly because the language can still
+ *  Interprets Spell DSL programs. Walks the JSON directly because the language can still
  *  change until the freeze. Programs are trusted to have passed the Python validator;
  *  the C++ validator comes after the freeze.
  */
@@ -53,6 +52,38 @@ namespace SpellInterpreter
 
 	/** Runs the actions of every trigger on the given event. */
 	void RunTriggers(const TSharedPtr<FJsonObject>& Spell, const FString& Event, const FSpellContext& Context);
+
+	/** Runs the actions of one trigger. */
+	void RunTrigger(const TSharedPtr<FJsonObject>& Trigger, const TSharedPtr<FJsonObject>& Spell, const FSpellContext& Context);
+
+	/** The targets a selector stands for in this context. */
+	TArray<AActor*> FindTargets(const TSharedPtr<FJsonObject>& Selector, const FSpellContext& Context);
+
+	/** What a `target_in_range` event finds right now. */
+	TArray<AActor*> FindInRange(const TSharedPtr<FJsonObject>& On, const FSpellContext& Context);
+
+	/** The world's entities touching a sphere (spec §4.7). Radius in cm. */
+	TArray<AActor*> EntitiesNear(UWorld* World, const FVector& Center, double Radius);
+
+	/** The entities inside a zone's shape. */
+	TArray<AActor*> OccupantsOf(UWorld* World, const TSharedPtr<FJsonObject>& Shape, const FVector& Location, const FVector& Facing);
+
+	/** Radius of a sphere around the shape's origin that contains all of it, in cm. */
+	double ReachOf(const TSharedPtr<FJsonObject>& Shape);
+
+	/** Half size of the box a barrier of this shape blocks with, in cm. */
+	FVector BarrierExtentOf(const TSharedPtr<FJsonObject>& Shape);
+
+	void DrawZone(UWorld* World, const TSharedPtr<FJsonObject>& Shape, const FVector& Location, const FVector& Facing, const FColor& Color, float Seconds);
+
+	/** Where `at` is in this context. */
+	FVector PlacementOf(const TSharedPtr<FJsonObject>& At, const FSpellContext& Context);
+
+	/** The caster's horizontal looking direction. */
+	FVector CasterFacing(AActor* Caster);
+
+	/** Attaches the spell's `properties` to a body, e.g. a light. */
+	void AddProperties(AActor* Body, const TSharedPtr<FJsonObject>& Spell);
 
 	/** The color a spell is drawn in: style.color, else a color per style.element. */
 	FColor SpellColor(const TSharedPtr<FJsonObject>& Spell);

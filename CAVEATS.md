@@ -133,6 +133,17 @@ The spec leaves these to the engine (§5). They are first guesses, marked `DECIS
 - **`kill`:** the target's own death if it has one, otherwise it is removed. The combat dummy's death does nothing (the template calls it invincible).
 - **`heal`:** calls the template's healing. The dummy ignores it and the player has no health yet, so only the log shows it.
 - **`carry`:** `wobble` is ignored. **Zones:** shapes other than sphere test only the actor's origin; flat shapes reach 2 m up and down.
+- **`recast`:** uses the body up. A second cast of the same spell recasts if a body with a `recast` trigger is still alive.
+- **`target_in_range`:** fires once per body, on the first target found.
+- **`aim_assist`:** homes in on the creature nearest the aim point, within 1 m (weak) or 3 m (strong). **`turn_rate`:** 2500 / 6000 / 15000 cm/s².
+- **`stop_on`:** a stopped projectile with a `lifetime` stays where it is until it expires (Lumos Maxima); without one it disappears.
+- **Barriers:** block with a box, whatever their shape. Flat shapes are 20 cm thick.
+- **Lights:** `intensity` low / medium / high = 2000 / 8000 / 30000.
+
+**Not implemented yet:**
+- Barriers blocking `spells` and `zones`: only `projectiles` and `creatures` work, and the caster's own projectiles are blocked too.
+- `set_motion` on an orb: only projectiles support it.
+- Rays pass through barriers.
 
 ### C-23 – Testing limits of the smoke test
 *Noted 04.11.2026*
@@ -141,7 +152,9 @@ The spec leaves these to the engine (§5). They are first guesses, marked `DECIS
 ```
 UnrealEditor-Cmd.exe AbilityLab.uproject /Game/ThirdPerson/Lvl_ThirdPerson -game -nullrhi -nosound -unattended -nosplash -SpellSmokeTest -log=SpellSmoke.log
 ```
-It shows crashes and which effects fired on what. It does **not** show whether something looks right, such as how far a carried box moves. The boxes also get used up during a run, so late fixtures may have no target left. `Ally`/`Enemy` tags are only added at runtime for this test; the saved level doesn't have them.
+`-SpellSmokeOnly=<fixture>` tests just one, in a fresh level.
+
+It shows crashes and which effects fired on what. It does **not** show whether something looks right, such as how far a carried box moves, whether a barrier stops a projectile, or whether a light shines. The boxes also get used up during a run, so late fixtures may have no target left. `Ally`/`Enemy` tags are only added at runtime for this test; the saved level doesn't have them, so Healing Field finds no targets in normal Play yet.
 
 ### C-24 – Adaptive unity and commits
 *Noted 04.11.2026*
@@ -160,8 +173,6 @@ Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfigu
 ### C-17 – UE slice: testing limits
 *Noted 04.11.2026*
 
-- **A ray that finds no target says nothing:** a missed Depulso, or one that hits something without the `Movable` tag, only logs `cast Depulso`. In the first test, 6 of 8 casts did nothing, with no hint why. Report misses and filtered-out targets.
-- **Casting by console is awkward:** the console takes the mouse, so aiming and casting can't happen together. On a German keyboard, the console key also ends up in the command (`depulso^` → "no such fixture"). Key bindings would solve both.
 - **MCP can't run console commands:** the toolsets have no command for it (`SearchCVars` doesn't list commands either), so someone has to cast by hand. I can only read the results from the log.
 - **Test targets are template boxes:** `BP_CombatDamageableBox` has 3 HP, so `Movable` boxes also break from damage. Depends on the template's Combat variant.
 - **Only debug drawing:** no real effects yet. Debug drawing also doesn't exist in Shipping builds, which matters for the packaged builds of the FF1 measurements.

@@ -15,6 +15,8 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Components/PointLightComponent.h"
+#include "SpellBody.h"
 #include "SpellComponents.h"
 #include "SpellProjectile.h"
 #include "TimerManager.h"
@@ -624,27 +626,69 @@ namespace
 
 	void CreateProjectile(const TSharedPtr<FJsonObject>& Spell, const TSharedPtr<FJsonObject>& Body, const FSpellContext& Parent)
 	{
-		if (NumberOr(Body, TEXT("count"), 1.0) > 1.0)
-		{
-			NotImplemented(TEXT("projectile count > 1, spawning one"));
-		}
-		if (Body->HasField(TEXT("motion")) || Body->HasField(TEXT("modifiers")))
-		{
-			NotImplemented(TEXT("projectile motion and modifiers, flying straight"));
-		}
-
 		const FVector Origin = ResolvePlacement(ObjectOrNull(Body, TEXT("at")), Parent);
 		const FVector Direction = BodyDirection(Body, Origin, Parent);
+		const double Speed = ToCm(NumberOr(Body, TEXT("speed"), 1.0));
+		const int32 Count = FMath::Max(1, static_cast<int32>(NumberOr(Body, TEXT("count"), 1.0)));
+
+		const TSharedPtr<FJsonObject> Formation = ObjectOrNull(Body, TEXT("formation"));
+		const FString Kind = Formation ? StringOr(Formation, TEXT("kind"), TEXT("single")) : TEXT("single");
+
+		const FVector Forward = Direction.GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector);
+		const FVector Right = FVector::CrossProduct(FVector::UpVector, Forward);
 
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		ASpellProjectile* Projectile = Parent.World->SpawnActor<ASpellProjectile>(Origin, Direction.Rotation(), Params);
-		if (Projectile)
+
+		TArray<ASpellProjectile*> Projectiles;
+		for (int32 Index = 0; Index < Count; ++Index)
 		{
-			Projectile->Launch(Spell, Parent.Caster, Direction * ToCm(NumberOr(Body, TEXT("speed"), 1.0)),
-				ToCm(NumberOr(Body, TEXT("max_range"), 100.0)),
-				NumberOr(Body, TEXT("lifetime"), 0.0),
-				NumberOr(Body, TEXT("gravity"), 0.0));
+			FVector Location = Origin;
+			FVector Heading = Direction;
+			const double FromCenter = Index - (Count - 1) * 0.5;
+
+			if (Kind == TEXT("ring"))
+			{
+				const double Angle = UE_DOUBLE_TWO_PI * Index / Count;
+				Location += (Forward * FMath::Cos(Angle) + Right * FMath::Sin(Angle)) * ToCm(NumberOr(Formation, TEXT("radius"), 1.0));
+			}
+			else if (Kind == TEXT("line"))
+			{
+				Location += Right * FromCenter * ToCm(NumberOr(Formation, TEXT("spacing"), 1.0));
+			}
+			else if (Kind == TEXT("fan") && Count > 1)
+			{
+				Heading = Direction.RotateAngleAxis(NumberOr(Formation, TEXT("angle"), 10.0) * FromCenter / (Count - 1), FVector::UpVector);
+			}
+			else if (Kind == TEXT("random"))
+			{
+				Location += FMath::VRand() * FMath::FRand() * ToCm(NumberOr(Formation, TEXT("radius"), 1.0));
+			}
+
+			if (ASpellProjectile* Projectile = Parent.World->SpawnActor<ASpellProjectile>(Location, Heading.Rotation(), Params))
+			{
+				for (ASpellProjectile* Sibling : Projectiles)
+				{
+					Sibling->IgnoreSibling(Projectile);
+					Projectile->IgnoreSibling(Sibling);
+				}
+				Projectiles.Add(Projectile);
+				Projectile->Launch(Spell, Body, Parent.Caster, Heading * Speed, Parent);
+			}
+		}
+	}
+
+	/** An orb, a barrier or a zone with a duration: a body that stays in the world. */
+	void CreateLastingBody(const TSharedPtr<FJsonObject>& Spell, const TSharedPtr<FJsonObject>& Body, const FSpellContext& Parent)
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		const FVector Location = ResolvePlacement(ObjectOrNull(Body, TEXT("at")), Parent);
+		const FRotator Rotation = Parent.ThisFacing.GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector).Rotation();
+		if (ASpellBody* Lasting = Parent.World->SpawnActor<ASpellBody>(Location, Rotation, Params))
+		{
+			Lasting->Setup(Spell, Body, Parent.Caster);
 		}
 	}
 
@@ -762,7 +806,8 @@ namespace
 		}
 		if (NumberOr(Body, TEXT("duration"), 0.0) > 0.0)
 		{
-			NotImplemented(TEXT("zones with duration, firing start once"));
+			CreateLastingBody(Spell, Body, Parent);
+			return;
 		}
 
 		const double Reach = ShapeReach(Shape);
@@ -774,13 +819,7 @@ namespace
 		Context.ThisFacing = Parent.ThisFacing;
 		Context.FalloffRadius = StringOr(Body, TEXT("falloff"), TEXT("none")) == TEXT("linear") ? Reach : 0.0;
 
-		for (AActor* Entity : EntitiesAround(Parent.World, Context.ThisLocation, Reach))
-		{
-			if (IsInsideShape(Shape, Entity, Context.ThisLocation, Context.ThisFacing))
-			{
-				Context.Occupants.Add(Entity);
-			}
-		}
+		Context.Occupants = SpellInterpreter::OccupantsOf(Parent.World, Shape, Context.ThisLocation, Context.ThisFacing);
 
 		DrawShape(Parent.World, Shape, Context.ThisLocation, Context.ThisFacing, SpellInterpreter::SpellColor(Spell));
 		SpellInterpreter::RunTriggers(Spell, TEXT("start"), Context);
@@ -809,6 +848,10 @@ namespace
 		else if (Type == TEXT("zone"))
 		{
 			CreateZone(Spell, Body, Parent);
+		}
+		else if (Type == TEXT("orb") || Type == TEXT("barrier"))
+		{
+			CreateLastingBody(Spell, Body, Parent);
 		}
 		else
 		{
@@ -900,8 +943,12 @@ void SpellInterpreter::CastFixture(const FString& Name, AActor* Caster)
 {
 	if (const TSharedPtr<FJsonObject> Spell = LoadFixture(Name))
 	{
-		Report(FString::Printf(TEXT("cast %s"), *StringOr(Spell, TEXT("name"), Name)), SpellColor(Spell));
-		CastSpell(Spell, Caster);
+		const FString SpellName = StringOr(Spell, TEXT("name"), Name);
+		if (!USpellTriggerComponent::TryRecast(SpellName, Caster))
+		{
+			Report(FString::Printf(TEXT("cast %s"), *SpellName), SpellColor(Spell));
+			CastSpell(Spell, Caster);
+		}
 	}
 }
 
@@ -927,34 +974,152 @@ void SpellInterpreter::RunTriggers(const TSharedPtr<FJsonObject>& Spell, const F
 	{
 		const TSharedPtr<FJsonObject>& Trigger = TriggerValue->AsObject();
 		const TSharedPtr<FJsonObject> On = ObjectOrNull(Trigger, TEXT("on"));
-		if (!On || StringOr(On, TEXT("event"), TEXT("")) != Event)
+		if (On && StringOr(On, TEXT("event"), TEXT("")) == Event)
 		{
-			continue;
+			RunTrigger(Trigger, Spell, Context);
 		}
-		const TArray<TSharedPtr<FJsonValue>>* Actions = nullptr;
-		if (!Trigger->TryGetArrayField(TEXT("actions"), Actions))
+	}
+}
+
+void SpellInterpreter::RunTrigger(const TSharedPtr<FJsonObject>& Trigger, const TSharedPtr<FJsonObject>& Spell, const FSpellContext& Context)
+{
+	const TArray<TSharedPtr<FJsonValue>>* Actions = nullptr;
+	if (!Trigger->TryGetArrayField(TEXT("actions"), Actions))
+	{
+		return;
+	}
+	for (const TSharedPtr<FJsonValue>& ActionValue : *Actions)
+	{
+		const TSharedPtr<FJsonObject>& Action = ActionValue->AsObject();
+		if (Action->HasField(TEXT("effect")))
 		{
-			continue;
+			ApplyEffect(Action, Spell, Context);
 		}
-		for (const TSharedPtr<FJsonValue>& ActionValue : *Actions)
+		else if (const TSharedPtr<FJsonObject> SpawnAction = ObjectOrNull(Action, TEXT("spawn")))
 		{
-			const TSharedPtr<FJsonObject>& Action = ActionValue->AsObject();
-			if (Action->HasField(TEXT("effect")))
+			if (const TSharedPtr<FJsonObject> SubSpell = ObjectOrNull(SpawnAction, TEXT("spell")))
 			{
-				ApplyEffect(Action, Spell, Context);
+				CreateBody(SubSpell, Context);
 			}
-			else if (const TSharedPtr<FJsonObject> SpawnAction = ObjectOrNull(Action, TEXT("spawn")))
+		}
+		else if (const TSharedPtr<FJsonObject> Motion = ObjectOrNull(Action, TEXT("set_motion")))
+		{
+			if (ASpellProjectile* Projectile = Cast<ASpellProjectile>(Context.ThisActor))
 			{
-				if (const TSharedPtr<FJsonObject> SubSpell = ObjectOrNull(SpawnAction, TEXT("spell")))
-				{
-					CreateBody(SubSpell, Context);
-				}
+				Projectile->SetMotion(Motion, Context);
 			}
 			else
 			{
-				NotImplemented(TEXT("action set_motion"));
+				NotImplemented(TEXT("set_motion on bodies other than projectiles"));
 			}
 		}
+	}
+}
+
+TArray<AActor*> SpellInterpreter::FindTargets(const TSharedPtr<FJsonObject>& Selector, const FSpellContext& Context)
+{
+	return SelectTargets(Selector, Context);
+}
+
+TArray<AActor*> SpellInterpreter::FindInRange(const TSharedPtr<FJsonObject>& On, const FSpellContext& Context)
+{
+	const TSharedPtr<FJsonObject> Selector = ObjectOrNull(On, TEXT("target"));
+	if (!Selector)
+	{
+		return {};
+	}
+	// the event carries the range, the selector doesn't (spec §4.5)
+	const TSharedPtr<FJsonObject> Ranged = MakeShared<FJsonObject>();
+	Ranged->Values = Selector->Values;
+	Ranged->SetNumberField(TEXT("range"), NumberOr(On, TEXT("range"), 1.0));
+	return SelectTargets(Ranged, Context);
+}
+
+TArray<AActor*> SpellInterpreter::EntitiesNear(UWorld* World, const FVector& Center, double Radius)
+{
+	return EntitiesAround(World, Center, Radius);
+}
+
+TArray<AActor*> SpellInterpreter::OccupantsOf(UWorld* World, const TSharedPtr<FJsonObject>& Shape, const FVector& Location, const FVector& Facing)
+{
+	TArray<AActor*> Occupants;
+	for (AActor* Entity : EntitiesAround(World, Location, ShapeReach(Shape)))
+	{
+		if (IsInsideShape(Shape, Entity, Location, Facing))
+		{
+			Occupants.Add(Entity);
+		}
+	}
+	return Occupants;
+}
+
+double SpellInterpreter::ReachOf(const TSharedPtr<FJsonObject>& Shape)
+{
+	return ShapeReach(Shape);
+}
+
+FVector SpellInterpreter::BarrierExtentOf(const TSharedPtr<FJsonObject>& Shape)
+{
+	// DECISION: barriers block with a box, whatever their shape: flat shapes are 20 cm thick
+	constexpr double FlatHalf = 10.0;
+	const FString Kind = StringOr(Shape, TEXT("kind"), TEXT(""));
+	const double Reach = ShapeReach(Shape);
+	if (Kind == TEXT("box"))
+	{
+		return 0.5 * ToCm(1.0) * FVector(NumberOr(Shape, TEXT("depth"), 1.0), NumberOr(Shape, TEXT("width"), 1.0), NumberOr(Shape, TEXT("height"), 1.0));
+	}
+	if (Kind == TEXT("disc") || Kind == TEXT("ring"))
+	{
+		return FVector(FlatHalf, Reach, Reach);
+	}
+	if (Kind == TEXT("line"))
+	{
+		const double HalfWidth = ToCm(NumberOr(Shape, TEXT("width"), 1.0)) * 0.5;
+		return FVector(Reach * 0.5, HalfWidth, HalfWidth);
+	}
+	return FVector(Reach);
+}
+
+void SpellInterpreter::DrawZone(UWorld* World, const TSharedPtr<FJsonObject>& Shape, const FVector& Location, const FVector& Facing, const FColor& Color, float Seconds)
+{
+	DrawShape(World, Shape, Location, Facing, Color, Seconds);
+}
+
+FVector SpellInterpreter::PlacementOf(const TSharedPtr<FJsonObject>& At, const FSpellContext& Context)
+{
+	return ResolvePlacement(At, Context);
+}
+
+FVector SpellInterpreter::CasterFacing(AActor* Caster)
+{
+	FVector ViewLocation, ViewDirection;
+	GetCasterView(Caster, ViewLocation, ViewDirection);
+	return ViewDirection.GetSafeNormal2D(UE_SMALL_NUMBER, Caster->GetActorForwardVector());
+}
+
+void SpellInterpreter::AddProperties(AActor* Body, const TSharedPtr<FJsonObject>& Spell)
+{
+	const TArray<TSharedPtr<FJsonValue>>* Properties = nullptr;
+	if (!Spell->TryGetArrayField(TEXT("properties"), Properties))
+	{
+		return;
+	}
+	for (const TSharedPtr<FJsonValue>& Value : *Properties)
+	{
+		const TSharedPtr<FJsonObject>& Property = Value->AsObject();
+		if (StringOr(Property, TEXT("kind"), TEXT("")) != TEXT("light"))
+		{
+			continue;
+		}
+		// DECISION: first guesses for what low, medium and high mean
+		const FString Intensity = StringOr(Property, TEXT("intensity"), TEXT("medium"));
+		UPointLightComponent* Light = NewObject<UPointLightComponent>(Body);
+		Light->SetMobility(EComponentMobility::Movable);
+		Light->SetupAttachment(Body->GetRootComponent());
+		Light->RegisterComponent();
+		Light->SetLightColor(FColor::FromHex(StringOr(Property, TEXT("color"), TEXT("#FFFFFF"))));
+		Light->SetIntensity(Intensity == TEXT("high") ? 30000.f : Intensity == TEXT("low") ? 2000.f : 8000.f);
+		Light->SetAttenuationRadius(static_cast<float>(ToCm(NumberOr(Property, TEXT("radius"), 1.0))));
 	}
 }
 
@@ -992,6 +1157,15 @@ FColor SpellInterpreter::SpellColor(const TSharedPtr<FJsonObject>& Spell)
 
 void SpellInterpreter::Report(const FString& Message, const FColor& Color)
 {
+	// a fast `every` trigger would flood the screen with the same line
+	static TMap<FString, double> LastShown;
+	const double Now = FPlatformTime::Seconds();
+	if (const double* Last = LastShown.Find(Message); Last && Now - *Last < 1.0)
+	{
+		return;
+	}
+	LastShown.Add(Message, Now);
+
 	UE_LOG(LogAbilityLab, Display, TEXT("[Spell] %s"), *Message);
 	if (GEngine)
 	{

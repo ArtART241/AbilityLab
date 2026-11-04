@@ -37,6 +37,14 @@ namespace
 			{ EKeys::Seven, TEXT("arresto_momentum") },
 			{ EKeys::Eight, TEXT("avada_kedavra") },
 			{ EKeys::Nine, TEXT("healing_field") },
+			{ EKeys::Q, TEXT("black_hole") },
+			{ EKeys::E, TEXT("protego") },
+			{ EKeys::R, TEXT("lumos") },
+			{ EKeys::T, TEXT("ice_wall") },
+			{ EKeys::F, TEXT("teleport_beacon") },
+			{ EKeys::G, TEXT("bouncing_orb") },
+			{ EKeys::H, TEXT("orbiting_blades") },
+			{ EKeys::V, TEXT("lumos_maxima") },
 		};
 	}
 }
@@ -51,10 +59,9 @@ void USpellLabSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 
 	FString Help = TEXT("Spell lab keys:");
-	int32 Number = 1;
 	for (const FSpellKey& SpellKey : SpellKeys())
 	{
-		Help += FString::Printf(TEXT(" %d = %s"), Number++, SpellKey.Fixture);
+		Help += FString::Printf(TEXT("  %s = %s"), *SpellKey.Key.GetDisplayName().ToString(), SpellKey.Fixture);
 	}
 	SpellInterpreter::Report(Help);
 
@@ -80,11 +87,32 @@ void USpellLabSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		TArray<FString> Files;
 		IFileManager::Get().FindFiles(Files, *(SpellInterpreter::FixtureDir() / TEXT("*.json")), true, false);
 		Files.Sort();
-		for (const FName AimTag : { FName(TEXT("Creature")), FName(TEXT("Movable")) })
+
+		// the spells that break the boxes go last, or the others have nothing left to aim at
+		const TArray<FString> Rough = { TEXT("black_hole.json"), TEXT("bombarda.json"), TEXT("bouncing_orb.json"),
+			TEXT("healing_field.json"), TEXT("incendio.json"), TEXT("orbiting_blades.json") };
+		Files.StableSort([&Rough](const FString& A, const FString& B)
+		{
+			return !Rough.Contains(A) && Rough.Contains(B);
+		});
+
+		// -SpellSmokeOnly=<fixture> tests just that one, in a fresh level
+		FString Only;
+		if (FParse::Value(FCommandLine::Get(), TEXT("SpellSmokeOnly="), Only))
+		{
+			Files = { Only + TEXT(".json") };
+		}
+
+		for (const FName AimTag : { FName(TEXT("Movable")), FName(TEXT("Creature")) })
 		{
 			for (const FString& File : Files)
 			{
-				SmokeTestCasts.Add({ FPaths::GetBaseFilename(File), AimTag });
+				const FString Fixture = FPaths::GetBaseFilename(File);
+				SmokeTestCasts.Add({ Fixture, AimTag });
+				if (Fixture == TEXT("teleport_beacon"))
+				{
+					SmokeTestCasts.Add({ Fixture, AimTag }); // the second cast is the recast
+				}
 			}
 		}
 	}
