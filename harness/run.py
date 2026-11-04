@@ -27,6 +27,7 @@ from harness.backends.llama_server import LlamaServerBackend
 from harness.dsl.canonical import canonical
 from harness.dsl.fence import FENCE_POLICIES, REJECT, apply_policy
 from harness.dsl.metrics import identity_rate
+from harness.dsl.salvage import salvage
 from harness.dsl.validate import L1, load_schema, validate
 from harness.prompt import dynamic_message, hash_of, static_messages
 
@@ -42,19 +43,27 @@ def evaluate(output: str, fence_policy: str) -> dict:
     """The parts of a log record that follow from the raw output. Needs no model, so old logs can be re-evaluated."""
     text, had_fence = apply_policy(output, fence_policy)
     result = validate(text)
+    salvaged = salvage(output)
 
-    forms = None
-    if result.levels[L1]:  # canonical forms need a schema-valid program
-        forms = {
-            "full": canonical(result.program),
-            "stripped": canonical(result.program, strip_presentation=True),  # the main identity measure (spec §7.3)
-            "masked": canonical(result.program, mask_numbers=True, strip_presentation=True),
-        }
+    validity = result.to_dict()
+    validity["levels"]["L3"] = salvaged.valid
     return {
         "fence_policy": fence_policy,
         "had_fence": had_fence,
-        "validity": result.to_dict(),
-        "canonical": forms,
+        "validity": validity,
+        "canonical": canonical_forms(result.program) if result.levels[L1] else None,  # they need a schema-valid program
+        "salvage": {
+            **salvaged.to_dict(),
+            "canonical": canonical_forms(salvaged.program) if salvaged.valid else None,
+        },
+    }
+
+
+def canonical_forms(program: dict) -> dict:
+    return {
+        "full": canonical(program),
+        "stripped": canonical(program, strip_presentation=True),  # the main identity measure (spec §7.3)
+        "masked": canonical(program, mask_numbers=True, strip_presentation=True),
     }
 
 
@@ -128,7 +137,7 @@ def summarize(records: list[dict]) -> str:
         fenced = sum(1 for r in subset if r.get("had_fence"))
         policy = subset[0].get("fence_policy", REJECT)
         lines.append(
-            f"{mode} (fence {policy}, {fenced} fenced): {len(subset)} calls  L0 {share('L0'):.0%}  L1 {share('L1'):.0%}  L2 {share('L2'):.0%}  "
+            f"{mode} (fence {policy}, {fenced} fenced): {len(subset)} calls  L0 {share('L0'):.0%}  L1 {share('L1'):.0%}  L2 {share('L2'):.0%}  L3 {share('L3'):.0%}  "
             f"median {statistics.median(r['total_s'] for r in subset):.1f} s "
             f"(warm TTFT {statistics.median(r['ttft_s'] for r in warm if r['ttft_s'] is not None) if warm else 0:.2f} s), "
             f"{statistics.median(r['output_tokens'] or 0 for r in subset):.0f} output tokens, "

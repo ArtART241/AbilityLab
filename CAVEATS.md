@@ -36,6 +36,14 @@ Rules of the form "if X, then Y" can't be enforced by the grammar, e.g. "a zone 
 
 Valid programs can still miss the point: asked for a wall, Gemma built a `zone` instead of a `barrier`; a lightning bolt got `gravity: 1` and `direction: toward_subject`. L0–L2 can't see that. FF3's fidelity comparison needs reference programs for the evaluation corpus (TED against a reference). Consider reviewing the few-shot examples and vocabulary doc before the freeze, since they're what the model learns from. Details: `docs/findings/iteration-0-first-run.md`.
 
+### C-30 – What L3 does and doesn't do
+*Noted 04.11.2026 (Iteration 0, step 5)*
+
+- **Deviations from spec §7.1:** "fill missing optional params" isn't a repair, because it changes no verdict (optional fields may be missing, the canonical form fills them in, and required ones have no default). Added: dropping empty optional lists and objects.
+- **Not repaired on purpose:** wrong structure, unknown words, missing required fields and semantic (L2) errors. Those fizzle.
+- **Result of the first run:** L3 = L2 in both modes, once the fence is removed. It may look different with other models, so don't drop it yet.
+- **In the game:** the UE interpreter doesn't salvage anything yet. It needs the same repairs when it goes live (with the C++ validator, after the freeze).
+
 ### C-29 – Open points from the first run
 *Found 04.11.2026; details in `docs/findings/iteration-0-first-run.md`*
 
@@ -46,6 +54,7 @@ Decide before the DSL freeze:
 - **Few-shot examples:** consider one with `every` and one with `spawn` as a split. `barrier`, `set_motion`, `every` and `light` were hardly used, even when asked for. Their pseudo-Latin names also carry over into every output.
 - **Pretty-printed output** costs 1.85× the characters. A grammar without optional whitespace could be a cheap latency win for FF1.
 - **Failure statistics** must look at all issues of a program, not just the first.
+- **Extended salvage?** Unwrapping nested effects and word-style `motion` would be mechanical, but it would make free look better for reasons unrelated to the model (findings, point 29).
 
 ### C-04 – `name` length is not enforced
 *Noted 30.10.2026*

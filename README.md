@@ -2,7 +2,7 @@
 
 Prototype and measurement harness for the bachelor thesis *KI-native Videospiele mittels einer domänenspezifischen Sprache und lokal ausgeführter Sprachmodelle* (IU Internationale Hochschule, 2026). A small local language model translates a player's description of an ability into a program in a JSON-based DSL; the program is validated before the game runs it.
 
-Status: **Spell DSL v0.1**, Iteration 0 in progress: vocabulary, schema, validator L0–L2, model harness. No measurements yet. Spec: `spell-dsl-v0-handover.md`; known limitations: `CAVEATS.md`; first observations: `docs/findings/iteration-0-first-run.md`.
+Status: **Spell DSL v0.1**, Iteration 0 in progress: vocabulary, schema, validator L0–L3, model harness. No measurements yet. Spec: `spell-dsl-v0-handover.md`; known limitations: `CAVEATS.md`; first observations: `docs/findings/iteration-0-first-run.md`.
 
 ## Layout
 
@@ -11,7 +11,10 @@ Status: **Spell DSL v0.1**, Iteration 0 in progress: vocabulary, schema, validat
 | `harness/dsl/vocab.py` | The Spell DSL vocabulary, the single source for schema and validator |
 | `harness/dsl/schema_gen.py` | Generates `schema/spell.schema.json` (do not edit that file by hand) |
 | `harness/dsl/validate.py`, `semantic.py` | Validator: L0 parse → L1 schema → L2 semantic rules |
-| `harness/dsl/canonical.py` | Canonical form for consistency comparisons |
+| `harness/dsl/salvage.py`, `fence.py` | L3 salvage; the fence policy in front of L0 |
+| `harness/dsl/canonical.py`, `metrics.py` | Canonical form and consistency metrics |
+| `harness/run.py`, `reevaluate.py` | Run a model and log every call; evaluate a log again without the model |
+| `prompts/`, `data/dev/` | The fixed prompt; development descriptions (not the evaluation corpus) |
 | `data/fixtures/` | Valid and invalid programs shared by all validators; invalid ones are named `<level>__<rule>__<case>.json` |
 | `scripts/start-llama-server.ps1` | Starts llama-server with the fixed settings |
 

@@ -325,7 +325,7 @@ Unless written otherwise, rays and projectiles start at `at: wand_tip`, and spaw
 | **L0** | Output parses as JSON. Whether one code fence around the output is removed first is the **fence policy** (see below). |
 | **L1** | Valid against the JSON Schema (structure, enums, ranges, depth ≤ 2). Note: constrained decoding does not enforce decimal ranges (see `CAVEATS.md`). |
 | **L2** | Semantically valid. Rules below. |
-| **L3** | Valid after **salvage**: strip text around the JSON, fill missing optional params with defaults, clamp out-of-range numbers, drop unknown keys. If still invalid → "fizzle". |
+| **L3** | Valid after **salvage**: strip text around the JSON, clamp out-of-range numbers, drop unknown keys, drop empty optional lists and objects. If still invalid → "fizzle". Always starts from the raw output. (Filling missing optional params changes no verdict, so it isn't a repair; see `CAVEATS.md` C-30.) |
 
 **Fence policy [DECIDED 04.11., Artem]:** an evaluation parameter next to the decoding mode. `reject`: the output must be pure JSON. `strip`: one code fence around the whole output is removed deterministically before L0; text around it or several fences stay failures (that's L3). It applies after generation, so the raw output is always logged and one run can be evaluated under both policies without calling the model (`python -m harness.reevaluate`). Reason: 35 of 36 free outputs in the first run were fenced, so rejecting alone measures a chat habit rather than the model's ability to write the DSL (`docs/findings/iteration-0-first-run.md`).
 

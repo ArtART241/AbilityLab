@@ -94,6 +94,20 @@ L2-valid share by description level:
 24. **Nothing was truncated.** Longest output 852 tokens, with a limit of 1024.
 25. **Internal notes nearly reached the model.** Text like "Spec §8 Q2 still open" was in `vocab.py`'s docs and would have ended up in the prompt. Model-facing text has to be treated as part of the experiment.
 
+## L3: what salvage adds
+
+Same 72 outputs, evaluated later (fence policy `strip`):
+
+| | L2 valid | L3 valid (after salvage) |
+|---|---|---|
+| Constrained | 25 of 36 | 25 of 36 |
+| Free | 13 of 36 | 13 of 36 |
+
+26. **Salvage as specified gains nothing over removing the fence.** The repairs do run (35 text extractions, 14 dropped keys, 2 dropped empty lists, 1 clamped number), but no program ends up valid because of them. Against the strict `reject` policy, L3 still lifts free from 0 % to 36 %, and all of that comes from the fence.
+27. **The repairs miss where the failures are.** The remaining free failures are structural (`unknown_variant` 13, `type` 11, `required` 8, `enum` 3), and the constrained ones semantic (`occupants_without_zone` 13, `anchor_context` 3, `required_filter` 2, `event_body` 2; all issues counted). The one clamped program (`duration: 60` to 30) also breaks an L2 rule, so it still fizzles.
+28. **Programs often have several problems at once:** 6 of 11 constrained and 9 of 23 free fizzles have more than one issue. So a repair for a single error type would gain less than its count suggests (see my 83 % error below).
+29. **A possible extension, not built:** two free failure patterns are mechanical enough to repair deterministically: unwrapping `{"effect": {"damage": {...}}}` and turning `"motion": "seek"` into an object. That would go beyond the spec's list, and fixing the language might be better (C-29). It would also make free look better for reasons that have nothing to do with the model, so it's a method decision for the thesis.
+
 ## Errors of mine worth keeping
 
 - **"L2 would rise to about 83 %."** It went from 67 % to 69 %. I'd counted only each program's first error, and most of those programs also broke another rule. Failure statistics have to look at all issues, or at most state clearly that they count first issues.
