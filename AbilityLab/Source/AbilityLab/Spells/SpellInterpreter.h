@@ -36,6 +36,9 @@ struct FSpellContext
  */
 namespace SpellInterpreter
 {
+	/** The folder with the valid fixtures: data/fixtures/valid */
+	FString FixtureDir();
+
 	/** Loads data/fixtures/valid/<Name>.json, nullptr if missing or not JSON. */
 	TSharedPtr<FJsonObject> LoadFixture(const FString& Name);
 

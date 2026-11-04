@@ -117,6 +117,37 @@ Depulso and Accio filter on `Movable`, and the test dummy is only tagged `Creatu
 
 With Bombarda, a `Destructible` box at the very edge of the zone gets `damage 0` and `impulse 0.0`, but is still destroyed. `destroy` has no amount that falloff could scale. Acceptable for now.
 
+### C-21 – Camera hides the aim point
+*Noted 04.11.2026 (Artem)*
+
+The player model stands in the middle of the screen, in front of the aim dot, and spells start from the character while the aim comes from the camera behind it. **To do:** move the camera slightly sideways (over-the-shoulder).
+
+### C-22 – Interpretations in the UE effects
+*Noted 04.11.2026*
+
+The spec leaves these to the engine (§5). They are first guesses, marked `DECISION` in the code; none of them changes the DSL:
+- **Burning:** 2 damage per second. **Reactions** (fire on `Flammable`, ice on `wet`, ...): 5 s.
+- **`frozen`, `petrified`, `asleep`:** all just stop the actor. The spec's petrified (animation off, physics on, topples) needs real creatures to try it on.
+- **`slowed`:** half walking speed, characters only. **`levitating`:** gravity off and a small lift.
+- **Lightning bonus:** double damage. Chaining to touching entities is left out.
+- **`kill`:** the target's own death if it has one, otherwise it is removed. The combat dummy's death does nothing (the template calls it invincible).
+- **`heal`:** calls the template's healing. The dummy ignores it and the player has no health yet, so only the log shows it.
+- **`carry`:** `wobble` is ignored. **Zones:** shapes other than sphere test only the actor's origin; flat shapes reach 2 m up and down.
+
+### C-23 – Testing limits of the smoke test
+*Noted 04.11.2026*
+
+`-SpellSmokeTest` casts every fixture without graphics, aimed at a tagged target, and writes to `AbilityLab/Saved/Logs/SpellSmoke.log`:
+```
+UnrealEditor-Cmd.exe AbilityLab.uproject /Game/ThirdPerson/Lvl_ThirdPerson -game -nullrhi -nosound -unattended -nosplash -SpellSmokeTest -log=SpellSmoke.log
+```
+It shows crashes and which effects fired on what. It does **not** show whether something looks right, such as how far a carried box moves. The boxes also get used up during a run, so late fixtures may have no target left. `Ally`/`Enemy` tags are only added at runtime for this test; the saved level doesn't have them.
+
+### C-24 – Adaptive unity and commits
+*Noted 04.11.2026*
+
+Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfiguration.xml`). Uncommitted files compile on their own, which is fast: 44–90 s against 540–700 s for rebuilding everything. After a commit they return to the shared unit, so the first build after a commit is slow again.
+
 ### C-18 – Spells only work in worlds prepared for them
 *Noted 04.11.2026 (Artem)*
 

@@ -1,0 +1,328 @@
+#include "SpellComponents.h"
+
+#include "CombatDamageable.h"
+#include "Components/PrimitiveComponent.h"
+#include "DrawDebugHelpers.h"
+#include "GameFramework/Actor.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "SpellInterpreter.h"
+
+namespace
+{
+	const FName Burning(TEXT("burning"));
+	const FName Frozen(TEXT("frozen"));
+	const FName Wet(TEXT("wet"));
+	const FName Petrified(TEXT("petrified"));
+	const FName Slowed(TEXT("slowed"));
+	const FName Levitating(TEXT("levitating"));
+	const FName Asleep(TEXT("asleep"));
+
+	// DECISION: the spec leaves these numbers to the engine (§5.2, §5.3); they are first guesses.
+	constexpr double BurnDamagePerSecond = 2.0;
+	constexpr double ReactionDuration = 5.0;
+	constexpr double SlowedSpeedFactor = 0.5;
+	constexpr double LevitateLiftSpeed = 150.0;
+	constexpr double LevitateDamping = 2.0;
+
+	void ForEachSimulatingPrimitive(AActor* Actor, TFunctionRef<void(UPrimitiveComponent*)> Visit)
+	{
+		TArray<UPrimitiveComponent*> Primitives;
+		Actor->GetComponents(Primitives);
+		for (UPrimitiveComponent* Primitive : Primitives)
+		{
+			if (Primitive->IsSimulatingPhysics())
+			{
+				Visit(Primitive);
+			}
+		}
+	}
+
+	UCharacterMovementComponent* MovementOf(AActor* Actor)
+	{
+		const ACharacter* Character = Cast<ACharacter>(Actor);
+		return Character ? Character->GetCharacterMovement() : nullptr;
+	}
+}
+
+// --- states -------------------------------------------------------------------------
+
+USpellStateComponent::USpellStateComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+}
+
+void USpellStateComponent::ApplyState(AActor* Target, FName State, double Duration)
+{
+	// spec §5.3: burning on wet only makes steam
+	if (State == Burning && HasState(Target, Wet))
+	{
+		RemoveState(Target, Wet);
+		SpellInterpreter::Report(FString::Printf(TEXT("steam: %s dries instead of burning"), *Target->GetActorNameOrLabel()), FColor::Silver);
+		return;
+	}
+
+	USpellStateComponent* States = Target->FindComponentByClass<USpellStateComponent>();
+	if (!States)
+	{
+		States = NewObject<USpellStateComponent>(Target);
+		States->RegisterComponent();
+	}
+	const bool bIsNew = !States->Remaining.Contains(State);
+	States->Remaining.Add(State, Duration);
+	if (bIsNew)
+	{
+		States->Enter(State);
+	}
+	SpellInterpreter::Report(FString::Printf(TEXT("%s %.1f s -> %s"), *State.ToString(), Duration, *Target->GetActorNameOrLabel()), FColor::Emerald);
+}
+
+void USpellStateComponent::RemoveState(AActor* Target, FName State)
+{
+	USpellStateComponent* States = Target->FindComponentByClass<USpellStateComponent>();
+	if (States && States->Remaining.Remove(State) > 0)
+	{
+		States->Exit(State);
+		SpellInterpreter::Report(FString::Printf(TEXT("%s ends -> %s"), *State.ToString(), *Target->GetActorNameOrLabel()), FColor::Emerald);
+	}
+}
+
+bool USpellStateComponent::HasState(const AActor* Target, FName State)
+{
+	const USpellStateComponent* States = Target->FindComponentByClass<USpellStateComponent>();
+	return States && States->Remaining.Contains(State);
+}
+
+void USpellStateComponent::ReactToElement(AActor* Target, const FString& Element)
+{
+	if (Element == TEXT("fire"))
+	{
+		if (HasState(Target, Wet))
+		{
+			RemoveState(Target, Wet);
+			SpellInterpreter::Report(FString::Printf(TEXT("steam: %s dries"), *Target->GetActorNameOrLabel()), FColor::Silver);
+		}
+		else if (HasState(Target, Frozen))
+		{
+			RemoveState(Target, Frozen);
+			ApplyState(Target, Wet, ReactionDuration);
+		}
+		else if (Target->ActorHasTag(TEXT("Flammable")))
+		{
+			ApplyState(Target, Burning, ReactionDuration);
+		}
+	}
+	else if (Element == TEXT("ice") && HasState(Target, Wet))
+	{
+		RemoveState(Target, Wet);
+		ApplyState(Target, Frozen, ReactionDuration);
+	}
+}
+
+void USpellStateComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	AActor* Owner = GetOwner();
+	TArray<FName> Expired;
+	FString Label;
+	for (TPair<FName, double>& Entry : Remaining)
+	{
+		Entry.Value -= DeltaTime;
+		if (Entry.Value <= 0.0)
+		{
+			Expired.Add(Entry.Key);
+		}
+		else
+		{
+			Label += FString::Printf(TEXT("%s %.0fs  "), *Entry.Key.ToString(), Entry.Value);
+		}
+	}
+	for (const FName& State : Expired)
+	{
+		RemoveState(Owner, State);
+	}
+	if (!Label.IsEmpty())
+	{
+		DrawDebugString(GetWorld(), Owner->GetActorLocation() + FVector::UpVector * 130.0, Label, nullptr, FColor::Emerald, 0.f);
+	}
+
+	if (Remaining.Contains(Burning))
+	{
+		BurnTimer += DeltaTime;
+		if (BurnTimer >= 1.0)
+		{
+			BurnTimer -= 1.0;
+			if (ICombatDamageable* Damageable = Cast<ICombatDamageable>(Owner))
+			{
+				Damageable->ApplyDamage(BurnDamagePerSecond, Owner, Owner->GetActorLocation(), FVector::ZeroVector);
+			}
+			SpellInterpreter::Report(FString::Printf(TEXT("burn %.0f -> %s"), BurnDamagePerSecond, *Owner->GetActorNameOrLabel()), FColor::Red);
+		}
+	}
+}
+
+void USpellStateComponent::Enter(FName State)
+{
+	AActor* Owner = GetOwner();
+	UCharacterMovementComponent* Movement = MovementOf(Owner);
+
+	if (IsHeld())
+	{
+		Hold();
+	}
+	else if (State == Slowed && Movement)
+	{
+		Movement->MaxWalkSpeed *= SlowedSpeedFactor;
+	}
+	else if (State == Levitating)
+	{
+		if (Movement)
+		{
+			Movement->SetMovementMode(MOVE_Flying);
+			Movement->Velocity = FVector::UpVector * LevitateLiftSpeed;
+		}
+		ForEachSimulatingPrimitive(Owner, [](UPrimitiveComponent* Primitive)
+		{
+			Primitive->SetEnableGravity(false);
+			Primitive->SetLinearDamping(LevitateDamping);
+			Primitive->AddImpulse(FVector::UpVector * LevitateLiftSpeed, NAME_None, true);
+		});
+	}
+}
+
+void USpellStateComponent::Exit(FName State)
+{
+	AActor* Owner = GetOwner();
+	UCharacterMovementComponent* Movement = MovementOf(Owner);
+
+	if (!IsHeld())
+	{
+		Release();
+	}
+	if (State == Slowed && Movement)
+	{
+		Movement->MaxWalkSpeed /= SlowedSpeedFactor;
+	}
+	else if (State == Levitating)
+	{
+		if (Movement)
+		{
+			Movement->SetMovementMode(MOVE_Falling);
+		}
+		ForEachSimulatingPrimitive(Owner, [](UPrimitiveComponent* Primitive)
+		{
+			Primitive->SetEnableGravity(true);
+			Primitive->SetLinearDamping(0.01f);
+		});
+	}
+}
+
+bool USpellStateComponent::IsHeld() const
+{
+	// DECISION: frozen, petrified and asleep all just stop the actor for now. The spec's
+	// petrified (animation off, physics on, topples) needs real creatures to try it on.
+	return Remaining.Contains(Frozen) || Remaining.Contains(Petrified) || Remaining.Contains(Asleep);
+}
+
+void USpellStateComponent::Hold()
+{
+	if (bHeld)
+	{
+		return;
+	}
+	bHeld = true;
+	AActor* Owner = GetOwner();
+	if (UCharacterMovementComponent* Movement = MovementOf(Owner))
+	{
+		Movement->DisableMovement();
+	}
+	ForEachSimulatingPrimitive(Owner, [this](UPrimitiveComponent* Primitive)
+	{
+		Primitive->SetSimulatePhysics(false);
+		HeldPrimitives.Add(Primitive);
+	});
+}
+
+void USpellStateComponent::Release()
+{
+	if (!bHeld)
+	{
+		return;
+	}
+	bHeld = false;
+	if (UCharacterMovementComponent* Movement = MovementOf(GetOwner()))
+	{
+		Movement->SetMovementMode(MOVE_Walking);
+	}
+	for (const TWeakObjectPtr<UPrimitiveComponent>& Primitive : HeldPrimitives)
+	{
+		if (Primitive.IsValid())
+		{
+			Primitive->SetSimulatePhysics(true);
+		}
+	}
+	HeldPrimitives.Reset();
+}
+
+// --- carry --------------------------------------------------------------------------
+
+USpellCarryComponent::USpellCarryComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+}
+
+void USpellCarryComponent::StartCarry(AActor* Target, AActor* InFollowActor, const FVector& InDestination, double InSpeed, double InLift, double InStopDistance)
+{
+	if (USpellCarryComponent* Existing = Target->FindComponentByClass<USpellCarryComponent>())
+	{
+		Existing->Finish();
+	}
+
+	USpellCarryComponent* Carry = NewObject<USpellCarryComponent>(Target);
+	Carry->FollowActor = InFollowActor;
+	Carry->Destination = InDestination;
+	Carry->Speed = InSpeed;
+	Carry->Lift = InLift;
+	Carry->StopDistance = InStopDistance;
+	const FVector Goal = InFollowActor ? InFollowActor->GetActorLocation() : InDestination;
+	Carry->StartDistance = FVector::Dist(Target->GetActorLocation(), Goal);
+
+	// physics would fight the move, and it can only be switched off on the part that moves the actor
+	UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(Target->GetRootComponent());
+	if (Root && Root->IsSimulatingPhysics())
+	{
+		Root->SetSimulatePhysics(false);
+		Carry->SuspendedPhysics = Root;
+	}
+	Carry->RegisterComponent();
+}
+
+void USpellCarryComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	AActor* Owner = GetOwner();
+	const FVector Goal = IsValid(FollowActor) ? FollowActor->GetActorLocation() : Destination;
+	const FVector Current = Owner->GetActorLocation() - FVector::UpVector * CurrentLift;
+	const double Distance = FVector::Dist(Current, Goal);
+	if (Distance <= StopDistance)
+	{
+		Finish();
+		return;
+	}
+
+	const FVector Next = Current + (Goal - Current).GetSafeNormal() * FMath::Min(Speed * DeltaTime, Distance - StopDistance);
+	const double Progress = StartDistance > 0.0 ? FMath::Clamp(1.0 - FVector::Dist(Next, Goal) / StartDistance, 0.0, 1.0) : 1.0;
+	CurrentLift = Lift * FMath::Sin(Progress * UE_DOUBLE_PI);
+	Owner->SetActorLocation(Next + FVector::UpVector * CurrentLift, false, nullptr, ETeleportType::TeleportPhysics);
+}
+
+void USpellCarryComponent::Finish()
+{
+	if (SuspendedPhysics)
+	{
+		SuspendedPhysics->SetSimulatePhysics(true);
+	}
+	DestroyComponent();
+}

@@ -14,7 +14,10 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "SpellComponents.h"
 #include "SpellProjectile.h"
+#include "TimerManager.h"
 
 namespace
 {
@@ -131,7 +134,8 @@ namespace
 
 		const FString Anchor = At ? StringOr(At, TEXT("anchor"), TEXT("caster")) : TEXT("caster");
 		FVector Location = Context.Caster->GetActorLocation();
-		FVector Facing = Context.Caster->GetActorForwardVector();
+		// the character only turns when it walks, so "in front of the caster" follows the camera
+		FVector Facing = ViewDirection.GetSafeNormal2D(UE_SMALL_NUMBER, Context.Caster->GetActorForwardVector());
 
 		if (Anchor == TEXT("wand_tip"))
 		{
@@ -191,11 +195,41 @@ namespace
 		}
 		if (Filter->HasField(TEXT("states_any")))
 		{
-			NotImplemented(TEXT("filter states_any (no states yet), ignoring it"));
+			const bool bHasAnyState = ListContainsAny(Filter, TEXT("states_any"),
+				[Actor](const FString& State) { return USpellStateComponent::HasState(Actor, FName(*State)); });
+			if (!bHasAnyState)
+			{
+				return false;
+			}
 		}
 		bool bExcludeCaster = false;
 		Filter->TryGetBoolField(TEXT("exclude_caster"), bExcludeCaster);
 		return !(bExcludeCaster && Actor == Context.Caster);
+	}
+
+	/** The world's entities touching a sphere: every Pawn, plus every actor with at least one tag (spec §4.7). */
+	TArray<AActor*> EntitiesAround(UWorld* World, const FVector& Center, double Radius)
+	{
+		FCollisionObjectQueryParams ObjectTypes;
+		ObjectTypes.AddObjectTypesToQuery(ECC_Pawn);
+		ObjectTypes.AddObjectTypesToQuery(ECC_PhysicsBody);
+		ObjectTypes.AddObjectTypesToQuery(ECC_WorldDynamic);
+
+		TArray<FOverlapResult> Overlaps;
+		World->OverlapMultiByObjectType(Overlaps, Center, FQuat::Identity, ObjectTypes, FCollisionShape::MakeSphere(Radius));
+
+		TArray<AActor*> Entities;
+		for (const FOverlapResult& Overlap : Overlaps)
+		{
+			if (AActor* Actor = Overlap.GetActor())
+			{
+				if (Actor->IsA<APawn>() || !Actor->Tags.IsEmpty())
+				{
+					Entities.AddUnique(Actor);
+				}
+			}
+		}
+		return Entities;
 	}
 
 	TArray<AActor*> SelectTargets(const TSharedPtr<FJsonObject>& Selector, const FSpellContext& Context)
@@ -220,11 +254,21 @@ namespace
 		}
 		else if (Select == TEXT("nearest"))
 		{
-			NotImplemented(TEXT("selector nearest"));
+			Candidates = EntitiesAround(Context.World, Context.ThisLocation, ToCm(NumberOr(Selector, TEXT("range"), 0.0)));
 		}
 
 		const TSharedPtr<FJsonObject> Filter = ObjectOrNull(Selector, TEXT("filter"));
-		return Candidates.FilterByPredicate([&](const AActor* Actor) { return IsValid(Actor) && PassesFilter(Actor, Filter, Context); });
+		TArray<AActor*> Targets = Candidates.FilterByPredicate([&](const AActor* Actor) { return IsValid(Actor) && PassesFilter(Actor, Filter, Context); });
+
+		if (Select == TEXT("nearest") && Targets.Num() > 1)
+		{
+			Targets.Sort([&Context](const AActor& A, const AActor& B)
+			{
+				return FVector::DistSquared(A.GetActorLocation(), Context.ThisLocation) < FVector::DistSquared(B.GetActorLocation(), Context.ThisLocation);
+			});
+			Targets.SetNum(1);
+		}
+		return Targets;
 	}
 
 	// --- effects --------------------------------------------------------------------
@@ -242,9 +286,15 @@ namespace
 
 	void ApplyDamage(const TSharedPtr<FJsonObject>& Effect, const TSharedPtr<FJsonObject>& Spell, AActor* Target, const FSpellContext& Context)
 	{
-		const double Amount = NumberOr(Effect, TEXT("amount"), 0.0) * FalloffAt(Target, Context);
 		const TSharedPtr<FJsonObject> Style = ObjectOrNull(Spell, TEXT("style"));
 		const FString Element = StringOr(Effect, TEXT("element"), Style ? StringOr(Style, TEXT("element"), TEXT("neutral")) : TEXT("neutral"));
+
+		double Amount = NumberOr(Effect, TEXT("amount"), 0.0) * FalloffAt(Target, Context);
+		// spec §5.3; DECISION: the bonus is double damage, chaining to touching entities comes later
+		if (Element == TEXT("lightning") && (USpellStateComponent::HasState(Target, TEXT("wet")) || Target->ActorHasTag(TEXT("Conductive"))))
+		{
+			Amount *= 2.0;
+		}
 
 		if (ICombatDamageable* Damageable = Cast<ICombatDamageable>(Target))
 		{
@@ -252,6 +302,159 @@ namespace
 		}
 		SpellInterpreter::Report(FString::Printf(TEXT("damage %.0f (%s) -> %s"), Amount, *Element, *Target->GetActorNameOrLabel()), FColor::Red);
 		DrawDebugString(Context.World, Target->GetActorLocation() + FVector::UpVector * 100.0, FString::Printf(TEXT("-%.0f"), Amount), nullptr, FColor::Red, 1.5f);
+		USpellStateComponent::ReactToElement(Target, Element);
+	}
+
+	void ApplyHeal(const TSharedPtr<FJsonObject>& Effect, AActor* Target, const FSpellContext& Context)
+	{
+		const double Amount = NumberOr(Effect, TEXT("amount"), 0.0) * FalloffAt(Target, Context);
+		if (ICombatDamageable* Damageable = Cast<ICombatDamageable>(Target))
+		{
+			Damageable->ApplyHealing(Amount, Context.Caster);
+		}
+		SpellInterpreter::Report(FString::Printf(TEXT("heal %.0f -> %s"), Amount, *Target->GetActorNameOrLabel()), FColor::Green);
+		DrawDebugString(Context.World, Target->GetActorLocation() + FVector::UpVector * 100.0, FString::Printf(TEXT("+%.0f"), Amount), nullptr, FColor::Green, 1.5f);
+	}
+
+	void ApplyKill(AActor* Target)
+	{
+		SpellInterpreter::Report(FString::Printf(TEXT("kill -> %s"), *Target->GetActorNameOrLabel()), FColor::Red);
+		// DECISION: the spec leaves the meaning of kill to the engine: the target's own death if it has one
+		if (ICombatDamageable* Damageable = Cast<ICombatDamageable>(Target))
+		{
+			Damageable->HandleDeath();
+		}
+		else
+		{
+			Target->Destroy();
+		}
+	}
+
+	/** `to` of teleport and carry; false if it names nothing right now. */
+	bool ResolveDestination(const FString& To, const FSpellContext& Context, FVector& OutLocation)
+	{
+		if (To == TEXT("caster"))
+		{
+			OutLocation = Context.Caster->GetActorLocation();
+		}
+		else if (To == TEXT("this"))
+		{
+			OutLocation = Context.ThisLocation;
+		}
+		else if (To == TEXT("aim_point"))
+		{
+			OutLocation = SpellInterpreter::AimPoint(Context.Caster);
+		}
+		else if (To == TEXT("subject") && Context.Subject)
+		{
+			OutLocation = Context.Subject->GetActorLocation();
+		}
+		else
+		{
+			return false;
+		}
+		return true;
+	}
+
+	void ApplyTeleport(const TSharedPtr<FJsonObject>& Effect, AActor* Target, const FSpellContext& Context)
+	{
+		const FString To = StringOr(Effect, TEXT("to"), TEXT(""));
+		FVector Destination;
+		if (!ResolveDestination(To, Context, Destination))
+		{
+			SpellInterpreter::Report(FString::Printf(TEXT("teleport: nothing at '%s'"), *To), FColor::Silver);
+			return;
+		}
+		const FVector From = Target->GetActorLocation();
+		if (Target->TeleportTo(Destination, Target->GetActorRotation()))
+		{
+			DrawDebugLine(Context.World, From, Target->GetActorLocation(), FColor::Magenta, false, 1.5f, 0, 2.f);
+			SpellInterpreter::Report(FString::Printf(TEXT("teleport -> %s to %s"), *Target->GetActorNameOrLabel(), *To), FColor::Magenta);
+		}
+		else
+		{
+			SpellInterpreter::Report(FString::Printf(TEXT("teleport: no room for %s at %s"), *Target->GetActorNameOrLabel(), *To), FColor::Silver);
+		}
+	}
+
+	void ApplyCarry(const TSharedPtr<FJsonObject>& Effect, AActor* Target, const FSpellContext& Context)
+	{
+		const FString To = StringOr(Effect, TEXT("to"), TEXT("caster"));
+		FVector Destination;
+		if (!ResolveDestination(To, Context, Destination))
+		{
+			return;
+		}
+		// DECISION: `wobble` is purely visual and left out for now
+		USpellCarryComponent::StartCarry(Target, To == TEXT("caster") ? Context.Caster : nullptr, Destination,
+			ToCm(NumberOr(Effect, TEXT("speed"), 1.0)),
+			ToCm(NumberOr(Effect, TEXT("lift"), 0.0)),
+			ToCm(NumberOr(Effect, TEXT("stop_distance"), 0.5)));
+		SpellInterpreter::Report(FString::Printf(TEXT("carry -> %s to %s"), *Target->GetActorNameOrLabel(), *To), FColor::Cyan);
+	}
+
+	/** Runs Undo after Seconds, unless the actor is gone by then. */
+	void AfterSeconds(AActor* Target, double Seconds, TFunction<void(AActor*)> Undo)
+	{
+		FTimerHandle Timer;
+		TWeakObjectPtr<AActor> WeakTarget = Target;
+		Target->GetWorldTimerManager().SetTimer(Timer, FTimerDelegate::CreateLambda([WeakTarget, Undo]()
+		{
+			if (AActor* Alive = WeakTarget.Get())
+			{
+				Undo(Alive);
+			}
+		}), static_cast<float>(Seconds), false);
+	}
+
+	void ApplyModifyProperty(const TSharedPtr<FJsonObject>& Effect, AActor* Target)
+	{
+		const FString Property = StringOr(Effect, TEXT("property"), TEXT(""));
+		const double Factor = NumberOr(Effect, TEXT("factor"), 1.0);
+		const double Duration = NumberOr(Effect, TEXT("duration"), 1.0);
+		const ACharacter* Character = Cast<ACharacter>(Target);
+		UCharacterMovementComponent* Movement = Character ? Character->GetCharacterMovement() : nullptr;
+
+		// DECISION: changes are multiplied and divided back, so overlapping ones add up correctly.
+		// Physics objects have no gravity or speed factor, so those two only work on characters.
+		if (Property == TEXT("scale"))
+		{
+			Target->SetActorScale3D(Target->GetActorScale3D() * Factor);
+			AfterSeconds(Target, Duration, [Factor](AActor* Alive) { Alive->SetActorScale3D(Alive->GetActorScale3D() / Factor); });
+		}
+		else if (Property == TEXT("mass"))
+		{
+			const auto ScaleMass = [](AActor* Actor, double By)
+			{
+				TArray<UPrimitiveComponent*> Parts;
+				Actor->GetComponents(Parts);
+				for (UPrimitiveComponent* Part : Parts)
+				{
+					if (Part->IsSimulatingPhysics())
+					{
+						Part->SetMassScale(NAME_None, Part->GetMassScale() * By);
+					}
+				}
+			};
+			ScaleMass(Target, Factor);
+			AfterSeconds(Target, Duration, [ScaleMass, Factor](AActor* Alive) { ScaleMass(Alive, 1.0 / Factor); });
+		}
+		else if (Property == TEXT("gravity") && Movement)
+		{
+			Movement->GravityScale *= Factor;
+			AfterSeconds(Target, Duration, [Factor](AActor* Alive) { Cast<ACharacter>(Alive)->GetCharacterMovement()->GravityScale /= Factor; });
+		}
+		else if (Property == TEXT("speed") && Movement)
+		{
+			Movement->MaxWalkSpeed *= Factor;
+			AfterSeconds(Target, Duration, [Factor](AActor* Alive) { Cast<ACharacter>(Alive)->GetCharacterMovement()->MaxWalkSpeed /= Factor; });
+		}
+		else
+		{
+			SpellInterpreter::Report(FString::Printf(TEXT("modify_property: %s has no effect on %s"), *Property, *Target->GetActorNameOrLabel()), FColor::Silver);
+			return;
+		}
+		SpellInterpreter::Report(FString::Printf(TEXT("%s x%.2f for %.1f s -> %s"), *Property, Factor, Duration, *Target->GetActorNameOrLabel()), FColor::Cyan);
 	}
 
 	void ApplyImpulse(const TSharedPtr<FJsonObject>& Effect, AActor* Target, const FSpellContext& Context)
@@ -260,7 +463,17 @@ namespace
 		const FVector Direction = ResolveDirection(DirectionName, Target->GetActorLocation(), Context);
 		// DECISION: strength is a velocity change in m/s, so heavy and light objects fly the same;
 		// the mass limit (spec §5.4) comes later.
-		const FVector Velocity = Direction * ToCm(NumberOr(Effect, TEXT("strength"), 0.0) * FalloffAt(Target, Context));
+		const double Strength = NumberOr(Effect, TEXT("strength"), 0.0) * FalloffAt(Target, Context);
+		const FVector Velocity = Direction * ToCm(Strength);
+
+		// spec §5.3: a strong blow shatters what is frozen or petrified
+		const bool bBrittle = USpellStateComponent::HasState(Target, TEXT("frozen")) || USpellStateComponent::HasState(Target, TEXT("petrified"));
+		if (bBrittle && Strength >= 12.0 && Target->ActorHasTag(TEXT("Destructible")))
+		{
+			SpellInterpreter::Report(FString::Printf(TEXT("shatter -> %s"), *Target->GetActorNameOrLabel()), FColor::Yellow);
+			Target->Destroy();
+			return;
+		}
 
 		if (ACharacter* Character = Cast<ACharacter>(Target))
 		{
@@ -309,6 +522,34 @@ namespace
 			{
 				SpellInterpreter::Report(FString::Printf(TEXT("destroy -> %s"), *Target->GetActorNameOrLabel()), FColor::Yellow);
 				Target->Destroy();
+			}
+			else if (Name == TEXT("heal"))
+			{
+				ApplyHeal(Effect, Target, Context);
+			}
+			else if (Name == TEXT("kill"))
+			{
+				ApplyKill(Target);
+			}
+			else if (Name == TEXT("apply_state"))
+			{
+				USpellStateComponent::ApplyState(Target, FName(*StringOr(Effect, TEXT("state"), TEXT(""))), NumberOr(Effect, TEXT("duration"), 1.0));
+			}
+			else if (Name == TEXT("remove_state"))
+			{
+				USpellStateComponent::RemoveState(Target, FName(*StringOr(Effect, TEXT("state"), TEXT(""))));
+			}
+			else if (Name == TEXT("teleport"))
+			{
+				ApplyTeleport(Effect, Target, Context);
+			}
+			else if (Name == TEXT("carry"))
+			{
+				ApplyCarry(Effect, Target, Context);
+			}
+			else if (Name == TEXT("modify_property"))
+			{
+				ApplyModifyProperty(Effect, Target);
 			}
 			else
 			{
@@ -407,12 +648,116 @@ namespace
 		}
 	}
 
+	// --- shapes (spec §4.2) -----------------------------------------------------------
+
+	/** Radius of a sphere around the origin that contains the whole shape, in cm. */
+	double ShapeReach(const TSharedPtr<FJsonObject>& Shape)
+	{
+		const FString Kind = StringOr(Shape, TEXT("kind"), TEXT(""));
+		if (Kind == TEXT("cone") || Kind == TEXT("line"))
+		{
+			return ToCm(NumberOr(Shape, TEXT("length"), 1.0));
+		}
+		if (Kind == TEXT("box"))
+		{
+			return 0.5 * ToCm(FVector(NumberOr(Shape, TEXT("width"), 1.0), NumberOr(Shape, TEXT("height"), 1.0), NumberOr(Shape, TEXT("depth"), 1.0)).Size());
+		}
+		if (Kind == TEXT("ring"))
+		{
+			return ToCm(NumberOr(Shape, TEXT("outer"), 1.0));
+		}
+		return ToCm(NumberOr(Shape, TEXT("radius"), 1.0));
+	}
+
+	/**
+	 *  DECISION: a sphere counts whatever touches it. The other shapes test the actor's origin,
+	 *  which is simple but misses large actors whose origin is outside. Flat shapes (ring, disc)
+	 *  reach 2 m up and down, since they have no height of their own.
+	 */
+	bool IsInsideShape(const TSharedPtr<FJsonObject>& Shape, const AActor* Actor, const FVector& Origin, const FVector& Facing)
+	{
+		const FString Kind = StringOr(Shape, TEXT("kind"), TEXT(""));
+		if (Kind == TEXT("sphere"))
+		{
+			return true;
+		}
+
+		constexpr double FlatReach = 200.0;
+		const FVector Offset = Actor->GetActorLocation() - Origin;
+		const FVector Local = FRotationMatrix::MakeFromX(Facing).InverseTransformVector(Offset);
+		const double Flat = FVector2D(Offset.X, Offset.Y).Size();
+
+		if (Kind == TEXT("cone"))
+		{
+			const double HalfAngle = FMath::DegreesToRadians(NumberOr(Shape, TEXT("angle"), 10.0) * 0.5);
+			return Offset.Size() <= ToCm(NumberOr(Shape, TEXT("length"), 1.0))
+				&& FVector::DotProduct(Offset.GetSafeNormal(), Facing) >= FMath::Cos(HalfAngle);
+		}
+		if (Kind == TEXT("box"))
+		{
+			return FMath::Abs(Local.X) <= ToCm(NumberOr(Shape, TEXT("depth"), 1.0)) * 0.5
+				&& FMath::Abs(Local.Y) <= ToCm(NumberOr(Shape, TEXT("width"), 1.0)) * 0.5
+				&& FMath::Abs(Local.Z) <= ToCm(NumberOr(Shape, TEXT("height"), 1.0)) * 0.5;
+		}
+		if (Kind == TEXT("line"))
+		{
+			const double HalfWidth = ToCm(NumberOr(Shape, TEXT("width"), 1.0)) * 0.5;
+			return Local.X >= 0.0 && Local.X <= ToCm(NumberOr(Shape, TEXT("length"), 1.0))
+				&& FMath::Abs(Local.Y) <= HalfWidth && FMath::Abs(Local.Z) <= HalfWidth;
+		}
+		if (Kind == TEXT("ring"))
+		{
+			return Flat >= ToCm(NumberOr(Shape, TEXT("inner"), 0.0)) && Flat <= ToCm(NumberOr(Shape, TEXT("outer"), 1.0))
+				&& FMath::Abs(Offset.Z) <= FlatReach;
+		}
+		if (Kind == TEXT("disc"))
+		{
+			return Flat <= ToCm(NumberOr(Shape, TEXT("radius"), 1.0)) && FMath::Abs(Offset.Z) <= FlatReach;
+		}
+		return false;
+	}
+
+	void DrawShape(UWorld* World, const TSharedPtr<FJsonObject>& Shape, const FVector& Origin, const FVector& Facing, const FColor& Color, float Seconds = 1.5f)
+	{
+		const FString Kind = StringOr(Shape, TEXT("kind"), TEXT(""));
+		const FQuat Rotation = FRotationMatrix::MakeFromX(Facing).ToQuat();
+		const float Reach = static_cast<float>(ShapeReach(Shape));
+
+		if (Kind == TEXT("cone"))
+		{
+			const float HalfAngle = FMath::DegreesToRadians(static_cast<float>(NumberOr(Shape, TEXT("angle"), 10.0)) * 0.5f);
+			DrawDebugCone(World, Origin, Facing, Reach, HalfAngle, HalfAngle, 16, Color, false, Seconds, 0, 2.f);
+		}
+		else if (Kind == TEXT("box"))
+		{
+			const FVector Extent = 0.5 * ToCm(1.0) * FVector(NumberOr(Shape, TEXT("depth"), 1.0), NumberOr(Shape, TEXT("width"), 1.0), NumberOr(Shape, TEXT("height"), 1.0));
+			DrawDebugBox(World, Origin, Extent, Rotation, Color, false, Seconds, 0, 2.f);
+		}
+		else if (Kind == TEXT("line"))
+		{
+			const double HalfWidth = ToCm(NumberOr(Shape, TEXT("width"), 1.0)) * 0.5;
+			const FVector Extent(Reach * 0.5, HalfWidth, HalfWidth);
+			DrawDebugBox(World, Origin + Facing * Reach * 0.5, Extent, Rotation, Color, false, Seconds, 0, 2.f);
+		}
+		else if (Kind == TEXT("ring") || Kind == TEXT("disc"))
+		{
+			DrawDebugCircle(World, Origin, Reach, 32, Color, false, Seconds, 0, 2.f, FVector::YAxisVector, FVector::XAxisVector, false);
+			if (Kind == TEXT("ring"))
+			{
+				DrawDebugCircle(World, Origin, static_cast<float>(ToCm(NumberOr(Shape, TEXT("inner"), 0.0))), 32, Color, false, Seconds, 0, 2.f, FVector::YAxisVector, FVector::XAxisVector, false);
+			}
+		}
+		else
+		{
+			DrawDebugSphere(World, Origin, Reach, 24, Color, false, Seconds, 0, 2.f);
+		}
+	}
+
 	void CreateZone(const TSharedPtr<FJsonObject>& Spell, const TSharedPtr<FJsonObject>& Body, const FSpellContext& Parent)
 	{
 		const TSharedPtr<FJsonObject> Shape = ObjectOrNull(Body, TEXT("shape"));
-		if (!Shape || StringOr(Shape, TEXT("kind"), TEXT("")) != TEXT("sphere"))
+		if (!Shape)
 		{
-			NotImplemented(TEXT("zone shapes other than sphere"));
 			return;
 		}
 		if (NumberOr(Body, TEXT("duration"), 0.0) > 0.0)
@@ -420,33 +765,24 @@ namespace
 			NotImplemented(TEXT("zones with duration, firing start once"));
 		}
 
-		const double Radius = ToCm(NumberOr(Shape, TEXT("radius"), 1.0));
+		const double Reach = ShapeReach(Shape);
 
 		FSpellContext Context;
 		Context.World = Parent.World;
 		Context.Caster = Parent.Caster;
 		Context.ThisLocation = ResolvePlacement(ObjectOrNull(Body, TEXT("at")), Parent);
 		Context.ThisFacing = Parent.ThisFacing;
-		Context.FalloffRadius = StringOr(Body, TEXT("falloff"), TEXT("none")) == TEXT("linear") ? Radius : 0.0;
+		Context.FalloffRadius = StringOr(Body, TEXT("falloff"), TEXT("none")) == TEXT("linear") ? Reach : 0.0;
 
-		FCollisionObjectQueryParams ObjectTypes;
-		ObjectTypes.AddObjectTypesToQuery(ECC_Pawn);
-		ObjectTypes.AddObjectTypesToQuery(ECC_PhysicsBody);
-		ObjectTypes.AddObjectTypesToQuery(ECC_WorldDynamic);
-
-		TArray<FOverlapResult> Overlaps;
-		Parent.World->OverlapMultiByObjectType(Overlaps, Context.ThisLocation, FQuat::Identity, ObjectTypes, FCollisionShape::MakeSphere(Radius));
-		for (const FOverlapResult& Overlap : Overlaps)
+		for (AActor* Entity : EntitiesAround(Parent.World, Context.ThisLocation, Reach))
 		{
-			if (AActor* Actor = Overlap.GetActor())
+			if (IsInsideShape(Shape, Entity, Context.ThisLocation, Context.ThisFacing))
 			{
-				if (Actor->IsA<APawn>() || !Actor->Tags.IsEmpty()) {
-					Context.Occupants.AddUnique(Actor);
-				}
+				Context.Occupants.Add(Entity);
 			}
 		}
 
-		DrawDebugSphere(Parent.World, Context.ThisLocation, static_cast<float>(Radius), 24, SpellInterpreter::SpellColor(Spell), false, 1.5f, 0, 2.f);
+		DrawShape(Parent.World, Shape, Context.ThisLocation, Context.ThisFacing, SpellInterpreter::SpellColor(Spell));
 		SpellInterpreter::RunTriggers(Spell, TEXT("start"), Context);
 	}
 
@@ -523,10 +859,14 @@ namespace
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CastCommand));
 }
 
+FString SpellInterpreter::FixtureDir()
+{
+	return FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../data/fixtures/valid")));
+}
+
 TSharedPtr<FJsonObject> SpellInterpreter::LoadFixture(const FString& Name)
 {
-	const FString Path = FPaths::ConvertRelativePathToFull(
-		FPaths::Combine(FPaths::ProjectDir(), TEXT("../data/fixtures/valid"), Name + TEXT(".json")));
+	const FString Path = FixtureDir() / (Name + TEXT(".json"));
 
 	FString Text;
 	if (!FFileHelper::LoadFileToString(Text, *Path))
@@ -551,7 +891,8 @@ void SpellInterpreter::CastSpell(const TSharedPtr<FJsonObject>& Spell, AActor* C
 	Context.World = Caster->GetWorld();
 	Context.Caster = Caster;
 	Context.ThisLocation = Caster->GetActorLocation();
-	Context.ThisFacing = Caster->GetActorForwardVector();
+	FVector ViewLocation;
+	GetCasterView(Caster, ViewLocation, Context.ThisFacing);
 	CreateBody(Spell, Context);
 }
 
