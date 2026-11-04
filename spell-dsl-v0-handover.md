@@ -180,7 +180,8 @@ Two motion verbs on purpose: `carry` is guided and ends at a destination (Accio)
 
 ### 4.7 Selectors & filters – *to whom* (= the only form of conditions)
 
-- **Selectors:** `subject`, `occupants` (everything in a zone), `caster`, `this`, `nearest` (+ filter, within range).
+- **Selectors:** `subject`, `occupants` (the world's entities in a zone), `caster`, `this`, `nearest` (+ filter, within range).
+- **`occupants` [DECIDED 04.11., Artem]:** every Pawn, plus every actor with at least one tag, inside the zone. Untagged actors (floor, walls, spell bodies) are not part of the world model and are never occupants. This is only the candidate list; the `filter` narrows it down. Price: see `CAVEATS.md` C-18.
 - **Filter:** `{ tags_all?: [...], tags_any?: [...], states_any?: [...], exclude_caster?: bool }`.
 - Example: "if the target is Movable" → `target: { select: "subject", filter: { tags_all: ["Movable"] } }`.
 
@@ -359,6 +360,7 @@ Unless written otherwise, rays and projectiles start at `at: wand_tip`, and spaw
 7. **Teleport swap** (caster ↔ subject)?
 8. **Max depth 2 vs. 3**: revisit after the dev-set coverage test.
 9. Do `orb` and `zone` need separate body types, or should `orb` become a zone with a light? Draft: keep them separate.
+10. **Are creatures `Movable`?** Depulso and Accio filter on `Movable`, so they ignore anything tagged only `Creature`.
 
 ---
 

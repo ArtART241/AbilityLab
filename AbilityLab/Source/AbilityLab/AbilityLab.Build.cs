@@ -18,13 +18,15 @@ public class AbilityLab : ModuleRules
 			"StateTreeModule",
 			"GameplayStateTreeModule",
 			"UMG",
-			"Slate"
+			"Slate",
+			"Json"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
 
 		PublicIncludePaths.AddRange(new string[] {
 			"AbilityLab",
+			"AbilityLab/Spells",
 			"AbilityLab/Variant_Platforming",
 			"AbilityLab/Variant_Platforming/Animation",
 			"AbilityLab/Variant_Combat",

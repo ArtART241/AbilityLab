@@ -107,9 +107,45 @@ The decisions marked `# DECISION:` in `vocab.py` and `semantic.py` are not yet i
 
 **To do:** fold them into the spec when Iteration 0 is finished (together with the CHANGELOG, step 6).
 
+### C-19 – Should creatures be pushable?
+*Noted 04.11.2026*
+
+Depulso and Accio filter on `Movable`, and the test dummy is only tagged `Creature`, so both ignore it. That follows the spec (§6.2, §5.1), but it means "push an enemy away" isn't possible with these spells unless creatures also carry `Movable`. Bombarda does push the dummy, because its `impulse` has no filter. Decide when the world model gets its first real enemies (spec §8, Q10).
+
+### C-20 – `destroy` ignores falloff
+*Noted 04.11.2026*
+
+With Bombarda, a `Destructible` box at the very edge of the zone gets `damage 0` and `impulse 0.0`, but is still destroyed. `destroy` has no amount that falloff could scale. Acceptable for now.
+
+### C-18 – Spells only work in worlds prepared for them
+*Noted 04.11.2026 (Artem)*
+
+- **The issue:** `occupants` only contains Pawns and tagged actors (spec §4.7). A normal Unreal level is full of untagged objects, so a zone ignores them: an untagged physics crate isn't pushed by Bombarda.
+- **Bigger than this rule:** filters need tags anyway. Depulso and Accio only act on `Movable` objects, whatever `occupants` means. The DSL therefore can't simply be dropped into an existing Unreal project; its levels have to be tagged for the world model first.
+- **False positives:** `Actor.Tags` is a general Unreal feature. An actor tagged for some unrelated purpose counts as an occupant too. Stricter alternative: check against the 7 tags from §5.1.
+- **Possible later fixes:** treat physics-simulating actors as occupants too, or a dedicated "spell target" component instead of tags.
+- **Thesis relevance:** low, because the thesis is about the DSL pipeline, not about integrating into existing games. Mention it under limitations.
+
+### C-17 – UE slice: testing limits
+*Noted 04.11.2026*
+
+- **A ray that finds no target says nothing:** a missed Depulso, or one that hits something without the `Movable` tag, only logs `cast Depulso`. In the first test, 6 of 8 casts did nothing, with no hint why. Report misses and filtered-out targets.
+- **Casting by console is awkward:** the console takes the mouse, so aiming and casting can't happen together. On a German keyboard, the console key also ends up in the command (`depulso^` → "no such fixture"). Key bindings would solve both.
+- **MCP can't run console commands:** the toolsets have no command for it (`SearchCVars` doesn't list commands either), so someone has to cast by hand. I can only read the results from the log.
+- **Test targets are template boxes:** `BP_CombatDamageableBox` has 3 HP, so `Movable` boxes also break from damage. Depends on the template's Combat variant.
+- **Only debug drawing:** no real effects yet. Debug drawing also doesn't exist in Shipping builds, which matters for the packaged builds of the FF1 measurements.
+
 ---
 
 ## Resolved
+
+### C-16 – UE slice: zones affect things they shouldn't
+*Found 04.11.2026 · Resolved 04.11.2026 (Artem, pair-programming exercise)*
+
+- **Problem:** `occupants` was everything overlapping the sphere, including the spell's own projectile (`damage 30 -> SpellProjectile0`) and the floor (`damage 0 -> Floor`).
+- **Dead ends:** mobility can't separate them (the floor's mobility is `Movable`, and the projectile moves too), and neither can the query's object types (floor, projectile and template boxes are all `WorldDynamic`).
+- **Fix:** in `CreateZone`, an actor only becomes an occupant if `Actor->IsA<APawn>() || !Actor->Tags.IsEmpty()`. That rule is now the definition in spec §4.7; its price is C-18.
+- **Checked:** both lines are gone from the log of the next Bombarda cast.
 
 ### C-09 – Old ability schema v0 is superseded
 *Noted 30.10.2026 · Resolved 01.11.2026 (Iteration 0, step 2)*
