@@ -3,7 +3,7 @@
 param(
     [string]$Model = "gemma-3-4b-it-Q4_K_M.gguf",
     [int]$Port = 8080,
-    [int]$Context = 4096,
+    [int]$Context = 8192,
     [string]$Build = "b11669"
 )
 

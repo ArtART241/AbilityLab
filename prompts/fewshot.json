@@ -1,0 +1,18 @@
+[
+  {
+    "description": "A fire bolt that explodes where it hits: it hurts everything nearby, throws it away and breaks what can be broken.",
+    "fixture": "bombarda"
+  },
+  {
+    "description": "Pull the object I'm looking at to me.",
+    "fixture": "accio"
+  },
+  {
+    "description": "A blue shield right in front of me that moves with me and blocks incoming spells for four seconds.",
+    "fixture": "protego"
+  },
+  {
+    "description": "Breathe a short cone of fire that sets everything in front of me ablaze.",
+    "fixture": "incendio"
+  }
+]

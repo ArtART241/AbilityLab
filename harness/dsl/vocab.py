@@ -141,7 +141,7 @@ OFFSET = Struct("offset", (
 PLACEMENT = Struct("placement", (
     req("anchor", Enum(ANCHORS)),
     opt("offset", Ref("offset")),
-), doc="Where a body appears. Anchors resolve where the spell is created (spec §4.3).")
+), doc="Where a body appears. In a spawned spell, this and subject mean the parent body and the subject of the parent event.")
 
 FILTER = Struct("filter", (
     opt("tags_all", ListOf(Enum(TAGS), len(TAGS), unique=True)),
@@ -296,12 +296,11 @@ EFFECT = Union("effect", "effect", (
         req("duration", Num(1, 30)),
     )),
     Struct("destroy", (TARGET,)),
-    Struct("kill", (TARGET,), doc="Spec §8 Q2 still open; included provisionally."),
+    Struct("kill", (TARGET,)),  # spec §8 Q2 still open; included provisionally
 ))
 
 # Actions that are not effects are wrapped in a single key, as in the spec examples.
-SET_MOTION_ACTION = Struct("set_motion_action", (req("set_motion", Ref("motion")),),
-                           doc="Spec §8 Q1 still open; included because Orbiting Blades uses it.")
+SET_MOTION_ACTION = Struct("set_motion_action", (req("set_motion", Ref("motion")),))  # spec §8 Q1 still open; Orbiting Blades uses it
 SPAWN = Struct("spawn", (req("spell", Ref("spell", deeper=True)),))
 SPAWN_ACTION = Struct("spawn_action", (req("spawn", Ref("spawn")),))
 

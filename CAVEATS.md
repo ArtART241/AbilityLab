@@ -23,13 +23,22 @@ Known limitations, deferred issues and reminders for the prototype and the thesi
 
 Rules of the form "if X, then Y" can't be enforced by the grammar, e.g. "a zone with `duration: 0` may only use `start`". They belong in L2 (semantic validator) and are therefore also not guaranteed under constrained decoding.
 
-### C-03 – Context length of llama-server too small for the full prompt
-*Found 30.10.2026*
+### C-26 – Free decoding almost always wraps its answer in a code fence
+*Found 04.11.2026 (first real run, Gemma 3 4B)*
 
-- `scripts/start-llama-server.ps1` starts the server with `--ctx-size 4096`.
-- The static prompt prefix (instructions + vocabulary doc + few-shot examples) plus the description and the output will probably need **3–5k tokens**.
-- **To do:** once the prompt builder exists, measure the real prompt size and raise the context to **8192** (or as needed).
-- **FF1:** a larger context costs VRAM (KV cache) and prompt-processing time. Log the chosen size in every run's metadata, and keep it fixed across all configurations.
+- **What happened:** 11 of 12 free outputs start with ` ```json `, although the prompt forbids it and the examples show none. All 11 parse once the fence is removed. The 12th has extra text after the JSON.
+- **Effect:** with strict L0, free decoding scores 0 %. That is correct, but it measures a chat habit more than the model's ability to write the DSL. Report L0 **and** L3 side by side (step 5), or FF3 compares the wrong thing.
+- **Don't fix it in the prompt per model:** prompting is held fixed across configurations (spec §2). Other models may behave differently.
+
+### C-28 – Is `formation: single` with `count` 1 an error?
+*Found 04.11.2026 (first real run); open, for Artem*
+
+Half of Gemma's constrained failures (6 of 12) are `formation_count`: it writes `"count": 1, "formation": {"kind": "single"}`. That means exactly what it says and does no harm, but L2 rejects it because of a rule added in step 2 (C-13). The spec itself only requires a formation for `count` > 1, and it lists `single` as a kind. **Options:** allow `single` with `count` 1 and treat it like no formation in the canonical form (would raise constrained L2 from 67 % to about 83 % in this run), or remove `single` from the vocabulary. Either must happen before the freeze, and the prompt's rules must match.
+
+### C-27 – Validity says nothing about content
+*Found 04.11.2026 (first real run, Gemma 3 4B)*
+
+Valid programs can still miss the point: asked for a wall, Gemma built a `zone` instead of a `barrier`; a lightning bolt got `gravity: 1` and `direction: toward_subject`. L0–L2 can't see that. FF3's fidelity comparison needs reference programs for the evaluation corpus (TED against a reference). Consider reviewing the few-shot examples and vocabulary doc before the freeze, since they're what the model learns from.
 
 ### C-04 – `name` length is not enforced
 *Noted 30.10.2026*
@@ -63,16 +72,6 @@ The DSL uses metres, seconds and m/s; Unreal uses centimetres. The interpreter h
 
 - **Prompt and model:** every extra verb makes the prompt longer and gives small models more ways to fail. Keep the vocabulary at roughly the v0.1 size until the DSL freeze (≈ mid-November).
 - **UE interpreter:** it is time-boxed (~30 h) and only needs a subset at first (projectile, zone, damage, impulse, one state; see spec §9 "After Iteration 0"). The rest is a limitation, not a failure.
-
-### C-11 – The grammar allows long decimal spellings, and the model uses them
-*Found 30.10.2026 (llama-server check of the generated schema)*
-
-- **What happened:** with only a two-line system prompt (no vocabulary doc, no examples), Gemma 3 4B under the constraint wrote numbers like `10.000000000000000`. The grammar allows up to 16 decimal digits.
-- **Cost:** one output took 772 tokens instead of ~200, i.e. 13 s instead of ~4 s.
-- **Same output:** it also repeated one action until the list limit of 6 (greedy decoding, T = 0).
-- **Effect:** inflates latency (FF1) and token counts, and depends on prompt quality.
-- **To check in step 4:** whether few-shot examples with short numbers (`1.5`, `40`) fix it. If not, cap the decimal digits in the schema (`pattern` doesn't apply to numbers, so it would need a grammar-level fix), or document it.
-- **Canonical form:** must normalise number spelling (it already does: `10.0` → `10`).
 
 ### C-12 – Constrained decoding fixes the key order
 *Found 30.10.2026 (llama.cpp source, `_build_object_rule`)*
@@ -116,18 +115,6 @@ Depulso and Accio filter on `Movable`, and the test dummy is only tagged `Creatu
 *Noted 04.11.2026*
 
 With Bombarda, a `Destructible` box at the very edge of the zone gets `damage 0` and `impulse 0.0`, but is still destroyed. `destroy` has no amount that falloff could scale. Acceptable for now.
-
-### C-25 – Which comparison counts for FF2?
-*Noted 04.11.2026 (Iteration 0, step 3); open, for Artem*
-
-`canonical` and every metric can compare in three ways, and a model's creative `name` alone would make almost every run count as different:
-- **Everything:** including `name`, `color` and `vfx`.
-- **`strip_presentation`:** ignores those three, keeps `style.element` because it affects gameplay.
-- **`mask_numbers`:** also ignores all numbers: "same structure, different parameters".
-
-**Suggestion:** log all of them per run, and use `strip_presentation` as the main identity measure. Fix this before the DSL freeze, because it changes what H2's threshold means.
-
-Other decisions in `canonical.py`: 2 decimals, so `35.001` equals `35`; an absent `modifiers`, `filter`, `offset` or `motion` equals its written-out defaults.
 
 ### C-21 – Camera hides the aim point
 *Noted 04.11.2026 (Artem)*
@@ -192,6 +179,30 @@ Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfigu
 ---
 
 ## Resolved
+
+### C-03 – Context length of llama-server too small for the full prompt
+*Found 30.10.2026 · Resolved 04.11.2026 (Iteration 0, step 4)*
+
+The full static prompt measures **2885 tokens** with Gemma 3 4B; the longest output in the first run took 852. A 4096 context would leave barely enough room, so `scripts/start-llama-server.ps1` now defaults to **8192**. Every run logs the context size. **For FF1:** keep it fixed across all configurations, and note that token counts differ per model.
+
+### C-11 – The grammar allows long decimal spellings, and the model uses them
+*Found 30.10.2026 · Resolved 04.11.2026 for Gemma 3 4B (Iteration 0, step 4)*
+
+- **Problem:** with only a two-line prompt, Gemma under the constraint wrote numbers like `10.000000000000000`: one output took 772 tokens and 13 s, and repeated one action up to the list limit.
+- **Result:** with few-shot examples using short numbers, 0 of 24 outputs have long decimals, and the median output is 264 tokens.
+- **Still to check:** this is a prompt effect, not a guarantee. Look at it again for each new model.
+
+### C-25 – Which comparison counts for FF2?
+*Noted 04.11.2026 · Decided 04.11.2026 (Artem)*
+
+A model's creative `name` alone would make almost every run count as different, so `canonical` and every metric can compare in three ways:
+- **Full:** everything, including `name`, `color` and `vfx`.
+- **`strip_presentation`:** ignores those three, keeps `style.element` because it affects gameplay.
+- **`mask_numbers`** (with `strip_presentation`): also ignores all numbers: "same structure, different parameters".
+
+**Decision:** every run logs all three, and `strip_presentation` is the main identity measure for H2. Recorded in spec §7.3.
+
+Other choices in `canonical.py`: 2 decimals, so `35.001` equals `35`; an absent `modifiers`, `filter`, `offset` or `motion` equals its written-out defaults.
 
 ### C-16 – UE slice: zones affect things they shouldn't
 *Found 04.11.2026 · Resolved 04.11.2026 (Artem, pair-programming exercise)*

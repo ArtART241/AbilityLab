@@ -1,0 +1,169 @@
+"""Runs descriptions through a model and logs every call as one JSONL line.
+
+    descriptions x backend x decoding mode x repetitions -> runs/<run id>.jsonl
+
+Each line holds what the later analysis needs (spec §9): configuration, prompt hashes,
+raw output, timings, validity per level and the canonical forms. Lines are written right
+after each call, so a run that dies keeps what it had.
+
+Usage:
+    python -m harness.run data/dev/descriptions.jsonl --mode constrained --reps 3
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import sys
+import time
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterable, TextIO
+
+from harness.backends.api_stub import ApiBackend
+from harness.backends.llama_server import LlamaServerBackend
+from harness.dsl.canonical import canonical
+from harness.dsl.metrics import identity_rate
+from harness.dsl.validate import L1, load_schema, validate
+from harness.prompt import dynamic_message, hash_of, static_messages
+
+RUNS_DIR = Path(__file__).resolve().parents[1] / "runs"
+FREE, CONSTRAINED = "free", "constrained"
+
+
+def load_descriptions(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def run_one(backend, description: dict, mode: str, repetition: int, sampling: dict, run_id: str) -> dict:
+    """One model call as a log record."""
+    static = static_messages()
+    dynamic = dynamic_message(description["description"], description.get("game_state"))
+    schema = load_schema() if mode == CONSTRAINED else None
+
+    completion = backend.generate(static + [dynamic], schema, sampling)
+    result = validate(completion.text)
+
+    forms = None
+    if result.levels[L1]:  # canonical forms need a schema-valid program
+        forms = {
+            "full": canonical(result.program),
+            "stripped": canonical(result.program, strip_presentation=True),  # the main identity measure (spec §7.3)
+            "masked": canonical(result.program, mask_numbers=True, strip_presentation=True),
+        }
+
+    return {
+        "run_id": run_id,
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+        "backend": backend.name,
+        **backend.info(),
+        "mode": mode,
+        "description_id": description["id"],
+        "level": description.get("level"),
+        "repetition": repetition,
+        "sampling": sampling,
+        "prompt_hash_static": hash_of(static),
+        "prompt_hash_dynamic": hash_of(dynamic),
+        "output": completion.text,
+        "finish_reason": completion.finish_reason,
+        "ttft_s": completion.ttft_s,
+        "total_s": completion.total_s,
+        "prompt_tokens": completion.prompt_tokens,
+        "cached_tokens": completion.cached_tokens,
+        "output_tokens": completion.output_tokens,
+        "tokens_per_s": completion.tokens_per_s,
+        "prompt_ms": completion.prompt_ms,
+        # cold: the static prefix had to be processed; warm: it came from the prompt cache
+        "cold": not completion.cached_tokens,
+        "validity": result.to_dict(),
+        "canonical": forms,
+    }
+
+
+def run(backend, descriptions: Iterable[dict], modes: list[str], reps: int, sampling: dict, seed: int, run_id: str, out: TextIO) -> list[dict]:
+    """All combinations, in the order: description, mode, repetition."""
+    records = []
+    for description in descriptions:
+        for mode in modes:
+            for repetition in range(reps):
+                call_sampling = {**sampling, "seed": seed + repetition}
+                record = run_one(backend, description, mode, repetition, call_sampling, run_id)
+                out.write(json.dumps(record, ensure_ascii=False) + "\n")
+                out.flush()
+                records.append(record)
+                print(
+                    f"{description['id']:<14} {mode:<11} rep {repetition}  "
+                    f"{_verdict(record):<28} {record['total_s']:>6.1f} s  {record['output_tokens'] or 0:>5} tok",
+                    flush=True,
+                )
+    return records
+
+
+def _verdict(record: dict) -> str:
+    validity = record["validity"]
+    if validity["valid"]:
+        return "valid"
+    return f"{validity['level']} {validity['issues'][0]['rule']}"[:28]
+
+
+def summarize(records: list[dict]) -> str:
+    lines = []
+    for mode in sorted({r["mode"] for r in records}):
+        subset = [r for r in records if r["mode"] == mode]
+        share = lambda level: sum(1 for r in subset if r["validity"]["levels"][level]) / len(subset)
+        warm = [r for r in subset if not r["cold"]]
+        lines.append(
+            f"{mode}: {len(subset)} calls  L0 {share('L0'):.0%}  L1 {share('L1'):.0%}  L2 {share('L2'):.0%}  "
+            f"median {statistics.median(r['total_s'] for r in subset):.1f} s "
+            f"(warm TTFT {statistics.median(r['ttft_s'] for r in warm if r['ttft_s'] is not None) if warm else 0:.2f} s), "
+            f"{statistics.median(r['output_tokens'] or 0 for r in subset):.0f} output tokens, "
+            f"prompt {max((r['prompt_tokens'] or 0) + (r['cached_tokens'] or 0) for r in subset)} tokens"
+        )
+        # how consistent are repeated runs of one description, among the schema-valid ones
+        groups = defaultdict(list)
+        for record in subset:
+            if record["validity"]["levels"]["L1"]:
+                groups[record["description_id"]].append(json.loads(record["canonical"]["stripped"]))
+        if groups:
+            rates = [identity_rate(programs) for programs in groups.values() if len(programs) > 1]
+            if rates:
+                lines.append(f"  identity (stripped): mean {statistics.mean(rates):.0%} over {len(rates)} descriptions")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("descriptions", type=Path)
+    parser.add_argument("--backend", choices=["llama", "api"], default="llama")
+    parser.add_argument("--url", default="http://127.0.0.1:8080")
+    parser.add_argument("--mode", choices=[FREE, CONSTRAINED, "both"], default="both")
+    parser.add_argument("--reps", type=int, default=3)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--temperature", type=float, default=0.7)
+    parser.add_argument("--top-p", type=float, default=0.95)
+    parser.add_argument("--max-tokens", type=int, default=1024)
+    args = parser.parse_args(argv)
+
+    backend = LlamaServerBackend(args.url) if args.backend == "llama" else ApiBackend()
+    info = backend.info()
+    print(f"model: {info.get('model_file')} ({info.get('quantisation')}), context {info.get('context_size')}", flush=True)
+
+    modes = [FREE, CONSTRAINED] if args.mode == "both" else [args.mode]
+    sampling = {"temperature": args.temperature, "top_p": args.top_p, "max_tokens": args.max_tokens}
+    model_name = Path(info.get("model_file") or "model").stem
+    run_id = f"{datetime.now():%Y%m%d-%H%M%S}-{model_name}"
+
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    out_path = RUNS_DIR / f"{run_id}.jsonl"
+    started = time.perf_counter()
+    with out_path.open("w", encoding="utf-8") as out:
+        records = run(backend, load_descriptions(args.descriptions), modes, args.reps, sampling, args.seed, run_id, out)
+
+    print(f"\n{summarize(records)}\n\n{len(records)} calls in {time.perf_counter() - started:.0f} s, log: {out_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

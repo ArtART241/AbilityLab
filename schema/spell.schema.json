@@ -600,7 +600,6 @@
     },
     "effect_kill": {
       "type": "object",
-      "description": "Spec §8 Q2 still open; included provisionally.",
       "properties": {
         "effect": {
           "const": "kill"
@@ -1236,7 +1235,7 @@
     },
     "placement": {
       "type": "object",
-      "description": "Where a body appears. Anchors resolve where the spell is created (spec §4.3).",
+      "description": "Where a body appears. In a spawned spell, this and subject mean the parent body and the subject of the parent event.",
       "properties": {
         "anchor": {
           "enum": [
@@ -1326,7 +1325,6 @@
     },
     "set_motion_action": {
       "type": "object",
-      "description": "Spec §8 Q1 still open; included because Orbiting Blades uses it.",
       "properties": {
         "set_motion": {
           "$ref": "#/$defs/motion"

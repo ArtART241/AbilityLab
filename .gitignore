@@ -32,3 +32,5 @@ results/smoke/
 *.suo
 *.sdf
 .vsconfig
+
+runs/

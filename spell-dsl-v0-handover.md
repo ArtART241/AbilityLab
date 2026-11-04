@@ -343,6 +343,9 @@ Unless written otherwise, rays and projectiles start at `at: wand_tip`, and spaw
 - Sort object keys.
 
 ### 7.3 Metrics (stubs are enough in Iteration 0)
+
+**Comparison modes [DECIDED 04.11., Artem]:** every run logs three canonical forms: **full**; **`strip_presentation`** (without `name`, `style.color`, `style.vfx`, because a model invents a new name in almost every run); and **masked** (`strip_presentation` plus every number replaced by `#`: "same structure, different parameters"). **`strip_presentation` is the main identity measure for H2.** `style.element` always counts, because it affects gameplay.
+
 - **Exact match** of canonical forms (FF2 identity rate).
 - **Tree edit distance** via APTED (Python package `apted`) on the canonical tree, also normalised by tree size.
 - **Jaccard similarity** over the set of used vocabulary terms (body type, effects, events, states, …).

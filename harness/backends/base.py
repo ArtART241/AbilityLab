@@ -1,0 +1,18 @@
+"""What every model backend returns."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Completion:
+    text: str
+    finish_reason: str | None
+    ttft_s: float | None
+    total_s: float
+    prompt_tokens: int | None  # prompt tokens actually processed; the rest came from the cache
+    cached_tokens: int | None
+    output_tokens: int | None
+    tokens_per_s: float | None
+    prompt_ms: float | None

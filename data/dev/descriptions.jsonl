@@ -1,0 +1,12 @@
+{"id": "dev_bolt", "level": 1, "description": "A lightning bolt that hurts the first enemy it hits."}
+{"id": "dev_heal", "level": 1, "description": "Heal myself a bit."}
+{"id": "dev_push", "level": 1, "description": "A beam that shoves whatever it touches away from me."}
+{"id": "dev_sleep", "level": 1, "description": "Put the creature I'm aiming at to sleep for ten seconds."}
+{"id": "dev_firering", "level": 2, "description": "A circle of fire around me that keeps damaging everything inside for five seconds."}
+{"id": "dev_wall", "level": 2, "description": "A stone wall where I'm aiming that stops enemies and arrows for ten seconds."}
+{"id": "dev_torch", "level": 2, "description": "A small floating light that follows me around for a minute."}
+{"id": "dev_slowfield", "level": 2, "description": "Throw a ball that bursts on impact and slows every enemy nearby."}
+{"id": "dev_split", "level": 3, "description": "A fireball that splits into three smaller fireballs when it hits something, each of them exploding on impact."}
+{"id": "dev_mine", "level": 3, "description": "A mine that sticks to whatever it hits, waits until an enemy comes close, then blows up and sets everything nearby on fire."}
+{"id": "dev_daggers", "level": 3, "description": "Three daggers circle around me, and each one flies at the nearest enemy that comes within ten metres."}
+{"id": "dev_storm", "level": 3, "description": "A storm cloud at the spot I'm aiming at: for eight seconds it zaps everything under it every second, and when it ends it makes one big blast that knocks everything away."}
