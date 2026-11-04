@@ -117,6 +117,18 @@ Depulso and Accio filter on `Movable`, and the test dummy is only tagged `Creatu
 
 With Bombarda, a `Destructible` box at the very edge of the zone gets `damage 0` and `impulse 0.0`, but is still destroyed. `destroy` has no amount that falloff could scale. Acceptable for now.
 
+### C-25 – Which comparison counts for FF2?
+*Noted 04.11.2026 (Iteration 0, step 3); open, for Artem*
+
+`canonical` and every metric can compare in three ways, and a model's creative `name` alone would make almost every run count as different:
+- **Everything:** including `name`, `color` and `vfx`.
+- **`strip_presentation`:** ignores those three, keeps `style.element` because it affects gameplay.
+- **`mask_numbers`:** also ignores all numbers: "same structure, different parameters".
+
+**Suggestion:** log all of them per run, and use `strip_presentation` as the main identity measure. Fix this before the DSL freeze, because it changes what H2's threshold means.
+
+Other decisions in `canonical.py`: 2 decimals, so `35.001` equals `35`; an absent `modifiers`, `filter`, `offset` or `motion` equals its written-out defaults.
+
 ### C-21 – Camera hides the aim point
 *Noted 04.11.2026 (Artem)*
 
