@@ -1,0 +1,106 @@
+# Project handover (state of 05.11.2026)
+
+Everything a new session needs that isn't obvious from the code. Keep it current.
+
+## The project
+
+Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM translates a player's natural-language spell description into a program in a JSON DSL, which the game validates and interprets at runtime. Research questions: FF1 runtime cost next to a running game, FF2 consistency across repeated runs, FF3 effect of model size and grammar-constrained decoding.
+
+- **Deadlines:** submit by Thu 24.12.2026 (hard); target Fri 18.12.2026. DSL freeze ≈ mid-November.
+- **Full context, outside the repo:** `F:\Downloads\bachelor-thesis-context-v3.md` (exposé, research questions, IU rules). Roadmap, kept for reference and not to be executed wholesale: `C:\Users\graub\.claude\plans\f-downloads-bachelor-thesis-context-v3-gleaming-pillow.md`.
+
+## Where to read what
+
+| Document | Content |
+|---|---|
+| `spell-dsl-v0-handover.md` | Spec of the language (v0.2), decisions marked `[DECIDED]` |
+| `CHANGELOG.md` | What changed in Iteration 0, and why |
+| `CAVEATS.md` | Open points and limitations; resolved ones at the end. **C-29 lists the language questions to settle before the freeze** |
+| `docs/findings/iteration-0-first-run.md` | Everything noticed in the first run (Gemma 3 only) |
+| `docs/findings/iteration-0-model-comparison.md` | Four models compared; corrects several first-run conclusions |
+| `README.md` | Setup and commands |
+
+## State
+
+- **Iteration 0 is done:** vocabulary, generated schema and prompt doc, validator L0–L3, canonical form, metrics, prompt builder, `run.py`, `reevaluate.py`. 239 tests pass.
+- **UE spell lab works:** all 17 fixtures can be cast from JSON files with keys or `Spell.Cast <fixture>`.
+- **Git:** branch `main`, no remote yet, nothing pushed.
+- **Not started:**
+  - LaTeX thesis repo (the supervisor's template isn't cloned yet; it's meant to go in a private GitHub repo).
+  - Thesis text, and an AI usage log (`ai-usage-log.md`, planned "from day 1" in the roadmap, doesn't exist yet).
+  - The evaluation corpus (30 descriptions × 3 levels) with reference programs. Artem writes the corpus; `data/dev/` must stay separate from it.
+  - Hypothesis thresholds, the frozen `prereg-v1` tag, and the actual experiments.
+  - The supervisor email with outline and hypotheses (roadmap: Fri 06.11.).
+  - Artem's literature from Praxisprojekt V/VI (he'll share it).
+
+## What exists for the in-game work
+
+The next planned work is the end-to-end flow in game: player text → local LLM → spell. Artem gives the implementation details himself; these are only the facts.
+
+**On the UE side** (`AbilityLab/Source/AbilityLab/Spells/`):
+- `SpellInterpreter`: `CastSpell(FJsonObject, Caster)` runs a parsed program; `CastFixture(name, Caster)` loads one from `data/fixtures/valid/`. It walks the JSON directly because the language can still change.
+- `SpellProjectile`, `SpellBody` (with `USpellTriggerComponent`), `SpellComponents` (states, carry), `SpellLabSubsystem` (keys, aim dot, `-SpellSmokeTest`).
+- `AbilityLab.Build.cs` has the `Json` module but **no `HTTP` module and no UMG text input yet**.
+- **UE doesn't validate.** The interpreter trusts its input, because so far it only gets checked fixtures. Validator and salvage exist only in Python. The spec plans a C++ port after the freeze, tested with the same fixtures (`data/fixtures/`). Unvalidated model output would reach the interpreter directly.
+- Rendering is debug drawing only.
+
+**On the model side:**
+- Prompt: `harness/prompt.py` builds it. System message = `prompts/system.md` + `prompts/vocab_doc.md`; then each entry of `prompts/fewshot.json` as a user message with its fixture as compact JSON in an assistant message; the player's text comes last. The prefix must stay byte-identical for the prompt cache.
+- Request: `harness/backends/llama_server.py`: `POST /v1/chat/completions`, `stream: true`, `cache_prompt: true`, and for constrained decoding `response_format: {type: "json_schema", json_schema: {name: "spell", schema: <schema/spell.schema.json>}}`.
+- Server settings: `--n-gpu-layers 99 --ctx-size 8192 --parallel 1 --jinja --reasoning off --host 127.0.0.1 --port 8080`. **`--reasoning off` is essential** (C-31). The prompt is about 2900 tokens.
+- Expect invalid output, even when constrained. L2 validity on the dev set: Gemma 4 12B 78 %, Gemma 3 4B 75 %, Gemma 4 E4B 58 %, Nemotron 33 %; 1.5–7 s per spell. Details in the comparison document.
+- VRAM: the editor uses about 3 GB; Gemma 3 about 3 GB, Gemma 4 12B about 7.5 GB, on a 12 GB card. The GPU also has to render the game.
+
+## Working on this machine
+
+**Hardware:** RTX 3060 12 GB, 16 GB RAM, Ryzen 5 3600. F: is a slow, old HDD (52 GB free), C: an NVMe (about 100 GB free). See the memory notes for the disks.
+
+**Building C++:** the editor must be closed. Don't use Live Coding (Artem rejected it after a 12-minute stall).
+```powershell
+& "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" AbilityLabEditor Win64 Development "-Project=F:\Dokumente\bachelor-thesis-project-ue\AbilityLab\AbilityLab.uproject" -WaitMutex
+```
+- Takes 15–90 s for changed files, up to about 11 minutes for the whole module. The first build after a commit is slower (C-24). Run it in the background.
+- "Unable to build while Live Coding is active" means the editor or `LiveCodingConsole` is still running.
+- If Unreal hangs at "0% Initializing", orphaned `cl`/IncrediBuild processes may hold the build lock in `%TEMP%`.
+
+**Build settings outside the repo:**
+- `%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfiguration.xml`: XGE off, at most 4 parallel actions, memory limit per action, UBA cache on `F:\UnrealBuildAccelerator`. Without this, builds exhaust the RAM and the pagefile fills up C:.
+- `UE-LocalDataCachePath=F:\UnrealDDC` (user environment variable).
+- Still open for Artem: capping or moving the pagefile, a system setting.
+
+**Testing without the editor:** the headless smoke test casts every fixture and writes `AbilityLab/Saved/Logs/SpellSmoke.log` (C-23). It shows crashes and which effects fired, not how things look.
+
+**Unreal MCP** (`.mcp.json`, port 8022, auto-start in the editor preferences):
+- Only available if the editor is already open when the session starts; otherwise a session restart is needed.
+- It can read and change actors and assets, start and stop Play, and read logs. **It can't run console commands.**
+- Save with `AssetTools.save_assets([])`; `SceneTools.save_actor` failed on external actors. Set Blueprint defaults on the `Default__..._C` object.
+- Avoid `CaptureViewport`: it returns a large base64 image.
+- Skills: `unreal-engine-skills-for-claude-code:unreal-mcp`.
+
+**llama-server:** `powershell -ExecutionPolicy Bypass` was refused by the session's permission check, so start `third_party\llama.cpp\b11669\llama-server.exe` directly with the settings above.
+
+**Models** (`models/`, not in git; `download-models.ps1` and `model-hashes.tsv` are there too):
+
+| File | Source |
+|---|---|
+| `gemma-3-4b-it-Q4_K_M.gguf` | `ggml-org/gemma-3-4b-it-GGUF` |
+| `NVIDIA-Nemotron3-Nano-4B-Q4_K_M.gguf` | `nvidia/NVIDIA-Nemotron-3-Nano-4B-GGUF` |
+| `gemma-4-E4B_q4_0-it.gguf` | `google/gemma-4-E4B-it-qat-q4_0-gguf` |
+| `gemma-4-12b-it-qat-q4_0.gguf` | `google/gemma-4-12B-it-qat-q4_0-gguf` |
+
+**Run logs:** `runs/` is not in git, but the findings documents' numbers come from it, so don't delete it. `20261104-19*` are logs with thinking on and aren't comparable (C-31); `*.partial.jsonl` is an aborted run.
+- `python -m harness.reevaluate runs/<log>`: re-evaluates a log with the current rules, no model needed.
+- `python scripts/compare_runs.py "20261105*"`, `scripts/compare_runs_details.py`: comparisons.
+- `scripts/run_models.ps1`: runs the dev set on several models.
+
+**The test level** (`/Game/ThirdPerson/Lvl_ThirdPerson`): combat dummy (`Creature`, `Enemy`), boxes (`Movable`, `Destructible`), player (`Ally`, on the character Blueprint).
+
+## Working with Artem
+
+- **Small, reviewable steps**, one at a time. He wants to understand and be able to defend every decision, so explain what and why as you go.
+- **No silent design decisions.** Pick the simplest option, mark it `DECISION` in code, and report it.
+- **He wants to learn the UE code.** Offer small pieces for him to write, with you as teacher and reviewer (he did the `occupants` fix that way). He knows OOP well; his C++ is about 1.5 years old.
+- **Keep `CAVEATS.md` current:** new limitations go in, resolved ones move to "Resolved" with date and outcome.
+- **Be honest about data.** Development runs aren't measurements. Say what wasn't tested, and check numbers against the data before stating them. Several of my predictions turned out wrong, and the findings documents record that.
+- **Protect C:** large files and caches go on F:.
+- **Git:** commit when he asks or has said to commit regularly for a task; don't push. There is no remote yet.

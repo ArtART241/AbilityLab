@@ -8,6 +8,7 @@ Status: **Spell DSL v0.2**, Iteration 0 done: vocabulary, schema, validator L0â€
 |---|---|
 | `spell-dsl-v0-handover.md` | The spec of the language |
 | `CHANGELOG.md` | What changed per iteration, and why |
+| `docs/handover.md` | State of the project, working on this machine |
 | `CAVEATS.md` | Known limitations and open points |
 | `docs/findings/` | Observations from model runs: the first run, and a first comparison of four models |
 
@@ -32,6 +33,7 @@ Not versioned, placed locally:
 
 - **llama.cpp** v0.7.0 (build b11669, commit 620d2225c), `llama-b11669-bin-win-cuda-13.4-x64.zip` + `cudart-llama-bin-win-cuda-13.4-x64.zip` from the [ggml-org releases](https://github.com/ggml-org/llama.cpp/releases/tag/b11669), extracted to `third_party/llama.cpp/b11669/`
 - **Gemma 3 4B IT, Q4_K_M** (`gemma-3-4b-it-Q4_K_M.gguf`, SHA-256 `882e8d2dâ€¦a0863`) from [ggml-org/gemma-3-4b-it-GGUF](https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF) at revision `d0976223`, placed in `models/`. Licence: Gemma Terms of Use.
+- **Further models** for comparison: see the table in `docs/handover.md`. Each has its own licence terms.
 
 ```powershell
 py -3.11 -m venv .venv
@@ -56,6 +58,8 @@ py -3.11 -m venv .venv
 ```
 
 `--mode`: `free`, `constrained` or `both`. `--fence`: `reject` (pure JSON only) or `strip` (one enclosing code fence is removed first). `runs/` is not versioned, so keep the logs a result is based on. The start script turns hidden reasoning off, as the study design requires; each log line records `reasoning_chars`, which must be 0.
+
+Compare logs: `python scripts/compare_runs.py "20261105*"`. Run several models: `scripts/run_models.ps1`.
 
 ### Spell lab in Unreal
 
