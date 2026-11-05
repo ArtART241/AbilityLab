@@ -10,6 +10,8 @@ python -m harness.reevaluate runs/20261104-181905-gemma-3-4b-it-Q4_K_M.jsonl
 
 (`runs/` is not in git, so keep this log.)
 
+> **Read this with `iteration-0-model-comparison.md`.** This document describes one model, Gemma 3 4B. Comparing four models showed that several points here are Gemma 3 habits, not general results: the fence (1), same seed giving the same program (2), latency (3), rare composition and unused vocabulary (8, 9), formatting (22) and salvage (26).
+
 ## Setup
 
 | | |

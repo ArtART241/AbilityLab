@@ -40,5 +40,11 @@ Details: `docs/findings/iteration-0-first-run.md`.
 - Salvage gains nothing beyond removing the fence.
 - Few-shot examples ended the long decimal numbers. Composition (`spawn`) and large parts of the vocabulary hardly get used.
 
+### First comparison of four models (05.11.2026, development data)
+Details: `docs/findings/iteration-0-model-comparison.md`.
+- Constrained L2: Gemma 3 4B 75 %, Nemotron 3 Nano 4B 33 %, Gemma 4 E4B 58 %, Gemma 4 12B 78 %. The constraint improved validity on every model.
+- Several first-run conclusions turned out to be Gemma 3 habits: the fence, no latency cost for the grammar, identical programs for the same seed, salvage gaining nothing.
+- Hidden reasoning must be off (`--reasoning off`), and it's now logged.
+
 ## Alongside: UE spell lab (ahead of the original plan)
 Interprets all 17 fixtures in Unreal with debug drawing, with keys and a headless smoke test. Interpretations of what the spec leaves to the engine: `CAVEATS.md` C-22.

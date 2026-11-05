@@ -26,8 +26,8 @@ Rules of the form "if X, then Y" can't be enforced by the grammar, e.g. "a zone 
 ### C-26 – Free decoding almost always wraps its answer in a code fence
 *Found 04.11.2026 (first real run, Gemma 3 4B)*
 
-- **What happened:** 35 of 36 free outputs are fenced, although the prompt forbids it and the examples show none.
-- **Effect:** with strict L0, free decoding scores 0 %. With the fence removed: L0 94 %, L1 36 %, L2 36 %.
+- **What happened:** 35 of 36 free outputs from Gemma 3 are fenced, although the prompt forbids it and the examples show none. It's model-specific: Gemma 4 12B 9 of 36, Gemma 4 E4B and Nemotron none.
+- **Effect:** with strict L0, free decoding on Gemma 3 scores 0 %. With the fence removed: L0 94 %, L1 36 %, L2 36 % in the first run.
 - **Handled by:** the fence policy (`run.py --fence reject|strip`, `harness.reevaluate`, spec §7.1). **For the thesis:** always state which policy a number uses, and report both.
 - **Don't fix it in the prompt per model:** prompting is held fixed across configurations (spec §2). Other models may behave differently.
 
@@ -39,14 +39,14 @@ Valid programs can still miss the point: asked for a wall, Gemma built a `zone` 
 ### C-31 – Models that think first
 *Found 04.11.2026*
 
-Gemma 4 and Nemotron reason in hidden text before answering, unless told not to. With the server's default, Nemotron and Gemma 4 12B used up the 1024-token limit and returned empty answers in about half the calls, so they looked far worse and slower than they are. **Always** start the server with `--reasoning off` (the start script does), and check that `reasoning_chars` is 0 in every log. The logs from 19:00–19:58 on 04.11. (`20261104-190043`, `-191343`, `-192424`) were made with thinking on: not comparable with the others, but useful if thinking itself ever becomes a factor.
+Gemma 4 and Nemotron reason in hidden text before answering, unless told not to. With the server's default, Nemotron and Gemma 4 12B used up the 1024-token limit and returned empty answers in half to nearly all of the calls, so they looked far worse and slower than they are. **Always** start the server with `--reasoning off` (the start script does), and check that `reasoning_chars` is 0 in every log. The logs from 19:00–19:58 on 04.11. (`20261104-190043`, `-191343`, `-192424`) were made with thinking on: not comparable with the others, but useful if thinking itself ever becomes a factor.
 
 ### C-30 – What L3 does and doesn't do
 *Noted 04.11.2026 (Iteration 0, step 5)*
 
 - **Deviations from spec §7.1:** "fill missing optional params" isn't a repair, because it changes no verdict (optional fields may be missing, the canonical form fills them in, and required ones have no default). Added: dropping empty optional lists and objects.
 - **Not repaired on purpose:** wrong structure, unknown words, missing required fields and semantic (L2) errors. Those fizzle.
-- **Result of the first run:** L3 = L2 in both modes, once the fence is removed. It may look different with other models, so don't drop it yet.
+- **Results:** on Gemma 3, L3 = L2 in both modes once the fence is removed. Other models gain a little: up to 11 percentage points in free on Gemma 4 E4B (`docs/findings/iteration-0-model-comparison.md`).
 - **In the game:** the UE interpreter doesn't salvage anything yet. It needs the same repairs when it goes live (with the C++ validator, after the freeze).
 
 ### C-29 – Open points from the first run
@@ -59,6 +59,9 @@ Decide before the DSL freeze:
 - **Few-shot examples:** consider one with `every` and one with `spawn` as a split. `barrier`, `set_motion`, `every` and `light` were hardly used, even when asked for. Their pseudo-Latin names also carry over into every output.
 - **Pretty-printed output** costs 1.85× the characters. A grammar without optional whitespace could be a cheap latency win for FF1.
 - **Failure statistics** must look at all issues of a program, not just the first.
+- **`occupants_without_zone`** is the top or near-top semantic failure on all four models: they want "explode on impact" as a projectile's `hit` acting on `occupants`, without spawning a zone. Is that a model weakness or a gap in the language? Options: leave it and teach it better, or give `hit` a way to affect the surroundings.
+- **FF3 design:** family seems to matter at least as much as size (Gemma 4 E4B scores below the smaller Gemma 3 4B). A size series from one family would isolate size better.
+- **The prompt is sensitive:** one changed rule line moved Gemma 3 from 69 % to 75 % constrained L2. Freeze the prompt before the runs that count.
 - **Extended salvage?** Unwrapping nested effects and word-style `motion` would be mechanical, but it would make free look better for reasons unrelated to the model (findings, point 29).
 
 ### C-04 – `name` length is not enforced

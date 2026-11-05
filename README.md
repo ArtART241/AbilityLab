@@ -9,7 +9,7 @@ Status: **Spell DSL v0.2**, Iteration 0 done: vocabulary, schema, validator L0â€
 | `spell-dsl-v0-handover.md` | The spec of the language |
 | `CHANGELOG.md` | What changed per iteration, and why |
 | `CAVEATS.md` | Known limitations and open points |
-| `docs/findings/` | Observations from model runs |
+| `docs/findings/` | Observations from model runs: the first run, and a first comparison of four models |
 
 ## Layout
 
