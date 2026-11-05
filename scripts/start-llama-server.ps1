@@ -14,5 +14,6 @@ $root = Split-Path $PSScriptRoot -Parent
     --ctx-size $Context `
     --parallel 1 `
     --jinja `
+    --reasoning off `
     --host 127.0.0.1 `
     --port $Port

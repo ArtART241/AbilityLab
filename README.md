@@ -55,7 +55,7 @@ py -3.11 -m venv .venv
 .venv\Scripts\python.exe -m harness.reevaluate runs/<run id>.jsonl                         # both fence policies, no model needed
 ```
 
-`--mode`: `free`, `constrained` or `both`. `--fence`: `reject` (pure JSON only) or `strip` (one enclosing code fence is removed first). `runs/` is not versioned, so keep the logs a result is based on.
+`--mode`: `free`, `constrained` or `both`. `--fence`: `reject` (pure JSON only) or `strip` (one enclosing code fence is removed first). `runs/` is not versioned, so keep the logs a result is based on. The start script turns hidden reasoning off, as the study design requires; each log line records `reasoning_chars`, which must be 0.
 
 ### Spell lab in Unreal
 

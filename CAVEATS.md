@@ -36,6 +36,11 @@ Rules of the form "if X, then Y" can't be enforced by the grammar, e.g. "a zone 
 
 Valid programs can still miss the point: asked for a wall, Gemma built a `zone` instead of a `barrier`; a lightning bolt got `gravity: 1` and `direction: toward_subject`. L0–L2 can't see that. FF3's fidelity comparison needs reference programs for the evaluation corpus (TED against a reference). Consider reviewing the few-shot examples and vocabulary doc before the freeze, since they're what the model learns from. Details: `docs/findings/iteration-0-first-run.md`.
 
+### C-31 – Models that think first
+*Found 04.11.2026*
+
+Gemma 4 and Nemotron reason in hidden text before answering, unless told not to. With the server's default, Nemotron and Gemma 4 12B used up the 1024-token limit and returned empty answers in about half the calls, so they looked far worse and slower than they are. **Always** start the server with `--reasoning off` (the start script does), and check that `reasoning_chars` is 0 in every log. The logs from 19:00–19:58 on 04.11. (`20261104-190043`, `-191343`, `-192424`) were made with thinking on: not comparable with the others, but useful if thinking itself ever becomes a factor.
+
 ### C-30 – What L3 does and doesn't do
 *Noted 04.11.2026 (Iteration 0, step 5)*
 

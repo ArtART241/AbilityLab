@@ -16,3 +16,4 @@ class Completion:
     output_tokens: int | None
     tokens_per_s: float | None
     prompt_ms: float | None
+    reasoning_chars: int = 0  # hidden thinking the model did before answering; should stay 0 (spec: reasoning off)

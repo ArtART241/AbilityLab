@@ -74,6 +74,17 @@ def test_parse_stream_joins_text_and_reads_timings():
     assert completion.ttft_s == 2.0  # time of the first text, not of the first chunk
     assert completion.total_s == 5.0
     assert (completion.prompt_tokens, completion.cached_tokens, completion.output_tokens) == (12, 800, 5)
+    assert completion.reasoning_chars == 0
+
+
+def test_parse_stream_counts_hidden_reasoning_and_keeps_it_out_of_the_text():
+    lines = sse(
+        {"choices": [{"delta": {"reasoning_content": "let me think"}}]},
+        {"choices": [{"delta": {"content": "{}"}, "finish_reason": "stop"}]},
+    )
+    completion = parse_stream(lines, started=0.0, clock=lambda: 1.0)
+    assert completion.text == "{}"
+    assert completion.reasoning_chars == len("let me think")
 
 
 @pytest.mark.parametrize("name, expected", [

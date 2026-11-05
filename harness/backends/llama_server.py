@@ -26,6 +26,7 @@ def parse_stream(lines: Iterable[bytes], started: float, clock=time.perf_counter
     text: list[str] = []
     ttft = None
     finish_reason = None
+    reasoning_chars = 0
     timings: dict = {}
 
     for raw in lines:
@@ -37,6 +38,7 @@ def parse_stream(lines: Iterable[bytes], started: float, clock=time.perf_counter
         chunk = json.loads(payload)
         timings = chunk.get("timings", timings)
         for choice in chunk.get("choices", []):
+            reasoning_chars += len(choice.get("delta", {}).get("reasoning_content") or "")
             content = choice.get("delta", {}).get("content")
             if content:
                 if ttft is None:
@@ -54,6 +56,7 @@ def parse_stream(lines: Iterable[bytes], started: float, clock=time.perf_counter
         output_tokens=timings.get("predicted_n"),
         tokens_per_s=timings.get("predicted_per_second"),
         prompt_ms=timings.get("prompt_ms"),
+        reasoning_chars=reasoning_chars,
     )
 
 

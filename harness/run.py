@@ -96,6 +96,7 @@ def run_one(backend, description: dict, mode: str, repetition: int, sampling: di
         "output_tokens": completion.output_tokens,
         "tokens_per_s": completion.tokens_per_s,
         "prompt_ms": completion.prompt_ms,
+        "reasoning_chars": completion.reasoning_chars,
         # cold: the static prefix had to be processed; warm: it came from the prompt cache
         "cold": not completion.cached_tokens,
         **evaluate(completion.text, fence_policy),
