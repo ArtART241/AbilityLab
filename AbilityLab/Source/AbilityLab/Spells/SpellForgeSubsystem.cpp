@@ -1,0 +1,597 @@
+#include "SpellForgeSubsystem.h"
+
+#include "AbilityLab.h"
+#include "Dom/JsonObject.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Framework/Application/SlateApplication.h"
+#include "GameFramework/GameUserSettings.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerStart.h"
+#include "Input/Events.h"
+#include "InputCoreTypes.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "SpellAltar.h"
+#include "SpellInterpreter.h"
+#include "SpellLlmClient.h"
+#include "SpellValidator.h"
+#include "SSpellHud.h"
+#include "UnrealClient.h"
+
+namespace
+{
+	/** How close the player has to stand to use the altar. */
+	constexpr double AltarReachCm = 350.0;
+	/** The camera sits about 4 m behind the player, so the look ray has to reach past that. */
+	constexpr double AltarLookCm = 1200.0;
+	/** A description longer than this can't be meant; it also keeps the prompt inside the context. */
+	constexpr int32 MaxDescriptionChars = 500;
+	constexpr double StatusSeconds = 10.0;
+	/** The game and the model share one GPU; uncapped, the model drops to about 3 tokens/s (CAVEATS C-32). */
+	constexpr float MaxFramesPerSecond = 60.f;
+
+	const FLinearColor GoodColor(0.5f, 1.f, 0.5f);
+	const FLinearColor BadColor(1.f, 0.55f, 0.3f);
+
+	FKey SlotKey(int32 Slot)
+	{
+		static const FKey Keys[FSpellInventory::NumSlots] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five };
+		return Keys[Slot];
+	}
+
+	FString SummaryOf(const TArray<FSpellIssue>& Issues)
+	{
+		TArray<FString> Lines;
+		for (const FSpellIssue& Issue : Issues)
+		{
+			Lines.Add(FString::Printf(TEXT("%s %s at %s: %s"), *Issue.Level, *Issue.Rule, *Issue.Path, *Issue.Message));
+		}
+		return FString::Join(Lines, TEXT("; "));
+	}
+}
+
+bool USpellForgeSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
+{
+	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
+}
+
+TStatId USpellForgeSubsystem::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(USpellForgeSubsystem, STATGROUP_Tickables);
+}
+
+void USpellForgeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+
+	// DECISION: set here, not in an ini. At startup the game applies UGameUserSettings::FrameRateLimit
+	// over t.MaxFPS, and that value is 0 and gets saved to Saved/Config. -ExecCmds="t.MaxFPS <fps>"
+	// still overrides this for a measurement; 0 means no cap.
+	if (UGameUserSettings* Settings = GEngine->GetGameUserSettings())
+	{
+		Settings->SetFrameRateLimit(MaxFramesPerSecond);
+	}
+	GEngine->SetMaxFPS(MaxFramesPerSecond);
+
+	Client = MakeShared<FSpellLlmClient>();
+	SpawnAltar(InWorld);
+	CreateHud(InWorld);
+
+	if (!FSpellData::Get())
+	{
+		SetStatus(FString::Printf(TEXT("The game's spell data is missing in %s"), *FSpellData::Directory()), BadColor);
+	}
+
+	if (FParse::Param(FCommandLine::Get(), TEXT("SpellForgeTest")))
+	{
+		bTestRun = true;
+		// more than five, so even if some fizzle, later ones have to replace the oldest
+		TestDescriptions = {
+			TEXT("A lightning bolt that hurts the first enemy it hits."),
+			TEXT("Heal myself a bit."),
+			TEXT("A beam that shoves whatever it touches away from me."),
+			TEXT("A wall of ice in front of me that blocks projectiles for a few seconds."),
+			TEXT("A fireball that explodes on impact and damages everything nearby."),
+			TEXT("A glowing orb of light that follows me."),
+			TEXT("Freeze the first enemy I hit."),
+			TEXT("Pull an object to me."),
+			TEXT("Shoot a small fire bolt forward."),
+			TEXT("Heal me a lot."),
+			TEXT("A stone that pushes the first enemy it hits."),
+			TEXT("Teleport me a few metres forward."),
+		};
+	}
+	bUiTest = FParse::Param(FCommandLine::Get(), TEXT("SpellUiTest"));
+}
+
+void USpellForgeSubsystem::Deinitialize()
+{
+	Client.Reset(); // cancels a running call
+	if (Hud.IsValid() && HudViewport.IsValid())
+	{
+		HudViewport->RemoveViewportWidgetContent(Hud.ToSharedRef());
+	}
+	Hud.Reset();
+	Super::Deinitialize();
+}
+
+void USpellForgeSubsystem::SpawnAltar(UWorld& World)
+{
+	// DECISION: spawned from code instead of placed in the level, for now. No binary level change,
+	// and it's there in any level with a PlayerStart. To tune its spot, change the numbers below.
+	FVector Location = FVector::ZeroVector;
+	FRotator Rotation = FRotator::ZeroRotator;
+	for (TActorIterator<APlayerStart> Start(&World); Start; ++Start)
+	{
+		Location = Start->GetActorLocation() + Start->GetActorForwardVector() * 500.0;
+		Rotation = Start->GetActorRotation();
+		break;
+	}
+
+	FHitResult Ground;
+	if (World.LineTraceSingleByChannel(Ground, Location + FVector::UpVector * 300.0, Location - FVector::UpVector * 2000.0, ECC_Visibility))
+	{
+		Location = Ground.Location;
+	}
+	Location += FVector::UpVector * 50.0; // the pedestal's origin is its centre
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	Altar = World.SpawnActor<ASpellAltar>(Location, Rotation, Params);
+}
+
+void USpellForgeSubsystem::CreateHud(UWorld& World)
+{
+	UGameViewportClient* Viewport = World.GetGameViewport();
+	if (!Viewport || !FSlateApplication::IsInitialized())
+	{
+		return;
+	}
+	Hud = SNew(SSpellHud)
+		.OnSubmitted_UObject(this, &USpellForgeSubsystem::HandlePromptSubmitted)
+		.OnCancelled_UObject(this, &USpellForgeSubsystem::HandlePromptCancelled);
+	Viewport->AddViewportWidgetContent(Hud.ToSharedRef(), 10);
+	HudViewport = Viewport;
+}
+
+void USpellForgeSubsystem::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	APawn* Caster = Controller ? Controller->GetPawn() : nullptr;
+	if (!Caster)
+	{
+		return;
+	}
+
+	const bool bPromptOpen = Hud.IsValid() && Hud->IsPromptOpen();
+	const bool bLooking = !bPromptOpen && IsLookingAtAltar(Controller, Caster);
+
+	if (!bPromptOpen)
+	{
+		if (bLooking && Controller->WasInputKeyJustPressed(EKeys::LeftMouseButton) && !Client->IsRunning())
+		{
+			OpenPrompt(Controller);
+		}
+		for (int32 Slot = 0; Slot < FSpellInventory::NumSlots; ++Slot)
+		{
+			if (Controller->WasInputKeyJustPressed(SlotKey(Slot)))
+			{
+				CastSlot(Slot, Caster);
+			}
+		}
+	}
+
+	UpdateHud(bLooking);
+
+	if (bTestRun)
+	{
+		TickTestRun(DeltaTime, Caster);
+	}
+	if (bUiTest)
+	{
+		TickUiTest(DeltaTime, Controller, Caster);
+	}
+}
+
+bool USpellForgeSubsystem::IsLookingAtAltar(const APlayerController* Controller, const APawn* Caster) const
+{
+	if (!Altar || FVector::Dist(Caster->GetActorLocation(), Altar->GetActorLocation()) > AltarReachCm)
+	{
+		return false;
+	}
+	FVector ViewLocation;
+	FRotator ViewRotation;
+	Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
+
+	FHitResult Hit;
+	FCollisionQueryParams Params(TEXT("SpellAltarLook"), false, Caster);
+	return GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, ViewLocation + ViewRotation.Vector() * AltarLookCm, ECC_Visibility, Params)
+		&& Hit.GetActor() == Altar;
+}
+
+// --- the text box ----------------------------------------------------------------------
+
+void USpellForgeSubsystem::OpenPrompt(APlayerController* Controller)
+{
+	if (!Hud.IsValid())
+	{
+		return;
+	}
+	Hud->OpenPrompt();
+	Controller->FlushPressedKeys(); // or a held W keeps walking
+	FInputModeUIOnly Mode;
+	Mode.SetWidgetToFocus(Hud->PromptFocusTarget());
+	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	Controller->SetInputMode(Mode);
+	Controller->SetShowMouseCursor(true);
+}
+
+void USpellForgeSubsystem::ClosePrompt()
+{
+	if (Hud.IsValid())
+	{
+		Hud->ClosePrompt();
+	}
+	if (APlayerController* Controller = GetWorld()->GetFirstPlayerController())
+	{
+		Controller->SetInputMode(FInputModeGameOnly());
+		Controller->SetShowMouseCursor(false);
+	}
+}
+
+void USpellForgeSubsystem::HandlePromptSubmitted(const FString& Text)
+{
+	ClosePrompt();
+	const FString Description = Text.TrimStartAndEnd().Left(MaxDescriptionChars);
+	if (!Description.IsEmpty())
+	{
+		BeginBuilding(Description);
+	}
+}
+
+void USpellForgeSubsystem::HandlePromptCancelled()
+{
+	ClosePrompt();
+}
+
+// --- building a spell ------------------------------------------------------------------
+
+void USpellForgeSubsystem::BeginBuilding(const FString& Description)
+{
+	BuildingDescription = Description;
+	UE_LOG(LogAbilityLab, Display, TEXT("[Forge] building: %s"), *Description);
+
+	const bool bStarted = Client->Start(Description, FSpellLlmClient::FOnFinished::CreateUObject(this, &USpellForgeSubsystem::HandleBuilt, Description));
+	if (!bStarted)
+	{
+		SetStatus(TEXT("Can't build a spell: the game's spell data is missing."), BadColor);
+	}
+}
+
+void USpellForgeSubsystem::HandleBuilt(const FSpellLlmResult& Result, FString Description)
+{
+	BuildingDescription.Reset();
+
+	if (!Result.bOk)
+	{
+		UE_LOG(LogAbilityLab, Warning, TEXT("[Forge] call failed after %.1f s: %s"), Result.TotalSeconds, *Result.Error);
+		SetStatus(Result.Error, BadColor);
+		return;
+	}
+	UE_LOG(LogAbilityLab, Display, TEXT("[Forge] answer in %.2f s (first bytes %.2f s): %d tokens, %.0f tokens/s, prompt %d + %d cached, finish %s, reasoning %d chars"),
+		Result.TotalSeconds, Result.FirstBytesSeconds, Result.OutputTokens, Result.TokensPerSecond, Result.PromptTokens, Result.CachedTokens, *Result.FinishReason, Result.ReasoningChars);
+	UE_LOG(LogAbilityLab, Display, TEXT("[Forge] raw output: %s"), *Result.Text);
+
+	// The game's policy for bad output (spec §7.1): use it if it is valid, else what salvage makes
+	// of it, else the spell fizzles. No second try: there's no repair loop (spec §2).
+	const FSpellValidation Validation = SpellValidator::Validate(Result.Text);
+	TSharedPtr<FSpellJson> Program = Validation.Program;
+	if (Validation.bValid)
+	{
+		UE_LOG(LogAbilityLab, Display, TEXT("[Forge] valid at L0-L2"));
+	}
+	else
+	{
+		UE_LOG(LogAbilityLab, Display, TEXT("[Forge] failed %s: %s"), *Validation.FailedLevel, *SummaryOf(Validation.Issues));
+		const FSpellSalvage Salvaged = SpellValidator::Salvage(Result.Text);
+		if (!Salvaged.bValid)
+		{
+			UE_LOG(LogAbilityLab, Display, TEXT("[Forge] fizzled at L3: %s"), *SummaryOf(Salvaged.Issues));
+			const FString Rule = Validation.Issues.IsEmpty() ? TEXT("unknown") : Validation.Issues[0].Rule;
+			SetStatus(FString::Printf(TEXT("The spell fizzled (%s: %s)"), *Validation.FailedLevel, *Rule), BadColor);
+			return;
+		}
+		UE_LOG(LogAbilityLab, Display, TEXT("[Forge] saved by L3 with %d repairs"), Salvaged.Repairs.Num());
+		Program = Salvaged.Program;
+	}
+
+	const FString Name = Program->StringOf(TEXT("name"));
+	FString Replaced;
+	const int32 Slot = Inventory.Add(Name, Description, Program->ToJsonObject(), &Replaced);
+	NewestSlot = Slot;
+	UE_LOG(LogAbilityLab, Display, TEXT("[Forge] slot %d: %s%s"), Slot + 1, *Name, Replaced.IsEmpty() ? TEXT("") : *FString::Printf(TEXT(" (replaces %s)"), *Replaced));
+	SetStatus(Replaced.IsEmpty()
+		? FString::Printf(TEXT("%s is ready. Press %d to cast it."), *Name, Slot + 1)
+		: FString::Printf(TEXT("%s is ready. Press %d to cast it. It replaces %s, the oldest spell."), *Name, Slot + 1, *Replaced), GoodColor);
+}
+
+void USpellForgeSubsystem::CastSlot(int32 Slot, APawn* Caster)
+{
+	const FSpellInventory::FEntry* Entry = Inventory.Get(Slot);
+	if (!Entry)
+	{
+		SetStatus(FString::Printf(TEXT("Slot %d is empty. Write a spell at the altar."), Slot + 1), BadColor);
+		return;
+	}
+	UE_LOG(LogAbilityLab, Display, TEXT("[Forge] casting slot %d: %s"), Slot + 1, *Entry->Name);
+	SpellInterpreter::CastNamed(Entry->Program, Entry->Name, Caster);
+}
+
+// --- HUD -------------------------------------------------------------------------------
+
+void USpellForgeSubsystem::SetStatus(const FString& Text, const FLinearColor& Color)
+{
+	Status = Text;
+	StatusColor = Color;
+	StatusUntil = FPlatformTime::Seconds() + StatusSeconds;
+}
+
+void USpellForgeSubsystem::UpdateHud(bool bLookingAtAltar)
+{
+	if (!Hud.IsValid())
+	{
+		return;
+	}
+	FSpellHudView View;
+	if (bLookingAtAltar)
+	{
+		View.Hint = FText::FromString(Client->IsRunning() ? TEXT("The altar is busy with your last spell") : TEXT("Click to write a spell"));
+	}
+	if (FPlatformTime::Seconds() < StatusUntil)
+	{
+		View.Status = FText::FromString(Status);
+		View.StatusColor = StatusColor;
+	}
+	View.bBuilding = Client->IsRunning();
+	if (View.bBuilding)
+	{
+		View.Progress = Client->Progress();
+		View.ProgressLabel = FText::FromString(FString::Printf(TEXT("Building \"%s\"  (about %d tokens, %.1f s)"), *BuildingDescription.Left(60), Client->ApproximateTokens(), Client->ElapsedSeconds()));
+	}
+	for (int32 Slot = 0; Slot < FSpellInventory::NumSlots; ++Slot)
+	{
+		const FSpellInventory::FEntry* Entry = Inventory.Get(Slot);
+		View.bSlotFilled[Slot] = Entry != nullptr;
+		View.SlotNames[Slot] = Entry ? FText::FromString(Entry->Name) : FText::GetEmpty();
+	}
+	View.NewestSlot = NewestSlot;
+	Hud->SetView(View);
+}
+
+// --- test run --------------------------------------------------------------------------
+
+void USpellForgeSubsystem::TickTestRun(float DeltaTime, APawn* Caster)
+{
+	if (Client->IsRunning())
+	{
+		return;
+	}
+	TestTimer += DeltaTime;
+	if (TestTimer < 1.0)
+	{
+		return;
+	}
+	TestTimer = 0.0;
+
+	if (!TestDescriptions.IsEmpty())
+	{
+		BeginBuilding(TestDescriptions[0]);
+		TestDescriptions.RemoveAt(0);
+	}
+	else if (TestNextCast < FSpellInventory::NumSlots)
+	{
+		CastSlot(TestNextCast++, Caster);
+	}
+	else
+	{
+		UE_LOG(LogAbilityLab, Display, TEXT("[Forge] test run done"));
+		FPlatformMisc::RequestExit(false);
+		bTestRun = false;
+	}
+}
+
+void USpellForgeSubsystem::UiTestScreenshot(const TCHAR* Name) const
+{
+	FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("SpellUiTest") / Name, true, false);
+	UE_LOG(LogAbilityLab, Display, TEXT("[UiTest] screenshot %s"), Name);
+}
+
+void USpellForgeSubsystem::TickUiTest(float DeltaTime, APlayerController* Controller, APawn* Caster)
+{
+	const auto PressKey = [Controller](const FKey& Key, EInputEvent Event)
+	{
+		Controller->InputKey(FInputKeyEventArgs::CreateSimulated(Key, Event, Event == IE_Pressed ? 1.f : 0.f));
+	};
+	const auto SendSlateKey = [](const FKey& Key, TCHAR Character)
+	{
+		FSlateApplication& Slate = FSlateApplication::Get();
+		const FModifierKeysState NoModifiers;
+		Slate.ProcessKeyDownEvent(FKeyEvent(Key, NoModifiers, 0u, false, Character, 0u));
+		if (Character != 0)
+		{
+			Slate.ProcessKeyCharEvent(FCharacterEvent(Character, NoModifiers, 0u, false));
+		}
+	};
+	const auto Check = [](const TCHAR* What, bool bPassed)
+	{
+		UE_LOG(LogAbilityLab, Display, TEXT("[UiTest] %s: %s"), bPassed ? TEXT("PASS") : TEXT("FAIL"), What);
+	};
+
+	UiTestTimer += DeltaTime;
+	if (Client->IsRunning())
+	{
+		++UiTestBuildFrames;
+		UiTestLongestFrame = FMath::Max(UiTestLongestFrame, DeltaTime);
+	}
+
+	constexpr double StepSeconds = 1.0;
+	const bool bPromptOpen = Hud.IsValid() && Hud->IsPromptOpen();
+	switch (UiTestStep)
+	{
+	case 0: // the level has to settle, then stand in front of the altar and look at it
+		if (UiTestTimer > 4.0 && Altar)
+		{
+			const FVector Target = Altar->GetActorLocation() + FVector::UpVector * 40.0;
+			const FVector Away = (Caster->GetActorLocation() - Target).GetSafeNormal2D(UE_SMALL_NUMBER, -FVector::ForwardVector);
+			Caster->TeleportTo(Target + Away * 230.0 + FVector::UpVector * 60.0, Caster->GetActorRotation());
+			Controller->SetControlRotation((Target - Caster->GetActorLocation()).Rotation());
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 1:
+		if (UiTestTimer > StepSeconds)
+		{
+			Check(TEXT("the player sees the altar's hint"), IsLookingAtAltar(Controller, Caster));
+			UiTestScreenshot(TEXT("1_altar_hint"));
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 2:
+		if (UiTestTimer > StepSeconds)
+		{
+			PressKey(EKeys::LeftMouseButton, IE_Pressed);
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 3:
+		if (UiTestTimer > 0.2)
+		{
+			PressKey(EKeys::LeftMouseButton, IE_Released);
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 4:
+		if (UiTestTimer > StepSeconds)
+		{
+			Check(TEXT("a click on the altar opens the text box"), bPromptOpen);
+			for (const TCHAR Character : FString(TEXT("A frost bolt that freezes the first enemy it hits")))
+			{
+				SendSlateKey(EKeys::Invalid, Character);
+			}
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 5:
+		if (UiTestTimer > StepSeconds)
+		{
+			UiTestScreenshot(TEXT("2_typing"));
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 6:
+		if (UiTestTimer > StepSeconds)
+		{
+			SendSlateKey(EKeys::Enter, TEXT('\r'));
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 7:
+		if (UiTestTimer > 0.2)
+		{
+			Check(TEXT("Enter closes the text box"), !bPromptOpen);
+			Check(TEXT("Enter starts building"), Client->IsRunning());
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 8:
+		if (Client->Progress() > 0.3f)
+		{
+			UiTestScreenshot(TEXT("3_building"));
+			++UiTestStep;
+		}
+		else if (!Client->IsRunning())
+		{
+			++UiTestStep;
+		}
+		break;
+	case 9:
+		if (!Client->IsRunning())
+		{
+			UE_LOG(LogAbilityLab, Display, TEXT("[UiTest] while building: %d frames, the longest %.0f ms"), UiTestBuildFrames, UiTestLongestFrame * 1000.f);
+			Check(TEXT("the spell is in slot 1"), Inventory.Get(0) != nullptr);
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 10:
+		if (UiTestTimer > StepSeconds)
+		{
+			UiTestScreenshot(TEXT("4_slot_filled"));
+			PressKey(EKeys::One, IE_Pressed);
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 11:
+		if (UiTestTimer > 0.2)
+		{
+			PressKey(EKeys::One, IE_Released);
+			UiTestScreenshot(TEXT("5_cast"));
+			PressKey(EKeys::LeftMouseButton, IE_Pressed); // the second time: Esc instead of Enter
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 12:
+		if (UiTestTimer > 0.2)
+		{
+			PressKey(EKeys::LeftMouseButton, IE_Released);
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 13:
+		if (UiTestTimer > StepSeconds)
+		{
+			Check(TEXT("a second click opens the text box again"), bPromptOpen);
+			SendSlateKey(EKeys::Escape, 0);
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	case 14:
+		if (UiTestTimer > 0.2)
+		{
+			Check(TEXT("Esc closes the text box"), !bPromptOpen);
+			Check(TEXT("Esc doesn't start anything"), !Client->IsRunning());
+			UiTestScreenshot(TEXT("6_after_esc"));
+			UiTestTimer = 0.0;
+			++UiTestStep;
+		}
+		break;
+	default:
+		if (UiTestTimer > StepSeconds)
+		{
+			UE_LOG(LogAbilityLab, Display, TEXT("[UiTest] done"));
+			FPlatformMisc::RequestExit(false);
+			bUiTest = false;
+		}
+		break;
+	}
+}

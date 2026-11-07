@@ -14,7 +14,7 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 | Document | Content |
 |---|---|
 | `spell-dsl-v0-handover.md` | Spec of the language (v0.2), decisions marked `[DECIDED]` |
-| `CHANGELOG.md` | What changed in Iteration 0, and why |
+| `CHANGELOG.md` | What changed per iteration, and why |
 | `CAVEATS.md` | Open points and limitations; resolved ones at the end. **C-29 lists the language questions to settle before the freeze** |
 | `docs/findings/iteration-0-first-run.md` | Everything noticed in the first run (Gemma 3 only) |
 | `docs/findings/iteration-0-model-comparison.md` | Four models compared; corrects several first-run conclusions |
@@ -22,34 +22,39 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 
 ## State
 
-- **Iteration 0 is done:** vocabulary, generated schema and prompt doc, validator L0–L3, canonical form, metrics, prompt builder, `run.py`, `reevaluate.py`. 239 tests pass.
-- **UE spell lab works:** all 17 fixtures can be cast from JSON files with keys or `Spell.Cast <fixture>`.
-- **Git:** branch `main`, no remote yet, nothing pushed.
+- **Iteration 0 is done:** vocabulary, generated schema and prompt doc, validator L0–L3, canonical form, metrics, prompt builder, `run.py`, `reevaluate.py`. 245 tests pass.
+- **UE spell lab works:** all 17 fixtures can be cast from JSON files with `Spell.Cast <fixture>` in the editor's console. The fixture keys are gone.
+- **The in-game flow works (Iteration 2):** altar → text box → model builds while the game runs → loading bar → five slots on keys 1–5, also in a packaged build (`F:\AbilityLabPackaged`). See below. Artem played it on 05.11.: with Gemma 3 4B, 6 of 7 of his spells fizzled, half of them on `occupants_without_zone` (C-37, to look at after he has shown it to friends). With Gemma 4 12B, 5 of 7 were valid, and he was happy with the result. **Next, from his side (C-38):** expand the vocabulary and rethink the structure of the DSL, so that a local model gets spells right more reliably.
+- **Not verified:** a full cook with the fixes from C-36; the package in use came from `-SkipCook`. The editor's DLL is older than the game's code, so rebuild it before opening the editor.
+- **Git:** no remote yet, nothing pushed. Iteration 2 is committed on branch `iteration-2`, not merged into `main` yet.
 - **Not started:**
   - LaTeX thesis repo (the supervisor's template isn't cloned yet; it's meant to go in a private GitHub repo).
   - Thesis text, and an AI usage log (`ai-usage-log.md`, planned "from day 1" in the roadmap, doesn't exist yet).
   - The evaluation corpus (30 descriptions × 3 levels) with reference programs. Artem writes the corpus; `data/dev/` must stay separate from it.
   - Hypothesis thresholds, the frozen `prereg-v1` tag, and the actual experiments.
-  - The supervisor email with outline and hypotheses (roadmap: Fri 06.11.).
   - Artem's literature from Praxisprojekt V/VI (he'll share it).
 
-## What exists for the in-game work
+## The in-game flow
 
-The next planned work is the end-to-end flow in game: player text → local LLM → spell. Artem gives the implementation details himself; these are only the facts.
+Player's text → local LLM → validator → inventory → interpreter. Choices made for it: `CAVEATS.md` C-35.
 
 **On the UE side** (`AbilityLab/Source/AbilityLab/Spells/`):
-- `SpellInterpreter`: `CastSpell(FJsonObject, Caster)` runs a parsed program; `CastFixture(name, Caster)` loads one from `data/fixtures/valid/`. It walks the JSON directly because the language can still change.
-- `SpellProjectile`, `SpellBody` (with `USpellTriggerComponent`), `SpellComponents` (states, carry), `SpellLabSubsystem` (keys, aim dot, `-SpellSmokeTest`).
-- `AbilityLab.Build.cs` has the `Json` module but **no `HTTP` module and no UMG text input yet**.
-- **UE doesn't validate.** The interpreter trusts its input, because so far it only gets checked fixtures. Validator and salvage exist only in Python. The spec plans a C++ port after the freeze, tested with the same fixtures (`data/fixtures/`). Unvalidated model output would reach the interpreter directly.
+- `SpellForgeSubsystem` connects everything: altar, HUD, keys 1–5, the frame cap, and the test modes `-SpellForgeTest` and `-SpellUiTest`.
+- `SpellLlmClient`: asynchronous HTTP to llama-server, streaming, constrained decoding. Address: `-SpellLlmUrl=`, default `http://127.0.0.1:8080`.
+- `SpellValidator*`, `SpellJson`: L0–L3 in C++, a port of `harness/dsl` that reads the generated schema. **Any rule change has to go into both** (C-33). `SpellJson` exists because `FJsonObject` keys are case-insensitive.
+- `SpellInventory`: five slots; a new spell takes the oldest's slot. `SpellAltar`, `SSpellHud` (plain Slate).
+- `SpellInterpreter`: `CastNamed` runs a program that has passed the validator, `CastFixture` loads one from `data/fixtures/valid/`. It walks the JSON directly because the language can still change. It doesn't do everything a valid program can say (C-34).
+- `SpellProjectile`, `SpellBody` (with `USpellTriggerComponent`), `SpellComponents` (states, carry), `SpellLabSubsystem` (aim dot, `-SpellSmokeTest`, `-SpellSmokeCorpus`).
+- `Content/SpellData/` holds schema, prompt and sampling, written by `harness.export_game` and staged as loose files. Don't edit them by hand.
 - Rendering is debug drawing only.
 
 **On the model side:**
-- Prompt: `harness/prompt.py` builds it. System message = `prompts/system.md` + `prompts/vocab_doc.md`; then each entry of `prompts/fewshot.json` as a user message with its fixture as compact JSON in an assistant message; the player's text comes last. The prefix must stay byte-identical for the prompt cache.
+- Prompt: `harness/prompt.py` builds it; the game reads the same messages from `runtime.json`. System message = `prompts/system.md` + `prompts/vocab_doc.md`; then each entry of `prompts/fewshot.json` as a user message with its fixture as compact JSON in an assistant message; the player's text comes last. The prefix must stay byte-identical for the prompt cache.
 - Request: `harness/backends/llama_server.py`: `POST /v1/chat/completions`, `stream: true`, `cache_prompt: true`, and for constrained decoding `response_format: {type: "json_schema", json_schema: {name: "spell", schema: <schema/spell.schema.json>}}`.
 - Server settings: `--n-gpu-layers 99 --ctx-size 8192 --parallel 1 --jinja --reasoning off --host 127.0.0.1 --port 8080`. **`--reasoning off` is essential** (C-31). The prompt is about 2900 tokens.
 - Expect invalid output, even when constrained. L2 validity on the dev set: Gemma 4 12B 78 %, Gemma 3 4B 75 %, Gemma 4 E4B 58 %, Nemotron 33 %; 1.5–7 s per spell. Details in the comparison document.
-- VRAM: the editor uses about 3 GB; Gemma 3 about 3 GB, Gemma 4 12B about 7.5 GB, on a 12 GB card. The GPU also has to render the game.
+- VRAM: the editor uses about 3 GB; Gemma 3 about 3 GB, Gemma 4 12B about 7.5 GB, on a 12 GB card. The GPU also has to render the game: 12B next to the packaged game in 1280×720 peaked at 11.9 of 12.3 GB, with system RAM exhausted too (C-37).
+- The game doesn't care which model is loaded. Switch with `start-llama-server.ps1 -Model <file>`.
 
 ## Working on this machine
 
@@ -63,12 +68,14 @@ The next planned work is the end-to-end flow in game: player text → local LLM 
 - "Unable to build while Live Coding is active" means the editor or `LiveCodingConsole` is still running.
 - If Unreal hangs at "0% Initializing", orphaned `cl`/IncrediBuild processes may hold the build lock in `%TEMP%`.
 
+**Packaging:** `scripts/package-game.ps1`, editor closed. `-SkipCook` when only C++ or `Content/SpellData` changed: about 1.5 minutes plus any compiling. Stalls, hangs and their fixes: C-36.
+
 **Build settings outside the repo:**
 - `%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfiguration.xml`: XGE off, at most 4 parallel actions, memory limit per action, UBA cache on `F:\UnrealBuildAccelerator`. Without this, builds exhaust the RAM and the pagefile fills up C:.
 - `UE-LocalDataCachePath=F:\UnrealDDC` (user environment variable).
 - Still open for Artem: capping or moving the pagefile, a system setting.
 
-**Testing without the editor:** the headless smoke test casts every fixture and writes `AbilityLab/Saved/Logs/SpellSmoke.log` (C-23). It shows crashes and which effects fired, not how things look.
+**Testing without the editor:** commands in `README.md`, what each test shows in C-23. Results go to `AbilityLab/Saved/Logs/AbilityLab.log`, in a packaged build to `AbilityLab/Saved/Logs/` next to the exe; `-log=<name>` didn't produce a separate file here. To read the test results with `PASS`/`FAIL`, close the game first: the log is rewritten on every start.
 
 **Unreal MCP** (`.mcp.json`, port 8022, auto-start in the editor preferences):
 - Only available if the editor is already open when the session starts; otherwise a session restart is needed.

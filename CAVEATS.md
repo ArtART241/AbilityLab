@@ -10,6 +10,101 @@ Known limitations, deferred issues and reminders for the prototype and the thesi
 
 ## Open
 
+### C-38 – Next: the vocabulary and the structure of the DSL
+*Raised by Artem, 05.11.2026, after playing the game. Planned for 06.11.*
+
+- **The vocabulary feels limited:** while playing, he had to think about which "symbols" exist and what's possible, instead of just describing a spell. So expand the repertoire.
+- **Rethink how the DSL is structured.** Maybe a different structure helps a local model write correct spells more reliably. C-37 and C-29 are the starting points: `occupants_without_zone` and `subject_unavailable` are rules a model keeps breaking.
+- **Both change what the experiments measure,** so they have to come before the freeze (≈ mid-November). Every change also has to reach the C++ validator (C-33).
+
+### C-37 – Most spells fizzle when played by hand
+*Found 05.11.2026 by Artem, first time playing the packaged game with his own descriptions. To look at after the demo for his friends.*
+
+Gemma 3 4B, 7 descriptions, **1 valid, 6 fizzled.** The dev set gave 75 % for this model, so 1 of 7 stands out, though 7 attempts are few. All six failures are L2 rules; constrained decoding can't catch those:
+
+| Rule | Programs (of 6, one can break several) | What the model does |
+|---|---|---|
+| `occupants_without_zone` | 3 | A projectile's `hit` acts on `occupants`, without spawning a zone. `occupants` needs a zone |
+| `subject_unavailable` | 3 | Uses `subject` on an event that has none, here `start` |
+| `nearest_range` | 1 | `nearest` without its `range` |
+
+The descriptions were: a bolt that splits on impact, a beam sticking to an enemy, a fireball raining smaller ones, a strong push, and twice a "random spell called schmock". Several resemble the dev set's level 3, where this model reaches 50 %, not the 100 % of level 1 that lifts the average.
+
+**`occupants_without_zone` won't go away with another model.** Programs breaking it, of 36 constrained calls on the dev set (see also C-29): Gemma 3 4B 7 of 9 failed programs, Nemotron 6 of 24, Gemma 4 E4B 9 of 15, Gemma 4 12B 6 of 8. It is the top failure on three of the four and second on Nemotron.
+
+**Gemma 4 12B next to the game** (one windowed `-SpellForgeTest`, 1280×720, 12 descriptions): **12 of 12 valid,** among them the wall and the fireball that Gemma 3 fizzled on in an earlier run. These descriptions are simpler than Artem's, so this doesn't show how 12B does on his. Speed: 5–12 tokens/s, 5–71 s per spell. Memory is at the limit: up to 11.9 of 12.3 GB VRAM, and free system RAM read as low as 11 MB, so other programs and a larger window may slow it down or push it over. It's a good choice for showing the game, not settled for anything else.
+
+**Gemma 4 12B played by hand** (same evening, 7 of Artem's descriptions): **5 valid, 2 fizzled,** one each on `occupants_without_zone` and `formation_count`. 4–6 tokens/s, 17–90 s per spell. Artem found the result surprisingly good, especially "a spell that lets one hover over ground for a moment" and the way "shotgun" came out. Log: `runs/game-20261105-gemma-4-12b-played-by-hand.log`. Few attempts, and not the same descriptions as with Gemma 3, so no comparison.
+
+**Two more sessions on 06.11** (15 descriptions, short ones like "explode" or "fire"): 3 valid, 1 salvaged, 11 fizzled. The game doesn't log the model. Prompt size and compact output point to Nemotron 3 Nano 4B, which is an inference. Over all 22 spells since switching away from Gemma 3, every one of the 13 fizzles was L2 only: `occupants_without_zone` 5, `required_filter` 4, `anchor_context` 3, `event_body` 2, `nearest_range` 2, and one each of `subject_unavailable`, `formation_count`, `burst_zone_events`.
+
+**Valid doesn't mean it works.** "fart" gave a ray with no triggers: valid, and it does nothing. "push away everything around myself" gave a zone that slows. "surround myself with light" was salvaged into an orb that changes its own mass. L2 doesn't look for this, so validity alone overstates success. Comparison with Drake & Dong: `docs/findings/dsl-comparison-drake-dong.md`.
+
+**To do:** the game should log which model answered.
+
+**To decide later:**
+- Is this a gap in the language? "Explode on impact" is what models write, and it's natural. Options: let `hit` affect its surroundings, or teach the spawned zone better in the prompt and few-shots. Belongs with C-29, before the freeze.
+- Should L3 repair it? Today nothing does, and a repair that spawns a zone would change what the program means.
+- The 75 % is an average over three levels, and nobody has checked yet which level real players type. Relevant for the evaluation corpus.
+
+### C-36 – Packaging on this machine
+*Found 05.11.2026*
+
+- **IncrediBuild is installed without a licence.** Unreal's shader compiling hands work to it by default, and a cook stalled for 15 minutes before falling back to local workers (`No shader compile worker state change in 900 seconds`). `r.XGEController.Enabled=0` in `DefaultEngine.ini` turns that off. This is separate from `BuildConfiguration.xml`, which only covers UnrealBuildTool. Uninstalling IncrediBuild would also settle it; that's for Artem to decide.
+- **The MCP toolsets switch on the GameFeatures plugin,** which logs an error without a `GameFeatureData` rule, and an error makes the cook fail. The rule is in `DefaultGame.ini`.
+- **Unexplained: the process hung after a finished cook.** The cook wrote `Exiting ShaderCompilingThread` and then nothing for 42 minutes. If it happens again: the cook is done, so stop it and run `package-game.ps1 -SkipCook`.
+- **Unexplained: one file took 15 minutes to compile,** with `cl.exe` almost idle (9 s of CPU in 10 minutes), against 3 minutes for 25 actions earlier that evening. Possibly the slow F: disk, not checked.
+- **Not verified:** a full cook with these fixes. The packaged game in use came from `-SkipCook`, on the cook from before them.
+- **Also packaged:** the MCP plugins get mounted in the game too. No server shows up in the log, but this wasn't examined further.
+- **On C::** the cooked packages live in Unreal's Zen store under `%LOCALAPPDATA%\UnrealEngine\Common\Zen`, about 2 GB.
+
+### C-32 – An uncapped game starves the model
+*Found 05.11.2026 (first run of game and model together, Gemma 3 4B, windowed 1280×720, editor build in `-game` mode)*
+
+Game and model share one GPU. One spell each, so these only show the direction:
+
+| Game | Time for the spell | Tokens/s | Game fps while building |
+|---|---|---|---|
+| Uncapped | 76.9 s | 3 | about 80 |
+| `t.MaxFPS 60` | 11.7 s | 18 | about 59 |
+| `t.MaxFPS 30` | 5.9 s | 43 | about 29 |
+| No rendering (`-nullrhi`), for comparison | 2.5–6.2 s | 52–60 | – |
+
+- **The frame rate held at each cap, the model paid for it.** The longest frame while building was 166–207 ms in all three runs. Whether those spikes come from the inference is unknown: there's no baseline without it yet.
+- **Now:** capped at 60 from code, in `SpellForgeSubsystem` (DECISION). An ini setting doesn't work: at startup the game applies `UGameUserSettings::FrameRateLimit` over `t.MaxFPS`, and that value is 0 and gets saved to `Saved/Config`. The numbers above were forced with `-ExecCmds`; the first packaged game, with only the ini setting, ran uncapped at about 76 fps and took 93–129 s per spell. **Open for Artem:** dropping to 30 fps only while a spell is being built would halve the wait again, at a visible cost.
+- **With the cap, played by hand** (packaged game, 7 spells): 8–11 tokens/s, 27–55 s per spell. That's slower than the 18 tokens/s in the table, and the spells were longer too (up to 522 tokens). Why the speed differs isn't known; the window size is one candidate, it wasn't recorded.
+- **For FF1:** the frame cap has to be a stated part of every measurement: here it changed the time for a spell by a factor of 13. The FF1 design should vary it on purpose. These are development numbers from an editor build, not measurements.
+
+### C-33 – The C++ validator came before the freeze
+*Noted 05.11.2026*
+
+The spec planned the port for after the DSL freeze; Artem asked for it now, to try the prototype. So every change to the language now has to reach C++ as well:
+- **Words, ranges, defaults:** come from the generated schema. After editing `vocab.py`, run `harness.dsl.schema_gen`, `harness.dsl.docs_gen` and `harness.export_game`.
+- **L2 rules and salvage logic** (`semantic.py`, `salvage.py`): exist twice. Change `SpellValidatorSemantic.cpp` / `SpellValidatorSalvage.cpp` too.
+- **After any of it:** `python -m harness.parity_export`, then the automation test `AbilityLab.Spell.Validator.Parity` (see C-23). It compares both validators on 2060 texts; pytest fails if the file is stale.
+- **Not compared:** the message texts of issues. Rule ids and paths are.
+
+### C-34 – What the interpreter ignores in valid programs
+*Noted 05.11.2026*
+
+The validator accepts programs the interpreter doesn't fully carry out. So far this came up only with fixtures that avoid it; a model doesn't. All of them fail silently or with a message, none crashes (318 accepted programs cast in `-SpellSmokeCorpus`):
+- **`after` on `self` and `ray` never fires:** those bodies don't last. L2 allows `after` on them (spec §4.5). Either L2 should reject it or these bodies should wait.
+- Barriers blocking `spells` and `zones`, `set_motion` on an orb, rays passing through barriers (see C-22).
+- **Recast goes by name:** two different spells with the same name in the inventory share their `recast` (C-22), and a model can easily reuse a name.
+
+### C-35 – In-game choices made for the prototype
+*Noted 05.11.2026. All marked DECISION in the code; easy to change.*
+
+- **The altar is spawned from code,** 5 m in front of the PlayerStart, not placed in the level. No binary level change, but it can't be moved in the editor.
+- **One spell at a time.** The server has one slot (`--parallel 1`), so the altar is busy until the running spell is done. No queue.
+- **A full inventory:** the new spell takes the oldest's slot; nothing else moves. **Casting doesn't use a spell up,** and there's no mana or cooldown (spec §5.4 is open).
+- **Bad output:** valid → used; else salvaged → used; else it fizzles with the rule on the HUD. No second try (spec §2: no repair loop). Whatever comes back, the full report is in the log.
+- **The loading bar is an estimate.** A stream doesn't know its length; the bar goes by tokens received against an expected 250, and jumps to the end when done. On long spells it slows down near 95 %.
+- **No fixed seed** in the game, unlike the experiments. **Only constrained decoding** in the game.
+- **The server stays a separate process (spec §2):** the game doesn't start it. Without one, the HUD says so after about 2 s and the game runs on.
+- **HUD in plain Slate,** not UMG. Plain text in git, no assets; to be replaced if the HUD gets a design.
+- **Descriptions are cut at 500 characters.**
+
 ### C-01 – Constrained decoding does not enforce decimal ranges
 *Found 30.10.2026 · Status: ignored for now (Artem, 30.10.)*
 
@@ -47,7 +142,7 @@ Gemma 4 and Nemotron reason in hidden text before answering, unless told not to.
 - **Deviations from spec §7.1:** "fill missing optional params" isn't a repair, because it changes no verdict (optional fields may be missing, the canonical form fills them in, and required ones have no default). Added: dropping empty optional lists and objects.
 - **Not repaired on purpose:** wrong structure, unknown words, missing required fields and semantic (L2) errors. Those fizzle.
 - **Results:** on Gemma 3, L3 = L2 in both modes once the fence is removed. Other models gain a little: up to 11 percentage points in free on Gemma 4 E4B (`docs/findings/iteration-0-model-comparison.md`).
-- **In the game:** the UE interpreter doesn't salvage anything yet. It needs the same repairs when it goes live (with the C++ validator, after the freeze).
+- **In the game:** since 05.11. the same repairs run in C++ (`SpellValidatorSalvage.cpp`, C-33).
 
 ### C-29 – Open points from the first run
 *Found 04.11.2026; details in `docs/findings/iteration-0-first-run.md`*
@@ -114,6 +209,7 @@ The DSL uses metres, seconds and m/s; Unreal uses centimetres. The interpreter h
   - every other event fires once.
 - **The gap:** `enter` is counted once, although it fires for every entity that enters. A zone that spawns on `enter` can therefore exceed the budget at runtime.
 - **Consequence:** the engine must enforce the budget itself (spec §5.4), and L2 only rejects programs that are certain to exceed it.
+- **Not done yet (05.11.):** the game now runs what a model wrote, and the interpreter has no runtime budget. In the test level there are few entities to enter a zone, so it's unlikely to matter yet.
 
 ### C-19 – Should creatures be pushable?
 *Noted 04.11.2026*
@@ -156,13 +252,19 @@ The spec leaves these to the engine (§5). They are first guesses, marked `DECIS
 ### C-23 – Testing limits of the smoke test
 *Noted 04.11.2026*
 
-`-SpellSmokeTest` casts every fixture without graphics, aimed at a tagged target, and writes to `AbilityLab/Saved/Logs/SpellSmoke.log`:
+`-SpellSmokeTest` casts every fixture without graphics, aimed at a tagged target, and writes to `AbilityLab/Saved/Logs/AbilityLab.log`:
 ```
-UnrealEditor-Cmd.exe AbilityLab.uproject /Game/ThirdPerson/Lvl_ThirdPerson -game -nullrhi -nosound -unattended -nosplash -SpellSmokeTest -log=SpellSmoke.log
+UnrealEditor-Cmd.exe AbilityLab.uproject /Game/ThirdPerson/Lvl_ThirdPerson -game -nullrhi -nosound -unattended -nosplash -SpellSmokeTest
 ```
 `-SpellSmokeOnly=<fixture>` tests just one, in a fresh level.
 
 It shows crashes and which effects fired on what. It does **not** show whether something looks right, such as how far a carried box moves, whether a barrier stops a projectile, or whether a light shines. The boxes also get used up during a run, so late fixtures may have no target left. The test also tags all `Movable` boxes as `Ally` at runtime, so Healing Field has something to heal; in normal Play only the player is `Ally` and the dummy is `Enemy`.
+
+Further checks without anyone at the keyboard (all from 05.11., results in `AbilityLab/Saved/Logs/AbilityLab.log`; commands in `README.md`):
+- **Automation tests** `AbilityLab.Spell`: fixtures, parity with the Python validator, inventory, stream parsing.
+- **`-SpellSmokeCorpus`:** casts everything from `data/validator_parity.jsonl` that the game would accept, to see whether an accepted program can crash the interpreter.
+- **`-SpellForgeTest`:** twelve descriptions through a running llama-server into the inventory, then all five slots are cast. Works with `-nullrhi`.
+- **`-SpellUiTest`:** the player's way, in a real window: altar, click, typing, Enter, loading bar, slot, cast, Esc. Input is made up inside the game, so it doesn't prove that Windows delivers real keys and clicks. Prints `PASS`/`FAIL` and writes screenshots to `Saved/SpellUiTest`.
 
 ### C-24 – Adaptive unity and commits
 *Noted 04.11.2026*

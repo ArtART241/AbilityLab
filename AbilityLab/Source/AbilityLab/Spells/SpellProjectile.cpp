@@ -16,7 +16,7 @@ namespace
 		return TurnRate == TEXT("high") ? 15000.0 : TurnRate == TEXT("medium") ? 6000.0 : 2500.0;
 	}
 
-	double NumberIn(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, double Default)
+	double ProjectileNumber(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, double Default)
 	{
 		double Value = Default;
 		Object->TryGetNumberField(Field, Value);
@@ -47,23 +47,23 @@ void ASpellProjectile::Launch(const TSharedPtr<FJsonObject>& InSpell, const TSha
 	Color = SpellInterpreter::SpellColor(Spell);
 	Speed = Velocity.Size();
 	LastVelocity = Velocity;
-	MaxRange = NumberIn(Body, TEXT("max_range"), 100.0) * 100.0;
+	MaxRange = ProjectileNumber(Body, TEXT("max_range"), 100.0) * 100.0;
 
-	const double Lifetime = NumberIn(Body, TEXT("lifetime"), 0.0);
+	const double Lifetime = ProjectileNumber(Body, TEXT("lifetime"), 0.0);
 	bHasLifetime = Lifetime > 0.0;
 
 	Collision->IgnoreActorWhenMoving(Caster, true);
 	Movement->OnProjectileStop.AddDynamic(this, &ASpellProjectile::HandleStop);
 	Movement->OnProjectileBounce.AddDynamic(this, &ASpellProjectile::HandleBounce);
-	Movement->ProjectileGravityScale = NumberIn(Body, TEXT("gravity"), 0.0);
+	Movement->ProjectileGravityScale = ProjectileNumber(Body, TEXT("gravity"), 0.0);
 	Movement->MaxSpeed = Speed;
 	Movement->Velocity = Velocity;
 
 	const TSharedPtr<FJsonObject>* Modifiers = nullptr;
 	if (Body->TryGetObjectField(TEXT("modifiers"), Modifiers))
 	{
-		BouncesLeft = static_cast<int32>(NumberIn(*Modifiers, TEXT("bounce"), 0.0));
-		PiercesLeft = static_cast<int32>(NumberIn(*Modifiers, TEXT("pierce"), 0.0));
+		BouncesLeft = static_cast<int32>(ProjectileNumber(*Modifiers, TEXT("bounce"), 0.0));
+		PiercesLeft = static_cast<int32>(ProjectileNumber(*Modifiers, TEXT("pierce"), 0.0));
 		(*Modifiers)->TryGetBoolField(TEXT("stick_on_impact"), bStickOnImpact);
 
 		const TArray<TSharedPtr<FJsonValue>>* StopOn = nullptr;
@@ -171,7 +171,7 @@ void ASpellProjectile::SetMotion(const TSharedPtr<FJsonObject>& Motion, const FS
 	if (Kind == TEXT("return"))
 	{
 		MotionKind = EMotion::Return;
-		ReturnAfter = NumberIn(Motion, TEXT("after_distance"), 1.0) * 100.0;
+		ReturnAfter = ProjectileNumber(Motion, TEXT("after_distance"), 1.0) * 100.0;
 		return;
 	}
 
@@ -196,14 +196,14 @@ void ASpellProjectile::SetMotion(const TSharedPtr<FJsonObject>& Motion, const FS
 		const FVector FromAnchor = GetActorLocation() - AnchorLocation();
 		OrbitRadius = FVector2D(FromAnchor.X, FromAnchor.Y).Size();
 		OrbitAngle = FMath::Atan2(FromAnchor.Y, FromAnchor.X);
-		OrbitSpeed = NumberIn(Motion, TEXT("angular_speed"), 1.0);
+		OrbitSpeed = ProjectileNumber(Motion, TEXT("angular_speed"), 1.0);
 	}
 	else if (Kind == TEXT("follow"))
 	{
 		MotionKind = EMotion::Follow;
 		const TSharedPtr<FJsonObject>* Offset = nullptr;
 		FollowOffset = Motion->TryGetObjectField(TEXT("offset"), Offset)
-			? FVector(NumberIn(*Offset, TEXT("forward"), 0.0) * 100.0, 0.0, NumberIn(*Offset, TEXT("up"), 0.0) * 100.0)
+			? FVector(ProjectileNumber(*Offset, TEXT("forward"), 0.0) * 100.0, 0.0, ProjectileNumber(*Offset, TEXT("up"), 0.0) * 100.0)
 			: FVector::ZeroVector;
 	}
 }

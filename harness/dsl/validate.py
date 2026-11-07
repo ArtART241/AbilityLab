@@ -73,10 +73,15 @@ def _schema_validator() -> Draft202012Validator:
     return Draft202012Validator(schema)
 
 
+def reject_constant(name: str) -> None:
+    """Python's json module accepts NaN and Infinity, which aren't JSON and pass every range check."""
+    raise json.JSONDecodeError(f"{name} is not JSON", name, 0)
+
+
 def validate(text: str) -> ValidationResult:
     """Validate program text (raw model output) through all levels."""
     try:
-        program = json.loads(text)
+        program = json.loads(text, parse_constant=reject_constant)
     except json.JSONDecodeError as e:
         issue = Issue(L0, "json_syntax", "$", f"{e.msg} (line {e.lineno}, column {e.colno})")
         return _result(L0, (issue,))

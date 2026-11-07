@@ -24,7 +24,7 @@ from typing import Any
 
 from harness.dsl import vocab
 from harness.dsl.issues import Issue
-from harness.dsl.validate import validate_program
+from harness.dsl.validate import reject_constant, validate_program
 from harness.dsl.vocab import Int, ListOf, Num, Ref, Struct, Union, ValueType
 
 EXTRACTED, DROPPED_KEY, CLAMPED, DROPPED_EMPTY = "extracted_json", "dropped_key", "clamped_number", "dropped_empty"
@@ -71,7 +71,7 @@ def _extract_object(text: str, repairs: list[Repair]) -> dict | None:
     if start < 0:
         return None
     try:
-        program, end = json.JSONDecoder().raw_decode(text, start)
+        program, end = json.JSONDecoder(parse_constant=reject_constant).raw_decode(text, start)
     except json.JSONDecodeError:
         return None
     if text[:start].strip() or text[end:].strip():

@@ -30,8 +30,8 @@ struct FSpellContext
 
 /**
  *  Interprets Spell DSL programs. Walks the JSON directly because the language can still
- *  change until the freeze. Programs are trusted to have passed the Python validator;
- *  the C++ validator comes after the freeze.
+ *  change until the freeze. Programs are trusted to have passed the validator: the checked
+ *  fixtures, or SpellValidator for what a model wrote.
  */
 namespace SpellInterpreter
 {
@@ -43,6 +43,9 @@ namespace SpellInterpreter
 
 	/** Casts a spell: creates its body in the caster's context. */
 	void CastSpell(const TSharedPtr<FJsonObject>& Spell, AActor* Caster);
+
+	/** Casts a spell as the player does: recasts if a body waits for that, and reports the cast on screen. */
+	void CastNamed(const TSharedPtr<FJsonObject>& Spell, const FString& Name, AActor* Caster);
 
 	/** Loads a fixture and casts it, reporting the cast on screen. */
 	void CastFixture(const FString& Name, AActor* Caster);

@@ -24,6 +24,7 @@ results/smoke/
 **/Intermediate/
 **/Saved/
 **/DerivedDataCache/
+**/Build/*/FileOpenOrder/
 .vs/
 *.sln
 *.slnx

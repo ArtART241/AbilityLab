@@ -19,7 +19,9 @@ public class AbilityLab : ModuleRules
 			"GameplayStateTreeModule",
 			"UMG",
 			"Slate",
-			"Json"
+			"SlateCore",
+			"Json",
+			"HTTP"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });

@@ -2,7 +2,7 @@
 
 Prototype and measurement harness for the bachelor thesis *KI-native Videospiele mittels einer domänenspezifischen Sprache und lokal ausgeführter Sprachmodelle* (IU Internationale Hochschule, 2026). A small local language model translates a player's description of a spell into a program in a JSON-based DSL; the program is validated before the game runs it.
 
-Status: **Spell DSL v0.2**, Iteration 0 done: vocabulary, schema, validator L0–L3, model harness, and a first spell lab in Unreal. No measurements yet.
+Status: **Spell DSL v0.2**. Vocabulary, schema, validator L0–L3, model harness, and a playable prototype in Unreal: describe a spell in the game, a local model builds it while the game runs, cast it. No measurements yet.
 
 | Document | Content |
 |---|---|
@@ -24,8 +24,11 @@ Status: **Spell DSL v0.2**, Iteration 0 done: vocabulary, schema, validator L0�
 | `harness/run.py`, `reevaluate.py` | Run a model and log every call; evaluate a log again without the model |
 | `prompts/`, `data/dev/` | The fixed prompt; development descriptions (not the evaluation corpus) |
 | `data/fixtures/` | Valid and invalid programs shared by all validators; invalid ones are named `<level>__<rule>__<case>.json` |
+| `data/validator_parity.jsonl` | Python's verdicts on 2060 texts, which the C++ validator must match (`harness/parity_export.py`) |
+| `harness/export_game.py` | Writes schema and prompt into `AbilityLab/Content/SpellData` for the game |
 | `scripts/start-llama-server.ps1` | Starts llama-server with the fixed settings |
-| `AbilityLab/` | Unreal project; the interpreter is in `Source/AbilityLab/Spells/` |
+| `scripts/package-game.ps1` | Packages the game to run without the editor |
+| `AbilityLab/` | Unreal project; validator, interpreter and the in-game flow are in `Source/AbilityLab/Spells/` |
 
 ## Setup (Windows, NVIDIA GPU)
 
@@ -46,6 +49,8 @@ py -3.11 -m venv .venv
 .venv\Scripts\python.exe -m pytest harness/tests              # tests
 .venv\Scripts\python.exe -m harness.dsl.schema_gen            # after editing vocab.py: regenerate the schema
 .venv\Scripts\python.exe -m harness.dsl.docs_gen              # after editing vocab.py: regenerate the prompt's vocabulary doc
+.venv\Scripts\python.exe -m harness.export_game               # after editing vocab.py or the prompt: update the game's copies
+.venv\Scripts\python.exe -m harness.parity_export             # after changing validator rules: new verdicts for the C++ test
 .venv\Scripts\python.exe -m harness.dsl.validate program.json # validate one program
 ```
 
@@ -61,6 +66,35 @@ py -3.11 -m venv .venv
 
 Compare logs: `python scripts/compare_runs.py "20261105*"`. Run several models: `scripts/run_models.ps1`.
 
-### Spell lab in Unreal
+### Playing the prototype
 
-Open `AbilityLab/AbilityLab.uproject`, press Play, and cast with the keys (they are listed on screen) or with the console command `Spell.Cast <fixture>`. Headless check of all fixtures: see `CAVEATS.md` C-23.
+1. Start the model server: `.\scripts\start-llama-server.ps1`, or with another model `.\scripts\start-llama-server.ps1 -Model gemma-4-12b-it-qat-q4_0.gguf`. The game uses what the server has loaded and needs no change. To switch, stop the server with Ctrl+C and start it again; the game can stay open.
+2. Start the game: press Play in `AbilityLab/AbilityLab.uproject`, or run the packaged `AbilityLab.exe`.
+3. Walk to the purple altar in front of you, look at it, and left-click.
+4. Describe a spell, press Enter (Esc cancels). The game keeps running while the bar fills.
+5. Cast with keys 1–5. There are five slots; when they're full, a new spell replaces the oldest.
+
+Whether a spell was valid, repaired or fizzled, and why, is in `Saved/Logs/AbilityLab.log` (lines with `[Forge]`). The server is expected at `http://127.0.0.1:8080`; another address: `-SpellLlmUrl=<address>`. In the editor, `Spell.Cast <fixture>` in the console still casts a fixture.
+
+### Packaging
+
+With the editor closed: `.\scripts\package-game.ps1`. The result is `F:\AbilityLabPackaged\Windows\AbilityLab.exe`. It only needs llama-server running next to it. The editor's Package Project runs the same command, so it isn't faster.
+
+After changing only C++ or `Content/SpellData`, `-SkipCook` reuses the last cook and saves most of the time. Problems seen on this machine: `CAVEATS.md` C-36.
+
+### Tests in Unreal
+
+Editor closed; `UnrealEditor-Cmd.exe` is in the engine's `Engine\Binaries\Win64`, and results go to `AbilityLab/Saved/Logs/AbilityLab.log`.
+
+```powershell
+# validator (including parity with Python), inventory, stream parsing
+UnrealEditor-Cmd.exe AbilityLab\AbilityLab.uproject "-ExecCmds=Automation RunTests AbilityLab.Spell; Quit" -unattended -nullrhi -nosound -nosplash
+
+# all from here on: add one of -SpellSmokeTest, -SpellSmokeCorpus, -SpellForgeTest (needs the server)
+UnrealEditor-Cmd.exe AbilityLab\AbilityLab.uproject /Game/ThirdPerson/Lvl_ThirdPerson -game -nullrhi -nosound -unattended -nosplash -SpellForgeTest
+
+# the player's way, in a window, with screenshots in Saved/SpellUiTest (needs the server)
+UnrealEditor.exe AbilityLab\AbilityLab.uproject /Game/ThirdPerson/Lvl_ThirdPerson -game -windowed -resx=1280 -resy=720 -nosound -unattended -nosplash -SpellUiTest
+```
+
+What each test does and doesn't show: `CAVEATS.md` C-23.

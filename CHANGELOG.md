@@ -48,3 +48,28 @@ Details: `docs/findings/iteration-0-model-comparison.md`.
 
 ## Alongside: UE spell lab (ahead of the original plan)
 Interprets all 17 fixtures in Unreal with debug drawing, with keys and a headless smoke test. Interpretations of what the spec leaves to the engine: `CAVEATS.md` C-22.
+
+## Iteration 2: from words to a spell, inside the game (05.11.2026)
+
+**Goal:** try the whole idea next to a running game, also outside the editor: walk to an altar, click it, describe a spell, keep playing while the model builds it, cast it from one of five slots.
+
+### Built
+- **Validator L0–L3 in C++** (`SpellJson`, `SpellValidator*`), a port of `harness/dsl` that reads the generated schema. Same rule ids and paths as Python, checked on 2060 texts: every raw output in `runs/`, seeded damage to the fixtures, JSON edge cases.
+- **`harness.export_game`** writes the schema, prompt and sampling into `Content/SpellData`, staged as loose files, so the game asks the model what the experiments ask. The prompt hash is the same, and so is the token count (2881 for `dev_heal`).
+- **`SpellLlmClient`** (asynchronous HTTP, streaming, constrained decoding), **`SpellInventory`** (five slots, the oldest is replaced), **`SpellAltar`**, **`SSpellHud`**, and **`SpellForgeSubsystem`**, which connects them.
+- **Keys:** 1–5 cast the slots. The 17 fixture keys are gone; `Spell.Cast <fixture>` remains in the editor.
+- **Packaging:** `scripts/package-game.ps1`.
+
+Choices made for the prototype: `CAVEATS.md` C-35.
+
+### Changes to the validator, and why
+| Change | Why |
+|---|---|
+| `NaN`, `Infinity` and `-Infinity` fail L0 in Python too | Python's JSON parser accepts them and they pass every range check. They aren't JSON and shouldn't reach physics. No logged output contained one, so no result changes |
+
+### Learned
+- **The game's frame rate decides how long a spell takes:** 77 s uncapped, 12 s at 60 fps, 6 s at 30 fps, in one run each, while the frame rate held. That's why the game is now capped at 60, from code, because an ini setting gets overwritten at startup (`CAVEATS.md` C-32). Worth measuring on purpose for FF1.
+- **Played by hand, Gemma 3 4B fizzled on 6 of 7 spells,** against 75 % valid on the dev set. Gemma 4 12B made 12 of 12 simpler descriptions valid, at the limit of VRAM (`CAVEATS.md` C-37).
+- **Packaging needed two fixes for this machine:** IncrediBuild and a `GameFeatureData` rule (`CAVEATS.md` C-36).
+- **`FJsonObject` keys are case-insensitive,** so it can't check a program: `{"Name": ...}` would pass as `name`. Hence the validator's own small JSON tree.
+- **Running what models write shows gaps** between what L2 allows and what the interpreter does (`CAVEATS.md` C-34).

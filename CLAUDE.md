@@ -6,6 +6,8 @@
 - Open points: `CAVEATS.md` (keep it current)
 - Changes per iteration: `CHANGELOG.md`
 
-After editing `harness/dsl/vocab.py`, regenerate with `python -m harness.dsl.schema_gen` and `python -m harness.dsl.docs_gen`. Tests: `python -m pytest harness/tests` with `.venv\Scripts\python.exe`.
+After editing `harness/dsl/vocab.py`, regenerate with `python -m harness.dsl.schema_gen`, `python -m harness.dsl.docs_gen` and `python -m harness.export_game`. Tests: `python -m pytest harness/tests` with `.venv\Scripts\python.exe`.
+
+The validator exists twice, in Python and C++. After changing any rule, change both, run `python -m harness.parity_export`, and run the automation test `AbilityLab.Spell.Validator.Parity` (`CAVEATS.md` C-33).
 
 C++ builds need the editor closed; no Live Coding. Start llama-server with `--reasoning off`.

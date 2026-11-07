@@ -64,7 +64,7 @@ Full record: `AD01-dsl-abstraction-level.md` in the claude.ai project (not in th
 4. **Prompting is held fixed:** few-shot, **no Chain-of-Thought**, **no repair loop**. The experimental factors are only model × decoding mode (free vs. grammar-constrained).
 5. **Validity levels** (see §7): L0 parse, L1 schema, L2 semantic, L3 after salvage. Always record all of them.
 6. **Canonicalisation before comparison:** sort unordered lists, normalise numbers. Needed for identity, tree edit distance (APTED, ordered trees) and Jaccard metrics.
-7. **One validator implementation** (revised): for Iteration 0 there is a **Python reference validator**. UE later gets a C++ port. Both must pass the **same shared fixture suite** (`data/fixtures/valid|invalid`), so they can't drift.
+7. **One validator implementation** (revised): for Iteration 0 there is a **Python reference validator**. UE later gets a C++ port. Both must pass the **same shared fixture suite** (`data/fixtures/valid|invalid`), so they can't drift. *Done 05.11., before the freeze, on Artem's request. Beyond the fixtures, the automation test compares both on `data/validator_parity.jsonl` (`CAVEATS.md` C-33).*
 8. **Engine side (later):** plain UE Actors + ActorComponents, data-driven. No GAS (Gameplay Ability System), no Mass.
 
 ---
@@ -423,6 +423,6 @@ Unreal Engine code, the C++ validator port, frontier API backends (stub only), t
 
 ### After Iteration 0 (preview)
 - **Iteration 1:** UE5 "spell lab" with hand-written programs: interpreter for projectile + zone + damage + impulse + one state.
-- **Iteration 2:** connect llama-server for live casting.
+- **Iteration 2:** connect llama-server for live casting. *Done 05.11.2026, see `CHANGELOG.md`.*
 - **Iterations 3+:** coverage test. A frontier model generates ~100 diverse ability descriptions from many games; translate them; collect what the DSL can't express; extend the vocabulary.
 - **DSL freeze ≈ mid-November.**

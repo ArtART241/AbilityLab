@@ -33,6 +33,7 @@ from harness.prompt import dynamic_message, hash_of, static_messages
 
 RUNS_DIR = Path(__file__).resolve().parents[1] / "runs"
 FREE, CONSTRAINED = "free", "constrained"
+DEFAULT_SAMPLING = {"temperature": 0.7, "top_p": 0.95, "max_tokens": 1024}  # the game uses the same (export_game.py)
 
 
 def load_descriptions(path: Path) -> list[dict]:
@@ -166,9 +167,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="reject: output must be pure JSON; strip: remove one code fence around it first")
     parser.add_argument("--reps", type=int, default=3)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--temperature", type=float, default=0.7)
-    parser.add_argument("--top-p", type=float, default=0.95)
-    parser.add_argument("--max-tokens", type=int, default=1024)
+    parser.add_argument("--temperature", type=float, default=DEFAULT_SAMPLING["temperature"])
+    parser.add_argument("--top-p", type=float, default=DEFAULT_SAMPLING["top_p"])
+    parser.add_argument("--max-tokens", type=int, default=DEFAULT_SAMPLING["max_tokens"])
     args = parser.parse_args(argv)
 
     backend = LlamaServerBackend(args.url) if args.backend == "llama" else ApiBackend()

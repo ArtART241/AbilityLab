@@ -939,16 +939,20 @@ void SpellInterpreter::CastSpell(const TSharedPtr<FJsonObject>& Spell, AActor* C
 	CreateBody(Spell, Context);
 }
 
+void SpellInterpreter::CastNamed(const TSharedPtr<FJsonObject>& Spell, const FString& Name, AActor* Caster)
+{
+	if (!USpellTriggerComponent::TryRecast(Name, Caster))
+	{
+		Report(FString::Printf(TEXT("cast %s"), *Name), SpellColor(Spell));
+		CastSpell(Spell, Caster);
+	}
+}
+
 void SpellInterpreter::CastFixture(const FString& Name, AActor* Caster)
 {
 	if (const TSharedPtr<FJsonObject> Spell = LoadFixture(Name))
 	{
-		const FString SpellName = StringOr(Spell, TEXT("name"), Name);
-		if (!USpellTriggerComponent::TryRecast(SpellName, Caster))
-		{
-			Report(FString::Printf(TEXT("cast %s"), *SpellName), SpellColor(Spell));
-			CastSpell(Spell, Caster);
-		}
+		CastNamed(Spell, StringOr(Spell, TEXT("name"), Name), Caster);
 	}
 }
 

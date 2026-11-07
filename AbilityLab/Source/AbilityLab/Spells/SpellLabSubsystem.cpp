@@ -1,52 +1,27 @@
 #include "SpellLabSubsystem.h"
 
 #include "DrawDebugHelpers.h"
+#include "Dom/JsonObject.h"
 #include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
-#include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "SpellInterpreter.h"
+#include "SpellValidator.h"
 
 namespace
 {
 	constexpr double SmokeTestStartDelay = 3.0;
 	constexpr double SmokeTestInterval = 2.5;
 	constexpr double SmokeTestAimTime = 0.5;
-
-	struct FSpellKey
-	{
-		FKey Key;
-		const TCHAR* Fixture;
-	};
-
-	/** Which key casts which file from data/fixtures/valid. Add a line for more spells. */
-	TArray<FSpellKey> SpellKeys()
-	{
-		return {
-			{ EKeys::One, TEXT("bombarda") },
-			{ EKeys::Two, TEXT("depulso") },
-			{ EKeys::Three, TEXT("accio") },
-			{ EKeys::Four, TEXT("glacius") },
-			{ EKeys::Five, TEXT("wingardium_leviosa") },
-			{ EKeys::Six, TEXT("incendio") },
-			{ EKeys::Seven, TEXT("arresto_momentum") },
-			{ EKeys::Eight, TEXT("avada_kedavra") },
-			{ EKeys::Nine, TEXT("healing_field") },
-			{ EKeys::Q, TEXT("black_hole") },
-			{ EKeys::E, TEXT("protego") },
-			{ EKeys::R, TEXT("lumos") },
-			{ EKeys::T, TEXT("ice_wall") },
-			{ EKeys::F, TEXT("teleport_beacon") },
-			{ EKeys::G, TEXT("bouncing_orb") },
-			{ EKeys::H, TEXT("orbiting_blades") },
-			{ EKeys::V, TEXT("lumos_maxima") },
-		};
-	}
+	constexpr double SmokeCorpusInterval = 0.4;
+	constexpr double SmokeCorpusAimTime = 0.1;
 }
 
 bool USpellLabSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
@@ -58,14 +33,8 @@ void USpellLabSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 
-	FString Help = TEXT("Spell lab keys:");
-	for (const FSpellKey& SpellKey : SpellKeys())
-	{
-		Help += FString::Printf(TEXT("  %s = %s"), *SpellKey.Key.GetDisplayName().ToString(), SpellKey.Fixture);
-	}
-	SpellInterpreter::Report(Help);
-
-	if (FParse::Param(FCommandLine::Get(), TEXT("SpellSmokeTest")))
+	bSmokeCorpus = FParse::Param(FCommandLine::Get(), TEXT("SpellSmokeCorpus"));
+	if (FParse::Param(FCommandLine::Get(), TEXT("SpellSmokeTest")) || bSmokeCorpus)
 	{
 		bSmokeTest = true;
 		SmokeTestTimer = -SmokeTestStartDelay;
@@ -84,38 +53,82 @@ void USpellLabSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			Actor->Tags.AddUnique(TEXT("Ally"));
 		}
 
-		TArray<FString> Files;
-		IFileManager::Get().FindFiles(Files, *(SpellInterpreter::FixtureDir() / TEXT("*.json")), true, false);
-		Files.Sort();
-
-		// the spells that break the boxes go last, or the others have nothing left to aim at
-		const TArray<FString> Rough = { TEXT("black_hole.json"), TEXT("bombarda.json"), TEXT("bouncing_orb.json"),
-			TEXT("healing_field.json"), TEXT("incendio.json"), TEXT("orbiting_blades.json") };
-		Files.StableSort([&Rough](const FString& A, const FString& B)
+		if (bSmokeCorpus)
 		{
-			return !Rough.Contains(A) && Rough.Contains(B);
-		});
-
-		// -SpellSmokeOnly=<fixture> tests just that one, in a fresh level
-		FString Only;
-		if (FParse::Value(FCommandLine::Get(), TEXT("SpellSmokeOnly="), Only))
-		{
-			Files = { Only + TEXT(".json") };
+			QueueCorpus();
 		}
-
-		for (const FName AimTag : { FName(TEXT("Movable")), FName(TEXT("Creature")) })
+		else
 		{
-			for (const FString& File : Files)
+			QueueFixtures(InWorld);
+		}
+	}
+}
+
+void USpellLabSubsystem::QueueFixtures(UWorld& World)
+{
+	TArray<FString> Files;
+	IFileManager::Get().FindFiles(Files, *(SpellInterpreter::FixtureDir() / TEXT("*.json")), true, false);
+	Files.Sort();
+
+	// the spells that break the boxes go last, or the others have nothing left to aim at
+	const TArray<FString> Rough = { TEXT("black_hole.json"), TEXT("bombarda.json"), TEXT("bouncing_orb.json"),
+		TEXT("healing_field.json"), TEXT("incendio.json"), TEXT("orbiting_blades.json") };
+	Files.StableSort([&Rough](const FString& A, const FString& B)
+	{
+		return !Rough.Contains(A) && Rough.Contains(B);
+	});
+
+	// -SpellSmokeOnly=<fixture> tests just that one, in a fresh level
+	FString Only;
+	if (FParse::Value(FCommandLine::Get(), TEXT("SpellSmokeOnly="), Only))
+	{
+		Files = { Only + TEXT(".json") };
+	}
+
+	for (const FName AimTag : { FName(TEXT("Movable")), FName(TEXT("Creature")) })
+	{
+		for (const FString& File : Files)
+		{
+			const FString Fixture = FPaths::GetBaseFilename(File);
+			SmokeTestCasts.Add({ Fixture, AimTag, nullptr });
+			if (Fixture == TEXT("teleport_beacon"))
 			{
-				const FString Fixture = FPaths::GetBaseFilename(File);
-				SmokeTestCasts.Add({ Fixture, AimTag });
-				if (Fixture == TEXT("teleport_beacon"))
-				{
-					SmokeTestCasts.Add({ Fixture, AimTag }); // the second cast is the recast
-				}
+				SmokeTestCasts.Add({ Fixture, AimTag, nullptr }); // the second cast is the recast
 			}
 		}
 	}
+}
+
+void USpellLabSubsystem::QueueCorpus()
+{
+	TArray<FString> Lines;
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../data/validator_parity.jsonl")));
+	FFileHelper::LoadFileToStringArray(Lines, *Path);
+
+	for (int32 Index = 0; Index < Lines.Num(); ++Index)
+	{
+		FString Error;
+		const TSharedPtr<FSpellJson> Record = FSpellJson::Parse(Lines[Index], Error);
+		const FSpellJson* Text = Record ? Record->Find(TEXT("text")) : nullptr;
+		if (!Text)
+		{
+			continue;
+		}
+		// what the game would accept: valid, or valid after salvage
+		const FSpellValidation Validation = SpellValidator::Validate(Text->String);
+		TSharedPtr<FSpellJson> Program = Validation.bValid ? Validation.Program : nullptr;
+		if (!Program)
+		{
+			const FSpellSalvage Salvaged = SpellValidator::Salvage(Text->String);
+			Program = Salvaged.bValid ? Salvaged.Program : nullptr;
+		}
+		if (Program)
+		{
+			SmokeTestCasts.Add({ FString::Printf(TEXT("line %d: %s"), Index + 1, *Program->StringOf(TEXT("name"))),
+				Index % 2 ? FName(TEXT("Creature")) : FName(TEXT("Movable")), Program->ToJsonObject() });
+		}
+	}
+	SpellInterpreter::Report(FString::Printf(TEXT("smoke corpus: %d programs"), SmokeTestCasts.Num()));
 }
 
 bool USpellLabSubsystem::AimSmokeTestAt(FName Tag, APlayerController* Controller, APawn* Caster)
@@ -139,7 +152,9 @@ bool USpellLabSubsystem::AimSmokeTestAt(FName Tag, APlayerController* Controller
 void USpellLabSubsystem::TickSmokeTest(float DeltaTime, APlayerController* Controller, APawn* Caster)
 {
 	SmokeTestTimer += DeltaTime;
-	if (SmokeTestTimer < (bSmokeTestAimed ? SmokeTestAimTime : SmokeTestInterval))
+	const double Interval = bSmokeCorpus ? SmokeCorpusInterval : SmokeTestInterval;
+	const double AimTime = bSmokeCorpus ? SmokeCorpusAimTime : SmokeTestAimTime;
+	if (SmokeTestTimer < (bSmokeTestAimed ? AimTime : Interval))
 	{
 		return;
 	}
@@ -158,7 +173,8 @@ void USpellLabSubsystem::TickSmokeTest(float DeltaTime, APlayerController* Contr
 	{
 		// the camera only follows on the next frames, so aim first and cast a moment later
 		bSmokeTestAimed = true;
-		if (!AimSmokeTestAt(Cast.AimTag, Controller, Caster))
+		// the corpus casts anyway: it is about crashes, and it soon runs out of targets
+		if (!AimSmokeTestAt(Cast.AimTag, Controller, Caster) && !bSmokeCorpus)
 		{
 			SpellInterpreter::Report(FString::Printf(TEXT("--- smoke test: %s skipped, nothing tagged %s left"), *Cast.Fixture, *Cast.AimTag.ToString()));
 			SmokeTestCasts.RemoveAt(0);
@@ -170,7 +186,14 @@ void USpellLabSubsystem::TickSmokeTest(float DeltaTime, APlayerController* Contr
 	bSmokeTestAimed = false;
 	SmokeTestCasts.RemoveAt(0);
 	SpellInterpreter::Report(FString::Printf(TEXT("--- smoke test: %s, aimed at %s"), *Cast.Fixture, *Cast.AimTag.ToString()));
-	SpellInterpreter::CastFixture(Cast.Fixture, Caster);
+	if (Cast.Program)
+	{
+		SpellInterpreter::CastNamed(Cast.Program, Cast.Fixture, Caster);
+	}
+	else
+	{
+		SpellInterpreter::CastFixture(Cast.Fixture, Caster);
+	}
 }
 
 void USpellLabSubsystem::Tick(float DeltaTime)
@@ -181,6 +204,14 @@ void USpellLabSubsystem::Tick(float DeltaTime)
 	APawn* Caster = Controller ? Controller->GetPawn() : nullptr;
 	if (!Caster)
 	{
+		// a corpus program can throw the player out of the world; the test has to go on
+		if (bSmokeCorpus && Controller)
+		{
+			if (AGameModeBase* GameMode = GetWorld()->GetAuthGameMode())
+			{
+				GameMode->RestartPlayer(Controller);
+			}
+		}
 		return;
 	}
 
@@ -190,14 +221,6 @@ void USpellLabSubsystem::Tick(float DeltaTime)
 	}
 
 	DrawDebugPoint(GetWorld(), SpellInterpreter::AimPoint(Caster), 10.f, FColor::Green, false, -1.f);
-
-	for (const FSpellKey& SpellKey : SpellKeys())
-	{
-		if (Controller->WasInputKeyJustPressed(SpellKey.Key))
-		{
-			SpellInterpreter::CastFixture(SpellKey.Fixture, Caster);
-		}
-	}
 }
 
 TStatId USpellLabSubsystem::GetStatId() const
