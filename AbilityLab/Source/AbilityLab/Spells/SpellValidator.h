@@ -9,8 +9,10 @@
  */
 struct FSpellData
 {
-	/** The schema as written, sent to the server unchanged for constrained decoding. */
+	/** The schema as written, for L1. */
 	FString SchemaText;
+	/** The grammar without whitespace (spell.gbnf), sent to the server for constrained decoding (decided 08.11.2026). */
+	FString GrammarText;
 	TSharedPtr<FSpellJson> Schema;
 	/** Static prompt messages, sampling, entity budget. */
 	TSharedPtr<FSpellJson> Runtime;

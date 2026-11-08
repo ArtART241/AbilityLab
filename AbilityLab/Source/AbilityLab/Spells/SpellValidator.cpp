@@ -26,9 +26,10 @@ const FSpellData* FSpellData::Get()
 		TUniquePtr<FSpellData> Data = MakeUnique<FSpellData>();
 		FString RuntimeText;
 		if (!FFileHelper::LoadFileToString(Data->SchemaText, *(Dir / TEXT("spell.schema.json")))
+			|| !FFileHelper::LoadFileToString(Data->GrammarText, *(Dir / TEXT("spell.gbnf")))
 			|| !FFileHelper::LoadFileToString(RuntimeText, *(Dir / TEXT("runtime.json"))))
 		{
-			UE_LOG(LogAbilityLab, Error, TEXT("[Spell] no spell.schema.json or runtime.json in %s (python -m harness.export_game writes them)"), *Dir);
+			UE_LOG(LogAbilityLab, Error, TEXT("[Spell] no spell.schema.json, spell.gbnf or runtime.json in %s (python -m harness.export_game writes them)"), *Dir);
 			return nullptr;
 		}
 		FString Error;

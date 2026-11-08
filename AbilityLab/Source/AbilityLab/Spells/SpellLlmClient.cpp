@@ -46,9 +46,10 @@ namespace
 			AppendNumberField(Body, *Sampling, TEXT("top_p"));
 			AppendNumberField(Body, *Sampling, TEXT("max_tokens"));
 		}
-		Body += TEXT(",\"response_format\":{\"type\":\"json_schema\",\"json_schema\":{\"name\":\"spell\",\"schema\":");
-		Body += Data.SchemaText; // as written, so its key order reaches the grammar (CAVEATS C-12)
-		Body += TEXT("}}}");
+		// our grammar instead of the schema: llama.cpp's own grammar from a schema allows whitespace,
+		// which made spells a third to half slower (docs/dsl-v0.3-draft.md, decision 11)
+		Body += TEXT(",\"grammar\":") + FSpellJson::Quote(Data.GrammarText);
+		Body += TEXT("}");
 		return Body;
 	}
 

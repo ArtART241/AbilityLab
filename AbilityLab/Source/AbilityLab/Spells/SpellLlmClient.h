@@ -25,7 +25,7 @@ struct FSpellLlmResult
  *  Asks llama-server for a spell, without blocking the game: Unreal's HTTP module works on its own
  *  thread and calls back on the game thread. The request is the one
  *  harness/backends/llama_server.py sends in constrained mode (spec §2): the fixed prompt first,
- *  the player's text last, the schema as grammar, streaming on, prompt cache on.
+ *  the player's text last, our grammar without whitespace (spell.gbnf), streaming on, prompt cache on.
  *
  *  The server is a separate process (spec §2), in the editor and in the packaged game alike.
  *  Address: http://127.0.0.1:8080, or -SpellLlmUrl=<address> on the command line.
