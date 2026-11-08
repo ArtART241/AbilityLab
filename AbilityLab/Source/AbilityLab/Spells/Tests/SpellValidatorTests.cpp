@@ -47,6 +47,27 @@ namespace
 		return Sorted(Lines);
 	}
 
+	FString CappedList(const TArray<FSpellCapped>& Capped)
+	{
+		TArray<FString> Lines;
+		for (const FSpellCapped& Item : Capped)
+		{
+			Lines.Add(FString::Printf(TEXT("%s %g"), *Item.Path, Item.Capped));
+		}
+		return Sorted(Lines);
+	}
+
+	/** [[path, capped value], ...] from the parity file */
+	FString CappedPairList(const FSpellJson& Record)
+	{
+		TArray<FString> Lines;
+		for (const TSharedPtr<FSpellJson>& Pair : Record.Find(TEXT("capped"))->Items)
+		{
+			Lines.Add(FString::Printf(TEXT("%s %g"), *Pair->Items[0]->String, Pair->Items[1]->Number));
+		}
+		return Sorted(Lines);
+	}
+
 	/** [[rule, path], ...] from the parity file */
 	FString PairList(const FSpellJson& Record, const TCHAR* Field)
 	{
@@ -72,6 +93,7 @@ bool FSpellValidatorFixturesTest::RunTest(const FString& Parameters)
 		FFileHelper::LoadFileToString(Text, *(DataDir() / TEXT("fixtures/valid") / File));
 		const FSpellValidation Result = SpellValidator::Validate(Text);
 		TestTrue(File + TEXT(": ") + IssueList(Result.Issues), Result.bValid);
+		TestEqual(File + TEXT(": nothing capped"), CappedList(Result.Capped), FString());
 	}
 
 	Files.Reset();
@@ -136,6 +158,7 @@ bool FSpellValidatorParityTest::RunTest(const FString& Parameters)
 
 		Differs(Index, TEXT("level"), Record->StringOf(TEXT("level")), Result.FailedLevel, Text);
 		Differs(Index, TEXT("issues"), PairList(*Record, TEXT("issues")), IssueList(Result.Issues), Text);
+		Differs(Index, TEXT("capped"), CappedPairList(*Record), CappedList(Result.Capped), Text);
 		Differs(Index, TEXT("l3"), Record->Find(TEXT("l3"))->Bool ? TEXT("valid") : TEXT("fizzle"), Salvaged.bValid ? TEXT("valid") : TEXT("fizzle"), Text);
 		Differs(Index, TEXT("l3 issues"), PairList(*Record, TEXT("l3_issues")), IssueList(Salvaged.Issues), Text);
 		Differs(Index, TEXT("repairs"), PairList(*Record, TEXT("repairs")), RepairList(Salvaged.Repairs), Text);

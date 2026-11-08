@@ -92,6 +92,7 @@ FSpellValidation SpellValidator::ValidateProgram(const TSharedPtr<FSpellJson>& P
 		return Result;
 	}
 
+	CapNumbers(*Program, *Data, Result.Capped);
 	AddSchemaIssues(*Program, *Data, Result.Issues);
 	if (!Result.Issues.IsEmpty())
 	{

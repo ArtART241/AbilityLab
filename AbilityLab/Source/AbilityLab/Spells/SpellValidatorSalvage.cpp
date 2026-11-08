@@ -1,188 +1,75 @@
-// L3: can a broken output be repaired deterministically? Port of harness/dsl/salvage.py.
+// L3: can a broken output be repaired deterministically? Port of harness/dsl/salvage.py (v0.3).
 //
-// The repairs are the same: text around the first object goes, unknown keys go, numbers are
-// clamped, empty optional lists and objects go. Wrong structure and wrong meaning are not guessed
-// at. Python walks vocab.py; this walks the generated schema, which says the same.
+// The repairs are the same: text around the first object goes, keys that don't exist in that part
+// of the program go, empty optional lists and objects go. An event a body doesn't have stays, so
+// such a spell fizzles: dropping it would silently remove what the spell does. Numbers need no
+// repair, because every validation caps them. Wrong structure and wrong meaning are not guessed at.
+// Which part of the schema a part of the program is follows SpellValidatorWalk.cpp, as in capping.
 
 #include "SpellValidator.h"
 
 namespace
 {
-	class FRepairer
+	void Repair(FSpellJson& Value, const FSpellJson& SchemaIn, const FSpellData& Data, const FString& Path, TArray<FSpellRepair>& Repairs)
 	{
-	public:
-		FRepairer(const FSpellData& InData, TArray<FSpellRepair>& InRepairs)
-			: Data(InData), Repairs(InRepairs)
+		const FSpellJson& Schema = SpellValidator::Resolve(SchemaIn, Data);
+		if (const FSpellJson* OneOf = Schema.Find(TEXT("oneOf")))
 		{
+			// parts of an unknown alternative stay as they are: which keys belong there can't be known
+			if (const FSpellJson* Branch = SpellValidator::MeantBranch(*OneOf, Value, Data))
+			{
+				Repair(Value, *Branch, Data, Path, Repairs);
+			}
+			return;
 		}
-
-		void RepairStruct(FSpellJson& Object, const FSpellJson& Struct, const FString& Path)
+		const FSpellJson* Properties = Schema.Find(TEXT("properties"));
+		if (Value.IsObject() && Properties)
 		{
-			const FSpellJson* Properties = Struct.Find(TEXT("properties"));
-			const FSpellJson* Required = Struct.Find(TEXT("required"));
-
+			const FSpellJson* Required = Schema.Find(TEXT("required"));
 			TArray<FString> Keys;
-			for (const TPair<FString, TSharedPtr<FSpellJson>>& Field : Object.Fields)
+			for (const TPair<FString, TSharedPtr<FSpellJson>>& Field : Value.Fields)
 			{
 				Keys.Add(Field.Key);
 			}
 			for (const FString& Key : Keys)
 			{
 				const FString KeyPath = Path + TEXT(".") + Key;
-				const FSpellJson* Property = Properties ? Properties->Find(Key) : nullptr;
+				const FSpellJson* Property = Properties->Find(Key);
 				if (!Property)
 				{
-					Object.Remove(Key);
-					Repairs.Add({ TEXT("dropped_key"), KeyPath, TEXT("not part of the language here") });
+					if (!Key.StartsWith(TEXT("on_"), ESearchCase::CaseSensitive))
+					{
+						Value.Remove(Key);
+						Repairs.Add({ TEXT("dropped_key"), KeyPath, TEXT("not part of the language here") });
+					}
 					continue;
 				}
-				if (Property->Has(TEXT("const")))
-				{
-					continue; // the tag
-				}
-				FSpellJson& Value = *Object.Find(Key);
 				const bool bRequired = Required && Required->Items.ContainsByPredicate([&Key](const TSharedPtr<FSpellJson>& Name)
 				{
 					return Name->String.Equals(Key, ESearchCase::CaseSensitive);
 				});
-				if (!bRequired && Value.IsEmptyContainer())
+				FSpellJson& Child = *Value.Find(Key);
+				if (!bRequired && Child.IsEmptyContainer())
 				{
-					Object.Remove(Key);
+					Value.Remove(Key);
 					Repairs.Add({ TEXT("dropped_empty"), KeyPath, TEXT("empty, means the same as left out") });
 				}
 				else
 				{
-					RepairValue(Value, *Property, KeyPath);
+					Repair(Child, *Property, Data, KeyPath, Repairs);
 				}
 			}
+			return;
 		}
-
-	private:
-		void RepairValue(FSpellJson& Value, const FSpellJson& Schema, const FString& Path)
+		const FSpellJson* Items = Schema.Find(TEXT("items"));
+		if (Value.IsArray() && Items)
 		{
-			if (const FSpellJson* Ref = Schema.Find(TEXT("$ref")))
+			for (int32 Index = 0; Index < Value.Items.Num(); ++Index)
 			{
-				if (Value.IsObject())
-				{
-					FString Name = Ref->String;
-					Name.RemoveFromStart(TEXT("#/$defs/"));
-					RepairDefinition(Value, Name, Path);
-				}
-				return;
-			}
-			const FSpellJson* Minimum = Schema.Find(TEXT("minimum"));
-			const FSpellJson* Maximum = Schema.Find(TEXT("maximum"));
-			if (Minimum && Maximum)
-			{
-				if (Value.IsNumber())
-				{
-					const double Clamped = FMath::Max(Minimum->Number, FMath::Min(Maximum->Number, Value.Number));
-					if (Clamped != Value.Number)
-					{
-						Repairs.Add({ TEXT("clamped_number"), Path, FString::Printf(TEXT("%g -> %g"), Value.Number, Clamped) });
-						Value.Number = Clamped;
-					}
-				}
-				return;
-			}
-			if (const FSpellJson* Items = Schema.Find(TEXT("items")))
-			{
-				if (Value.IsArray())
-				{
-					for (int32 Index = 0; Index < Value.Items.Num(); ++Index)
-					{
-						RepairValue(*Value.Items[Index], *Items, FString::Printf(TEXT("%s[%d]"), *Path, Index));
-					}
-				}
+				Repair(*Value.Items[Index], *Items, Data, FString::Printf(TEXT("%s[%d]"), *Path, Index), Repairs);
 			}
 		}
-
-		void RepairDefinition(FSpellJson& Object, const FString& Name, const FString& Path)
-		{
-			const FSpellJson* Definition = Data.Definition(Name);
-			if (!Definition)
-			{
-				return;
-			}
-			const FSpellJson* Branches = Definition->Find(TEXT("oneOf"));
-			if (!Branches)
-			{
-				RepairStruct(Object, *Definition, Path);
-			}
-			else if (Name.StartsWith(TEXT("action_"), ESearchCase::CaseSensitive))
-			{
-				RepairAction(Object, *Branches, Path);
-			}
-			else
-			{
-				RepairVariant(Object, *Branches, Path);
-			}
-		}
-
-		void RepairAction(FSpellJson& Object, const FSpellJson& Branches, const FString& Path)
-		{
-			if (Object.Has(TEXT("spawn")))
-			{
-				// Past the depth limit this level's action has no spawn. Python repairs inside it all
-				// the same before L1 rejects it, so use the outermost level's definition for that.
-				const FSpellJson* Branch = BranchWithKey(Branches, TEXT("spawn"));
-				RepairStruct(Object, Branch ? *Branch : *Data.Definition(TEXT("spawn_action_0")), Path);
-			}
-			else if (Object.Has(TEXT("set_motion")))
-			{
-				RepairStruct(Object, *Data.Definition(TEXT("set_motion_action")), Path);
-			}
-			else
-			{
-				RepairVariant(Object, Branches, Path);
-			}
-		}
-
-		const FSpellJson* BranchWithKey(const FSpellJson& Branches, const FString& Key) const
-		{
-			for (const TSharedPtr<FSpellJson>& Branch : Branches.Items)
-			{
-				FString Name = Branch->StringOf(TEXT("$ref"));
-				Name.RemoveFromStart(TEXT("#/$defs/"));
-				const FSpellJson* Definition = Data.Definition(Name);
-				const FSpellJson* Properties = Definition ? Definition->Find(TEXT("properties")) : nullptr;
-				if (Properties && Properties->Has(Key) && !Properties->Find(Key)->Has(TEXT("const")))
-				{
-					return Definition;
-				}
-			}
-			return nullptr;
-		}
-
-		/** Objects of an unknown variant stay as they are: which fields belong there can't be known. */
-		void RepairVariant(FSpellJson& Object, const FSpellJson& Branches, const FString& Path)
-		{
-			for (const TSharedPtr<FSpellJson>& Branch : Branches.Items)
-			{
-				FString Name = Branch->StringOf(TEXT("$ref"));
-				Name.RemoveFromStart(TEXT("#/$defs/"));
-				const FSpellJson* Definition = Data.Definition(Name);
-				const FSpellJson* Properties = Definition ? Definition->Find(TEXT("properties")) : nullptr;
-				if (!Properties)
-				{
-					continue;
-				}
-				for (const TPair<FString, TSharedPtr<FSpellJson>>& Property : Properties->Fields)
-				{
-					const FSpellJson* Const = Property.Value->Find(TEXT("const"));
-					const FSpellJson* Tag = Const ? Object.Find(Property.Key) : nullptr;
-					if (Tag && FSpellJson::DeepEqual(*Tag, *Const))
-					{
-						RepairStruct(Object, *Definition, Path);
-						return;
-					}
-				}
-			}
-		}
-
-		const FSpellData& Data;
-		TArray<FSpellRepair>& Repairs;
-	};
+	}
 }
 
 FSpellSalvage SpellValidator::Salvage(const FString& Text)
@@ -207,7 +94,7 @@ FSpellSalvage SpellValidator::Salvage(const FString& Text)
 
 	if (const FSpellData* Data = FSpellData::Get())
 	{
-		FRepairer(*Data, Result.Repairs).RepairStruct(*Program, *Data->Schema, TEXT("$"));
+		Repair(*Program, *Data->Schema, *Data, TEXT("$"), Result.Repairs);
 	}
 
 	const FSpellValidation Validation = ValidateProgram(Program);

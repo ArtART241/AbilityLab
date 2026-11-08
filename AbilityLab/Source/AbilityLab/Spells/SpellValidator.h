@@ -31,6 +31,14 @@ struct FSpellIssue
 	FString Message;
 };
 
+/** cap.py: Capped. A number outside its range, set to the nearest limit before L1. */
+struct FSpellCapped
+{
+	FString Path;
+	double Original = 0.0;
+	double Capped = 0.0;
+};
+
 struct FSpellRepair
 {
 	FString Kind;
@@ -45,8 +53,10 @@ struct FSpellValidation
 	/** The first failing level: L0, L1 or L2. Empty if valid. */
 	FString FailedLevel;
 	TArray<FSpellIssue> Issues;
-	/** The parsed program, if L0 passed. */
+	/** The parsed program, if L0 passed, with its numbers capped. */
 	TSharedPtr<FSpellJson> Program;
+	/** Numbers that were out of range (decision 6, Artem 07.11.2026). */
+	TArray<FSpellCapped> Capped;
 };
 
 /** harness/dsl/salvage.py: SalvageResult */
@@ -55,7 +65,7 @@ struct FSpellSalvage
 	bool bValid = false;
 	TArray<FSpellRepair> Repairs;
 	TArray<FSpellIssue> Issues;
-	/** The repaired program, if an object was found. */
+	/** The repaired program with its numbers capped, if an object was found. */
 	TSharedPtr<FSpellJson> Program;
 };
 
@@ -72,11 +82,23 @@ namespace SpellValidator
 	/** validate.py: raw text through L0, L1 and L2. */
 	FSpellValidation Validate(const FString& Text);
 
-	/** validate.py: a parsed program through L1 and L2. */
+	/** validate.py: a parsed program through capping, L1 and L2. Caps its numbers in place. */
 	FSpellValidation ValidateProgram(const TSharedPtr<FSpellJson>& Program);
 
 	/** salvage.py: L3. Always starts from the raw text. */
 	FSpellSalvage Salvage(const FString& Text);
+
+	/** SpellValidatorWalk.cpp, schema_walk.py: a schema with its $ref followed. */
+	const FSpellJson& Resolve(const FSpellJson& Schema, const FSpellData& Data);
+
+	/** schema_walk.py: does the value mean this branch of a oneOf? */
+	bool Means(const FSpellJson& Branch, const FSpellJson& Value, const FSpellData& Data);
+
+	/** schema_walk.py: the branch of a oneOf the value means, resolved; nullptr if none. */
+	const FSpellJson* MeantBranch(const FSpellJson& OneOf, const FSpellJson& Value, const FSpellData& Data);
+
+	/** SpellValidatorWalk.cpp, cap.py: caps out-of-range numbers in place. */
+	void CapNumbers(FSpellJson& Program, const FSpellData& Data, TArray<FSpellCapped>& Out);
 
 	/** SpellValidatorSchema.cpp: L1, validate.py's _schema_issues. */
 	void AddSchemaIssues(const FSpellJson& Program, const FSpellData& Data, TArray<FSpellIssue>& Out);

@@ -54,7 +54,7 @@ Started 08.11.2026 (Artem): implement v0.3 end-to-end and try it in the game. Ta
 | 8 | Something that attacks the player, tagged `Attack`, for `sorcery6` and `sorcery8` | new actor | The portal and the dark orb can be tried |
 | 9 | Package, play, CHANGELOG and spec, tag | | Artem has played it |
 
-**Progress:** steps 1 and 2 done (08.11.). The harness builds the same schema, grammar and prompt as the prototype, byte for byte, and its validator gives the same verdict as the prototype's on all 552 outputs of the last two trials. All 252 Python tests pass. **Until steps 3–5, the game still validates and interprets v0.2, and the parity test `AbilityLab.Spell.Validator.Parity` fails** (the parity file now holds v0.3 verdicts and capping). Don't package or run the game in between.
+**Progress:** steps 1–3 done (08.11.). The harness builds the same schema, grammar and prompt as the prototype, byte for byte; its validator gives the same verdict as the prototype's on all 552 outputs of the last two trials (252 Python tests pass); the C++ validator matches it on all 4047 parity texts, capping included. **Until steps 4–5, the game sends the schema instead of the grammar and still interprets v0.2,** so don't package or play it in between. The build after step 3 took 23 minutes.
 
 Good pieces for Artem to write himself (C++, small): step 4, step 8, and one of the new states in step 7.
 

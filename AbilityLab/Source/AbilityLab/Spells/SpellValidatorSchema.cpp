@@ -2,9 +2,9 @@
 //
 // The Python validator uses the jsonschema package (4.26, Draft 2020-12), so this file does three
 // things the same way, because they decide which rule and path get reported:
-//   Evaluate       the keywords the schema uses, in the schema's order
-//   BestMatch      jsonschema.exceptions.best_match
-//   MostSpecific   validate.py's _most_specific and _unknown_variant
+//   Evaluate         the keywords the schema uses, in the schema's order
+//   MaxByRelevance   max(errors, key=jsonschema.exceptions.relevance)
+//   MostSpecific     validate.py's _most_specific and _unknown_variant
 
 #include "Internationalization/Regex.h"
 #include "SpellValidator.h"
@@ -361,7 +361,7 @@ namespace
 		const FSpellData& Data;
 	};
 
-	// --- jsonschema.exceptions.best_match -------------------------------------------------
+	// --- jsonschema.exceptions.relevance --------------------------------------------------
 
 	bool MatchesType(const FSchemaError& Error)
 	{
@@ -389,8 +389,8 @@ namespace
 		return (MatchesType(A) ? 0 : 1) - (MatchesType(B) ? 0 : 1);
 	}
 
-	/** Base: the path of what the errors are relative to; on return, of what the result is relative to. */
-	const FSchemaError* BestMatch(const TArray<const FSchemaError*>& Errors, FPath& Base)
+	/** max(errors, key=relevance): the most relevant error, without descending into a oneOf's context. */
+	const FSchemaError* MaxByRelevance(const TArray<const FSchemaError*>& Errors)
 	{
 		const FSchemaError* Best = nullptr;
 		for (const FSchemaError* Error : Errors)
@@ -400,83 +400,85 @@ namespace
 				Best = Error; // max() keeps the first of equals
 			}
 		}
-		while (Best && !Best->Context.IsEmpty())
-		{
-			TArray<const FSchemaError*> Sorted;
-			for (const FSchemaError& Error : Best->Context)
-			{
-				Sorted.Add(&Error);
-			}
-			Sorted.StableSort([](const FSchemaError& A, const FSchemaError& B) { return CompareRelevance(A, B) < 0; });
-			if (Sorted.Num() >= 2 && CompareRelevance(*Sorted[0], *Sorted[1]) == 0)
-			{
-				return Best;
-			}
-			Base.Append(Best->Path);
-			Best = Sorted[0];
-		}
 		return Best;
 	}
 
 	// --- validate.py ----------------------------------------------------------------------
 
-	/** What identifies a oneOf branch: its tag and tag value, or for wrapped actions its single key. */
-	struct FVariantKey
+	/** schema_walk.py's discriminators, flattened over all branches: (key, allowed value), or (key, nullptr) for wrappers. */
+	struct FBranchKey
 	{
 		FString Key;
-		FString Value;
-		bool bHasValue = false;
+		const FSpellJson* Value = nullptr;
 	};
 
-	FVariantKey VariantKey(const FSpellJson& Ref, const FEvaluator& Evaluator)
+	TArray<FBranchKey> BranchKeys(const FSpellJson& Branches, const FSpellData& Data)
 	{
-		FVariantKey Result;
-		const FSpellJson* Definition = Evaluator.Resolve(*Ref.Find(TEXT("$ref")));
-		for (const TPair<FString, TSharedPtr<FSpellJson>>& Property : Definition->Find(TEXT("properties"))->Fields)
+		TArray<FBranchKey> Keys;
+		for (const TSharedPtr<FSpellJson>& BranchSchema : Branches.Items)
 		{
-			if (const FSpellJson* Const = Property.Value->Find(TEXT("const")))
+			const FSpellJson& Branch = SpellValidator::Resolve(*BranchSchema, Data);
+			const FSpellJson* Properties = Branch.Find(TEXT("properties"));
+			const FSpellJson* Required = Branch.Find(TEXT("required"));
+			bool bFound = false;
+			for (int32 Index = 0; Properties && Index < Properties->Fields.Num(); ++Index)
 			{
-				Result.Key = Property.Key;
-				Result.Value = Const->String;
-				Result.bHasValue = true;
-				return Result;
+				if (const FSpellJson* Const = SpellValidator::Resolve(*Properties->Fields[Index].Value, Data).Find(TEXT("const")))
+				{
+					Keys.Add({ Properties->Fields[Index].Key, Const });
+					bFound = true;
+				}
+			}
+			bool bFoundEnum = false;
+			for (int32 Index = 0; !bFound && Required && Properties && Index < Required->Items.Num(); ++Index)
+			{
+				const FString& Key = Required->Items[Index]->String;
+				const FSpellJson* Property = Properties->Find(Key);
+				const FSpellJson* Enum = Property ? SpellValidator::Resolve(*Property, Data).Find(TEXT("enum")) : nullptr;
+				if (Enum)
+				{
+					for (const TSharedPtr<FSpellJson>& Item : Enum->Items)
+					{
+						Keys.Add({ Key, Item.Get() });
+					}
+					bFoundEnum = true;
+				}
+			}
+			bFound = bFound || bFoundEnum;
+			if (!bFound && Required && !Required->Items.IsEmpty())
+			{
+				Keys.Add({ Required->Items[0]->String, nullptr });
 			}
 		}
-		Result.Key = Definition->Find(TEXT("required"))->Items[0]->String;
-		return Result;
+		return Keys;
 	}
 
-	bool IsMeant(const FVariantKey& Variant, const FSpellJson& Instance)
-	{
-		const FSpellJson* Value = Instance.Find(Variant.Key);
-		if (!Variant.bHasValue)
-		{
-			return Value != nullptr;
-		}
-		return Value && Value->IsString() && Value->String.Equals(Variant.Value, ESearchCase::CaseSensitive);
-	}
-
-	FSpellIssue UnknownVariant(const FSchemaError& Error, const FPath& Path, const FEvaluator& Evaluator)
+	FSpellIssue UnknownVariant(const FSchemaError& Error, const FPath& Path, const FSpellData& Data)
 	{
 		const FSpellJson& Instance = *Error.Instance;
 		const FString Where = PathText(Path);
+		const TArray<FBranchKey> Keys = BranchKeys(*Error.KeywordValue, Data);
 
-		TArray<FVariantKey> Keys;
-		for (const TSharedPtr<FSpellJson>& Ref : Error.KeywordValue->Items)
-		{
-			Keys.Add(VariantKey(*Ref, Evaluator));
-		}
-		const bool bHasSpawnBranch = Keys.ContainsByPredicate([](const FVariantKey& Key) { return !Key.bHasValue && Key.Key == TEXT("spawn"); });
-		const bool bIsAction = Keys.ContainsByPredicate([](const FVariantKey& Key) { return Key.bHasValue && Key.Key == TEXT("effect") && Key.Value == TEXT("damage"); });
+		const bool bHasSpawnBranch = Keys.ContainsByPredicate([](const FBranchKey& Key) { return !Key.Value && Key.Key == TEXT("spawn"); });
+		const bool bIsAction = Keys.ContainsByPredicate([](const FBranchKey& Key) { return Key.Key == TEXT("effect"); });
 		if (Instance.Has(TEXT("spawn")) && !bHasSpawnBranch && bIsAction)
 		{
-			return { TEXT("L1"), TEXT("max_depth"), Where + TEXT(".spawn"), TEXT("spawn is not allowed here: the maximum nesting depth is reached") };
+			// the deepest level has no spawn; a self body has none at all (and no kill)
+			const bool bHasKill = Keys.ContainsByPredicate([](const FBranchKey& Key)
+			{
+				return Key.Key == TEXT("effect") && Key.Value && Key.Value->IsString() && Key.Value->String == TEXT("kill");
+			});
+			if (bHasKill)
+			{
+				return { TEXT("L1"), TEXT("max_depth"), Where + TEXT(".spawn"), TEXT("spawn is not allowed here: the maximum nesting depth is reached") };
+			}
+			return { TEXT("L1"), TEXT("unknown_variant"), Where + TEXT(".spawn"), TEXT("a self body can't spawn anything") };
 		}
 
-		TArray<FString> Tags;
-		for (const FVariantKey& Key : Keys)
+		TArray<FString> Tags; // in order of first appearance, as Python's dict
+		for (const FBranchKey& Key : Keys)
 		{
-			if (Key.bHasValue)
+			if (Key.Value)
 			{
 				Tags.AddUnique(Key.Key);
 			}
@@ -485,14 +487,14 @@ namespace
 		{
 			if (Instance.Has(Tag))
 			{
-				return { TEXT("L1"), TEXT("unknown_variant"), Where + TEXT(".") + Tag, FString::Printf(TEXT("unknown %s"), *Tag) };
+				return { TEXT("L1"), TEXT("unknown_variant"), Where + TEXT(".") + Tag, FString::Printf(TEXT("%s isn't possible here"), *Tag) };
 			}
 		}
 		return { TEXT("L1"), TEXT("unknown_variant"), Where, TEXT("expected an object with one of the known keys") };
 	}
 
 	/** For oneOf failures, the error from the variant the program meant. */
-	FSpellIssue MostSpecific(const FSchemaError* Error, FPath Base, const FEvaluator& Evaluator)
+	FSpellIssue MostSpecific(const FSchemaError* Error, FPath Base, const FSpellData& Data)
 	{
 		while (Error->Keyword == TEXT("oneOf") && !Error->Context.IsEmpty())
 		{
@@ -507,7 +509,7 @@ namespace
 			const TArray<TSharedPtr<FSpellJson>>& Branches = Error->KeywordValue->Items;
 			for (int32 Index = 0; Index < Branches.Num() && Meant == INDEX_NONE; ++Index)
 			{
-				if (IsMeant(VariantKey(*Branches[Index], Evaluator), *Error->Instance))
+				if (SpellValidator::Means(*Branches[Index], *Error->Instance, Data))
 				{
 					Meant = Index;
 				}
@@ -522,10 +524,11 @@ namespace
 			}
 			if (Meant == INDEX_NONE || BranchErrors.IsEmpty())
 			{
-				return UnknownVariant(*Error, Path, Evaluator);
+				return UnknownVariant(*Error, Path, Data);
 			}
 			Base = MoveTemp(Path);
-			Error = BestMatch(BranchErrors, Base);
+			// not best_match: it descends into nested oneOfs on its own and may pick the wrong branch there
+			Error = MaxByRelevance(BranchErrors);
 		}
 		FPath Path = Base;
 		Path.Append(Error->Path);
@@ -542,6 +545,6 @@ void SpellValidator::AddSchemaIssues(const FSpellJson& Program, const FSpellData
 	Errors.StableSort([](const FSchemaError& A, const FSchemaError& B) { return ComparePaths(A.Path, B.Path) < 0; });
 	for (const FSchemaError& Error : Errors)
 	{
-		Out.Add(MostSpecific(&Error, FPath(), Evaluator));
+		Out.Add(MostSpecific(&Error, FPath(), Data));
 	}
 }
