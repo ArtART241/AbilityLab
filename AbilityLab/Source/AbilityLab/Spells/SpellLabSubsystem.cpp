@@ -12,6 +12,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "SpellAttacker.h"
 #include "SpellInterpreter.h"
 #include "SpellValidator.h"
 
@@ -32,6 +33,12 @@ bool USpellLabSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) 
 void USpellLabSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+
+	// something that shoots at the player, for spells that react to attacks (also console: Spell.Attacker)
+	if (FParse::Param(FCommandLine::Get(), TEXT("SpellAttacker")))
+	{
+		ASpellAttacker::SpawnInto(&InWorld);
+	}
 
 	bSmokeCorpus = FParse::Param(FCommandLine::Get(), TEXT("SpellSmokeCorpus"));
 	if (FParse::Param(FCommandLine::Get(), TEXT("SpellSmokeTest")) || bSmokeCorpus)

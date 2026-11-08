@@ -98,7 +98,7 @@ The spec planned the port for after the DSL freeze; Artem asked for it now, to t
 The validator accepts programs the interpreter doesn't fully carry out. So far this came up only with fixtures that avoid it; a model doesn't. All of them fail silently or with a message, none crashes (318 accepted programs cast in `-SpellSmokeCorpus` with v0.2; 1941 with v0.3 on 08.11., where only barriers blocking `spells` or `zones` were reported as missing):
 - ~~`after` on `self` and `ray` never fires~~ *Resolved by v0.3 (08.11.):* those bodies have no `on_after` any more.
 - Barriers blocking `spells` and `zones`, rays passing through barriers (see C-22). (`set_motion` on an orb can't be written in v0.3.)
-- **Nothing is tagged `Attack` yet** (step 8 of Iteration 3), so spells that react to hostile attacks, such as the Elden Ring portal and dark orb, do nothing in the test level.
+- **Only the test attacker makes things tagged `Attack`** (since 08.11.): console `Spell.Attacker` or command line `-SpellAttacker` places a turret next to the dummy that shoots at the player every 2.5 s. Without it, spells that react to attacks, such as the Elden Ring portal and dark orb, have nothing to react to. Real enemies with attacks are not part of the prototype.
 - **Pierce goes through walls and the floor** as well as through things, as in v0.2. With `pierce` up to 20 since v0.3 this shows more: a piercing ring hits the floor, ramps and boxes behind each other.
 - **`look` is a debug shape,** and `invisible` only hides the actor: nothing in the level looks for the player.
 - **Recast goes by name:** two different spells with the same name in the inventory share their `recast` (C-22), and a model can easily reuse a name.
