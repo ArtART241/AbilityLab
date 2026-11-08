@@ -4,6 +4,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "SpellLabSubsystem.generated.h"
 
+class APawn;
 class FJsonObject;
 
 /**
@@ -55,4 +56,7 @@ private:
 	bool bSmokeTestAimed = false;
 	bool bSmokeCorpus = false;
 	double SmokeTestTimer = 0.0;
+
+	/** The pawn whose camera was moved over the shoulder; a new pawn gets it too */
+	TWeakObjectPtr<APawn> CameraSetFor;
 };

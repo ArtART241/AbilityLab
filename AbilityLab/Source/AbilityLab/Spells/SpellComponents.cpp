@@ -81,6 +81,19 @@ void USpellStateComponent::ApplyState(AActor* Target, FName State, double Durati
 	SpellInterpreter::Report(FString::Printf(TEXT("%s %.1f s -> %s"), *State.ToString(), Duration, *Target->GetActorNameOrLabel()), FColor::Emerald);
 }
 
+void USpellStateComponent::ClearStates(AActor* Target)
+{
+	if (USpellStateComponent* States = Target ? Target->FindComponentByClass<USpellStateComponent>() : nullptr)
+	{
+		TArray<FName> Active;
+		States->Remaining.GetKeys(Active);
+		for (const FName& State : Active)
+		{
+			RemoveState(Target, State);
+		}
+	}
+}
+
 void USpellStateComponent::RemoveState(AActor* Target, FName State)
 {
 	USpellStateComponent* States = Target->FindComponentByClass<USpellStateComponent>();

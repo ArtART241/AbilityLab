@@ -26,6 +26,9 @@ public:
 	/** The interaction rules for a hit of this element (spec §5.3). */
 	static void ReactToElement(AActor* Target, const FString& Element);
 
+	/** Ends every state on the actor, undoing what each one changed (the training ground's reset). */
+	static void ClearStates(AActor* Target);
+
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:

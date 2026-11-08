@@ -39,6 +39,9 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
 
+	/** True while the player types a spell at the altar: other keys shouldn't act then. */
+	bool IsTyping() const;
+
 protected:
 
 	/** Only running games, not the editor's level or asset previews */

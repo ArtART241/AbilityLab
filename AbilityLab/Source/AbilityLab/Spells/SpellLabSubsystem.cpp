@@ -6,6 +6,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
@@ -225,6 +226,17 @@ void USpellLabSubsystem::Tick(float DeltaTime)
 	if (bSmokeTest)
 	{
 		TickSmokeTest(DeltaTime, Controller, Caster);
+	}
+	else if (CameraSetFor.Get() != Caster)
+	{
+		// DECISION (Artem, 08.11.): an over-the-shoulder camera, so the character doesn't hide what the
+		// crosshair points at. Set on the spring arm at runtime instead of in the binary character
+		// Blueprint. Not in the smoke tests: they aim from the character's position.
+		if (USpringArmComponent* Boom = Caster->FindComponentByClass<USpringArmComponent>())
+		{
+			Boom->SocketOffset = FVector(0.0, 70.0, 50.0);
+		}
+		CameraSetFor = Caster;
 	}
 
 	DrawDebugPoint(GetWorld(), SpellInterpreter::AimPoint(Caster), 10.f, FColor::Green, false, -1.f);

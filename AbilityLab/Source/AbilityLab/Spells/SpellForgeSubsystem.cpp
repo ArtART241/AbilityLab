@@ -61,6 +61,11 @@ bool USpellForgeSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
 }
 
+bool USpellForgeSubsystem::IsTyping() const
+{
+	return Hud.IsValid() && Hud->IsPromptOpen();
+}
+
 TStatId USpellForgeSubsystem::GetStatId() const
 {
 	RETURN_QUICK_DECLARE_CYCLE_STAT(USpellForgeSubsystem, STATGROUP_Tickables);
