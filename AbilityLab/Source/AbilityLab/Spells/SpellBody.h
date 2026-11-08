@@ -11,8 +11,9 @@ class FJsonValue;
 class UBoxComponent;
 
 /**
- *  Runs the triggers of a body that exists over time: start, after, every, enter,
- *  target_in_range, expire, recast (spec §4.5). Shared by projectiles and ASpellBody.
+ *  Runs the events of a body that exists over time: on_start, on_after, on_every, on_enter,
+ *  on_near, on_expire, on_recast (v0.3: one of each per body, as fields of the body).
+ *  Shared by projectiles and ASpellBody.
  */
 UCLASS()
 class USpellTriggerComponent : public UActorComponent
@@ -26,10 +27,10 @@ public:
 	/** InShape is set for zones, so they know their occupants. InLifetime in seconds, 0 = no limit. */
 	void Setup(const TSharedPtr<FJsonObject>& InSpell, AActor* InCaster, const TSharedPtr<FJsonObject>& InShape, double InFalloffRadius, double InLifetime);
 
-	/** Runs all triggers on this event. */
+	/** Runs the body's `on_<Event>`, if it has one. */
 	void Fire(const FString& Event, AActor* Subject = nullptr);
 
-	/** Finds a live body of this spell with a `recast` trigger, fires it and ends the body. */
+	/** Finds a live body of this spell with `on_recast`, fires it and ends the body. */
 	static bool TryRecast(const FString& SpellName, const AActor* InCaster);
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
@@ -38,8 +39,10 @@ public:
 private:
 
 	FSpellContext MakeContext(AActor* Subject) const;
-	void FireTrigger(const TSharedPtr<FJsonValue>& Trigger, AActor* Subject);
 	bool IsOwnerGone() const;
+
+	/** The body's event object, e.g. on_every's {interval, do}; nullptr if it has none or it's a list. */
+	TSharedPtr<FJsonObject> EventObject(const FString& Event) const;
 
 	TSharedPtr<FJsonObject> Spell;
 	TSharedPtr<FJsonObject> Shape;
@@ -51,8 +54,12 @@ private:
 	double Lifetime = 0.0;
 	double Elapsed = 0.0;
 
-	/** Per trigger: when it fires next, negative = never again */
-	TArray<double> NextFire;
+	/** When on_after and on_every fire next, in seconds since the start; negative = never */
+	double NextAfter = -1.0;
+	double NextEvery = -1.0;
+
+	/** on_near fires once per body */
+	bool bNearPending = false;
 
 	/** Who is inside the zone, to notice who enters */
 	TSet<TWeakObjectPtr<AActor>> Inside;
@@ -98,5 +105,5 @@ private:
 	TObjectPtr<AActor> Caster;
 
 	FColor Color = FColor::White;
-	bool bFollowsCaster = false;
+	bool bFollowsAnchor = false;
 };

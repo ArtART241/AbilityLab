@@ -377,6 +377,16 @@ No new words are needed to go the other way: `damage` that spares you uses the e
 - **Not covered:** `subject`. This rule doesn't say what happens when you walk into your own trap.
 - **An engine rule:** the interpreter has to apply it, and the prompt has to teach it.
 
+## Interpreter choices (Iteration 3, steps 5 and 6)
+
+Made while bringing v0.3 into the game, marked DECISION in the code. Easy to change:
+- **`on_near` and the `seek` motion never pick the caster or the body itself.** Otherwise a spell cast at the caster would find the caster at once. An effect targeting `nearest` still can.
+- **`on_near` fires once per body,** on the nearest thing in range that passes the filter, as v0.2's `target_in_range` did.
+- **A body placed at `this` doesn't follow its anchor,** even with `follows_anchor`: `this` is where the parent was when it spawned the body.
+- **A ray's `on_hit` happens where it hit:** `this` and `area` mean the hit point, not the start of the ray.
+- **A projectile that reaches its `max_range` without stopping fires `on_expire`,** as the prompt says ("when its time or range runs out").
+- **The engine rules (decision 5):** `destroy` acts on `Destructible` and `Attack`, `kill` on `Creature`, `teleport` on the caster, `Creature` and `Movable`; everything else is ignored. **Decision 8:** `area` and `occupants` spare the caster except for `damage`, `heal` and `remove_state`; the list goes from `vocab.INCLUDES_CASTER` to the game through `runtime.json`.
+
 ## Vocabulary: step 2, not in this draft
 
 The Elden Ring additions come first (`docs/findings/elden-ring-vocabulary-breakdown.md`). Further candidates from what people typed. Each word needs interpreter code, and every addition makes the prompt longer. The coverage test planned in the spec (about 100 descriptions from many games) would give better evidence than my list.

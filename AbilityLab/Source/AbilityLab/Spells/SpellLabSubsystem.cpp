@@ -204,8 +204,8 @@ void USpellLabSubsystem::Tick(float DeltaTime)
 	APawn* Caster = Controller ? Controller->GetPawn() : nullptr;
 	if (!Caster)
 	{
-		// a corpus program can throw the player out of the world; the test has to go on
-		if (bSmokeCorpus && Controller)
+		// a program can throw the player out of the world or kill them; the test has to go on
+		if (bSmokeTest && Controller)
 		{
 			if (AGameModeBase* GameMode = GetWorld()->GetAuthGameMode())
 			{

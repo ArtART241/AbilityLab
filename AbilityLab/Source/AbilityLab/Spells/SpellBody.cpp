@@ -9,28 +9,6 @@ TArray<TWeakObjectPtr<USpellTriggerComponent>> USpellTriggerComponent::LiveCompo
 
 namespace
 {
-	const TArray<TSharedPtr<FJsonValue>>* TriggersOf(const TSharedPtr<FJsonObject>& Spell)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* Triggers = nullptr;
-		return Spell && Spell->TryGetArrayField(TEXT("triggers"), Triggers) ? Triggers : nullptr;
-	}
-
-	TSharedPtr<FJsonObject> OnOf(const TSharedPtr<FJsonValue>& Trigger)
-	{
-		const TSharedPtr<FJsonObject>* On = nullptr;
-		return Trigger->AsObject()->TryGetObjectField(TEXT("on"), On) ? *On : nullptr;
-	}
-
-	FString EventOf(const TSharedPtr<FJsonObject>& On)
-	{
-		FString Event;
-		if (On)
-		{
-			On->TryGetStringField(TEXT("event"), Event);
-		}
-		return Event;
-	}
-
 	double NumberIn(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, double Default)
 	{
 		double Value = Default;
@@ -39,7 +17,7 @@ namespace
 	}
 }
 
-// --- triggers -------------------------------------------------------------------------
+// --- events -----------------------------------------------------------------------------
 
 USpellTriggerComponent::USpellTriggerComponent()
 {
@@ -55,28 +33,22 @@ void USpellTriggerComponent::Setup(const TSharedPtr<FJsonObject>& InSpell, AActo
 	Lifetime = InLifetime;
 	LiveComponents.Add(this);
 
-	if (const TArray<TSharedPtr<FJsonValue>>* Triggers = TriggersOf(Spell))
+	if (const TSharedPtr<FJsonObject> After = EventObject(TEXT("after")))
 	{
-		for (const TSharedPtr<FJsonValue>& Trigger : *Triggers)
-		{
-			const TSharedPtr<FJsonObject> On = OnOf(Trigger);
-			const FString Event = EventOf(On);
-			double First = -1.0;
-			if (Event == TEXT("after"))
-			{
-				First = NumberIn(On, TEXT("time"), 0.0);
-			}
-			else if (Event == TEXT("every"))
-			{
-				First = NumberIn(On, TEXT("interval"), 1.0);
-			}
-			else if (Event == TEXT("target_in_range"))
-			{
-				First = 0.0;
-			}
-			NextFire.Add(First);
-		}
+		NextAfter = NumberIn(After, TEXT("time"), 0.0);
 	}
+	if (const TSharedPtr<FJsonObject> Every = EventObject(TEXT("every")))
+	{
+		NextEvery = NumberIn(Every, TEXT("interval"), 1.0);
+	}
+	bNearPending = EventObject(TEXT("near")).IsValid();
+}
+
+TSharedPtr<FJsonObject> USpellTriggerComponent::EventObject(const FString& Event) const
+{
+	const TSharedPtr<FJsonValue> Field = SpellInterpreter::EventOf(Spell, Event);
+	const TSharedPtr<FJsonObject>* Object = nullptr;
+	return Field && Field->TryGetObject(Object) ? *Object : nullptr;
 }
 
 FSpellContext USpellTriggerComponent::MakeContext(AActor* Subject) const
@@ -97,23 +69,9 @@ FSpellContext USpellTriggerComponent::MakeContext(AActor* Subject) const
 	return Context;
 }
 
-void USpellTriggerComponent::FireTrigger(const TSharedPtr<FJsonValue>& Trigger, AActor* Subject)
-{
-	SpellInterpreter::RunTrigger(Trigger->AsObject(), Spell, MakeContext(Subject));
-}
-
 void USpellTriggerComponent::Fire(const FString& Event, AActor* Subject)
 {
-	if (const TArray<TSharedPtr<FJsonValue>>* Triggers = TriggersOf(Spell))
-	{
-		for (const TSharedPtr<FJsonValue>& Trigger : *Triggers)
-		{
-			if (EventOf(OnOf(Trigger)) == Event)
-			{
-				FireTrigger(Trigger, Subject);
-			}
-		}
-	}
+	SpellInterpreter::RunTriggers(Spell, Event, MakeContext(Subject));
 }
 
 bool USpellTriggerComponent::IsOwnerGone() const
@@ -130,44 +88,44 @@ void USpellTriggerComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	}
 	Elapsed += DeltaTime;
 
-	const TArray<TSharedPtr<FJsonValue>>* Triggers = TriggersOf(Spell);
-	const int32 NumTriggers = Triggers ? Triggers->Num() : 0;
-	for (int32 Index = 0; Index < NumTriggers && !IsOwnerGone(); ++Index)
+	if (NextAfter >= 0.0 && Elapsed >= NextAfter)
 	{
-		const TSharedPtr<FJsonValue>& Trigger = (*Triggers)[Index];
-		const TSharedPtr<FJsonObject> On = OnOf(Trigger);
-		const FString Event = EventOf(On);
-
-		if (Event == TEXT("after") && NextFire[Index] >= 0.0 && Elapsed >= NextFire[Index])
+		NextAfter = -1.0;
+		Fire(TEXT("after"));
+	}
+	if (NextEvery >= 0.0 && Elapsed >= NextEvery && !IsOwnerGone())
+	{
+		NextEvery += NumberIn(EventObject(TEXT("every")), TEXT("interval"), 1.0);
+		Fire(TEXT("every"));
+	}
+	if (bNearPending && !IsOwnerGone())
+	{
+		// DECISION: fires once per body, on the nearest thing in range that passes the filter
+		const TSharedPtr<FJsonObject> Near = EventObject(TEXT("near"));
+		const TSharedPtr<FJsonObject>* Filter = nullptr;
+		Near->TryGetObjectField(TEXT("filter"), Filter);
+		if (AActor* Found = SpellInterpreter::NearestEntity(MakeContext(nullptr), GetOwner()->GetActorLocation(),
+			NumberIn(Near, TEXT("range"), 1.0), Filter ? *Filter : nullptr))
 		{
-			NextFire[Index] = -1.0;
-			FireTrigger(Trigger, nullptr);
+			bNearPending = false;
+			Fire(TEXT("near"), Found);
 		}
-		else if (Event == TEXT("every") && Elapsed >= NextFire[Index])
+	}
+	if (Shape && !IsOwnerGone())
+	{
+		if (const TSharedPtr<FJsonObject> Enter = EventObject(TEXT("enter")))
 		{
-			NextFire[Index] += NumberIn(On, TEXT("interval"), 1.0);
-			FireTrigger(Trigger, nullptr);
-		}
-		else if (Event == TEXT("target_in_range") && NextFire[Index] >= 0.0)
-		{
-			// DECISION: fires once per body, on the first target found
-			const TArray<AActor*> Found = SpellInterpreter::FindInRange(On, MakeContext(nullptr));
-			if (!Found.IsEmpty())
-			{
-				NextFire[Index] = -1.0;
-				FireTrigger(Trigger, Found[0]);
-			}
-		}
-		else if (Event == TEXT("enter") && Shape)
-		{
+			const TSharedPtr<FJsonObject>* Filter = nullptr;
+			Enter->TryGetObjectField(TEXT("filter"), Filter);
 			const FSpellContext Context = MakeContext(nullptr);
 			for (AActor* Occupant : Context.Occupants)
 			{
 				bool bAlreadyInside = false;
 				Inside.Add(TWeakObjectPtr<AActor>(Occupant), &bAlreadyInside);
-				if (!bAlreadyInside && !IsOwnerGone())
+				// v0.3: on_enter can react to some things only, as on_near can
+				if (!bAlreadyInside && !IsOwnerGone() && SpellInterpreter::PassesFilter(Occupant, Filter ? *Filter : nullptr, Context))
 				{
-					FireTrigger(Trigger, Occupant);
+					Fire(TEXT("enter"), Occupant);
 				}
 			}
 		}
@@ -191,12 +149,7 @@ bool USpellTriggerComponent::TryRecast(const FString& SpellName, const AActor* I
 		}
 		FString Name;
 		Component->Spell->TryGetStringField(TEXT("name"), Name);
-		const TArray<TSharedPtr<FJsonValue>>* Triggers = TriggersOf(Component->Spell);
-		const bool bHasRecast = Triggers && Triggers->ContainsByPredicate([](const TSharedPtr<FJsonValue>& Trigger)
-		{
-			return EventOf(OnOf(Trigger)) == TEXT("recast");
-		});
-		if (Name == SpellName && bHasRecast)
+		if (Name == SpellName && SpellInterpreter::EventOf(Component->Spell, TEXT("recast")))
 		{
 			SpellInterpreter::Report(FString::Printf(TEXT("recast %s"), *Name));
 			Component->Fire(TEXT("recast"));
@@ -265,18 +218,21 @@ void ASpellBody::Setup(const TSharedPtr<FJsonObject>& InSpell, const TSharedPtr<
 		Lifespan = NumberIn(Body, TEXT("lifetime"), 0.0);
 	}
 
-	if (Type == TEXT("orb"))
+	// v0.3: orbs, barriers and zones can follow their anchor
+	Body->TryGetBoolField(TEXT("follows_anchor"), bFollowsAnchor);
+	const TSharedPtr<FJsonObject>* At = nullptr;
+	FString Anchor;
+	if (bFollowsAnchor && Body->TryGetObjectField(TEXT("at"), At) && (*At)->TryGetStringField(TEXT("anchor"), Anchor) && Anchor == TEXT("this"))
 	{
-		FString Motion;
-		bFollowsCaster = Body->TryGetStringField(TEXT("motion"), Motion) && Motion == TEXT("follow");
+		// DECISION: `this` is where the parent was when it spawned this body; there is nothing to follow
+		bFollowsAnchor = false;
 	}
-	else if (Type == TEXT("barrier"))
+	if (Type == TEXT("barrier"))
 	{
-		Body->TryGetBoolField(TEXT("follows_caster"), bFollowsCaster);
 		SetupBarrier();
 	}
 
-	SpellInterpreter::AddProperties(this, InSpell);
+	SpellInterpreter::AddLight(this, InSpell);
 
 	Triggers = NewObject<USpellTriggerComponent>(this);
 	Triggers->Setup(InSpell, Caster, ZoneShape, Falloff, Lifespan);
@@ -322,7 +278,7 @@ void ASpellBody::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	if (bFollowsCaster && IsValid(Caster))
+	if (bFollowsAnchor && IsValid(Caster))
 	{
 		FSpellContext Context;
 		Context.World = GetWorld();

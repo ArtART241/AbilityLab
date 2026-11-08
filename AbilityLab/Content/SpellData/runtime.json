@@ -1,6 +1,11 @@
 {
   "prompt_hash_static": "6221d596ad441add",
   "entity_budget": 32,
+  "includes_caster": [
+    "damage",
+    "heal",
+    "remove_state"
+  ],
   "sampling": {
     "temperature": 0.7,
     "top_p": 0.95,

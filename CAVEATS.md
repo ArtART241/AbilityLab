@@ -95,9 +95,10 @@ The spec planned the port for after the DSL freeze; Artem asked for it now, to t
 ### C-34 – What the interpreter ignores in valid programs
 *Noted 05.11.2026*
 
-The validator accepts programs the interpreter doesn't fully carry out. So far this came up only with fixtures that avoid it; a model doesn't. All of them fail silently or with a message, none crashes (318 accepted programs cast in `-SpellSmokeCorpus`):
-- **`after` on `self` and `ray` never fires:** those bodies don't last. L2 allows `after` on them (spec §4.5). Either L2 should reject it or these bodies should wait.
-- Barriers blocking `spells` and `zones`, `set_motion` on an orb, rays passing through barriers (see C-22).
+The validator accepts programs the interpreter doesn't fully carry out. So far this came up only with fixtures that avoid it; a model doesn't. All of them fail silently or with a message, none crashes (318 accepted programs cast in `-SpellSmokeCorpus` with v0.2; 1941 with v0.3 on 08.11., where only barriers blocking `spells` or `zones` were reported as missing):
+- ~~`after` on `self` and `ray` never fires~~ *Resolved by v0.3 (08.11.):* those bodies have no `on_after` any more.
+- Barriers blocking `spells` and `zones`, rays passing through barriers (see C-22). (`set_motion` on an orb can't be written in v0.3.)
+- **Not yet carried out from v0.3 (step 7 of Iteration 3):** `look`, the anchor `nearest`, projectile `radius`, the states `rooted`, `invisible`, `poisoned`, and anything that makes things tagged `Attack`.
 - **Recast goes by name:** two different spells with the same name in the inventory share their `recast` (C-22), and a model can easily reuse a name.
 
 ### C-35 – In-game choices made for the prototype
@@ -267,6 +268,8 @@ UnrealEditor-Cmd.exe AbilityLab.uproject /Game/ThirdPerson/Lvl_ThirdPerson -game
 `-SpellSmokeOnly=<fixture>` tests just one, in a fresh level.
 
 It shows crashes and which effects fired on what. It does **not** show whether something looks right, such as how far a carried box moves, whether a barrier stops a projectile, or whether a light shines. The boxes also get used up during a run, so late fixtures may have no target left. The test also tags all `Movable` boxes as `Ally` at runtime, so Healing Field has something to heal; in normal Play only the player is `Ally` and the dummy is `Enemy`.
+
+*Found 08.11.:* aimed at the dummy, projectiles hit `SM_Ramp11`, a ramp that stands in the line of fire from where the test places the player. So "aimed at Creature" mostly tests the ramp, not the dummy, and Avada Kedavra or Arresto Momentum show "no valid target (subject, subject SM_Ramp11)". A test problem, not an interpreter one; casting by hand in front of the dummy is the check. A "no valid target" message now names what was there, which made this visible.
 
 Further checks without anyone at the keyboard (all from 05.11., results in `AbilityLab/Saved/Logs/AbilityLab.log`; commands in `README.md`):
 - **Automation tests** `AbilityLab.Spell`: fixtures, parity with the Python validator, inventory, stream parsing.

@@ -33,6 +33,7 @@ def game_files() -> dict[str, str]:
     runtime = {
         "prompt_hash_static": hash_of(static),
         "entity_budget": vocab.ENTITY_BUDGET,
+        "includes_caster": list(vocab.INCLUDES_CASTER),  # decision 8, an engine rule
         "sampling": DEFAULT_SAMPLING,
         "messages": static,
     }

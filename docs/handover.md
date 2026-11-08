@@ -54,7 +54,7 @@ Started 08.11.2026 (Artem): implement v0.3 end-to-end and try it in the game. Ta
 | 8 | Something that attacks the player, tagged `Attack`, for `sorcery6` and `sorcery8` | new actor | The portal and the dark orb can be tried |
 | 9 | Package, play, CHANGELOG and spec, tag | | Artem has played it |
 
-**Progress:** steps 1–4 done (08.11.). The game sends the grammar without whitespace (step 4). The harness builds the same schema, grammar and prompt as the prototype, byte for byte; its validator gives the same verdict as the prototype's on all 552 outputs of the last two trials (252 Python tests pass); the C++ validator matches it on all 4047 parity texts, capping included. **Until step 5, the game still interprets v0.2,** so don't package or play it in between. The build after step 3 took 23 minutes.
+**Progress:** steps 1–6 done (08.11.). The harness builds the same schema, grammar and prompt as the prototype, byte for byte; its validator gives the same verdict as the prototype's on all 552 outputs of the last two trials (252 Python tests pass); the C++ validator matches it on all 4047 parity texts, capping included. The game sends the grammar without whitespace and interprets v0.3: all fixtures cast in `-SpellSmokeTest`, and all 1941 accepted parity programs cast in `-SpellSmokeCorpus` without a crash. Steps 5 and 6 went into one commit, because they change the same code. **Next: step 7, the new words in the interpreter** (`look`, anchor `nearest`, projectile `radius`, `rooted`, `invisible`, `poisoned`).
 
 Good pieces for Artem to write himself (C++, small): step 4, step 8, and one of the new states in step 7.
 

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 class FJsonObject;
+class FJsonValue;
 
 /**
  *  What a spell's body and actions can refer to (spec §4.3, §4.5).
@@ -13,7 +14,7 @@ struct FSpellContext
 	UWorld* World = nullptr;
 	AActor* Caster = nullptr;
 
-	/** `this`: the current body */
+	/** `this`: the current body, or what it hit (anchor `this`, center of `area`) */
 	FVector ThisLocation = FVector::ZeroVector;
 	FVector ThisFacing = FVector::ForwardVector;
 	AActor* ThisActor = nullptr;
@@ -21,7 +22,7 @@ struct FSpellContext
 	/** `subject`: the entity that caused the event, if the event has one */
 	AActor* Subject = nullptr;
 
-	/** `occupants`: everything inside the zone, if the body is a zone */
+	/** `occupants`: everything inside the zone or burst */
 	TArray<AActor*> Occupants;
 
 	/** Radius of a zone with linear falloff, 0 = no falloff */
@@ -29,9 +30,12 @@ struct FSpellContext
 };
 
 /**
- *  Interprets Spell DSL programs. Walks the JSON directly because the language can still
- *  change until the freeze. Programs are trusted to have passed the validator: the checked
- *  fixtures, or SpellValidator for what a model wrote.
+ *  Interprets Spell DSL v0.3 programs (docs/dsl-v0.3-draft.md). Walks the JSON directly because
+ *  the language can still change until the freeze. Programs are trusted to have passed the
+ *  validator: the checked fixtures, or SpellValidator for what a model wrote.
+ *
+ *  "Spell" below is always {name, style, body}. A spawned body has no name or style of its own
+ *  (decision 7): it runs as a spell with the cast spell's name and style and its own body.
  */
 namespace SpellInterpreter
 {
@@ -53,17 +57,29 @@ namespace SpellInterpreter
 	/** What the middle of the screen points at, up to 100 m away. */
 	FVector AimPoint(AActor* Caster);
 
-	/** Runs the actions of every trigger on the given event. */
+	/** The spell's body. */
+	TSharedPtr<FJsonObject> BodyOf(const TSharedPtr<FJsonObject>& Spell);
+
+	/** The body's `on_<Event>` field, nullptr if it has none. Its actions are the field itself or its `do`. */
+	TSharedPtr<FJsonValue> EventOf(const TSharedPtr<FJsonObject>& Spell, const FString& Event);
+
+	/** Runs the actions of the body's `on_<Event>`, if it has that event. */
 	void RunTriggers(const TSharedPtr<FJsonObject>& Spell, const FString& Event, const FSpellContext& Context);
 
-	/** Runs the actions of one trigger. */
-	void RunTrigger(const TSharedPtr<FJsonObject>& Trigger, const TSharedPtr<FJsonObject>& Spell, const FSpellContext& Context);
+	/** Runs a list of actions in order. */
+	void RunActions(const TArray<TSharedPtr<FJsonValue>>& Actions, const TSharedPtr<FJsonObject>& Spell, const FSpellContext& Context);
 
 	/** The targets a selector stands for in this context. */
 	TArray<AActor*> FindTargets(const TSharedPtr<FJsonObject>& Selector, const FSpellContext& Context);
 
-	/** What a `target_in_range` event finds right now. */
-	TArray<AActor*> FindInRange(const TSharedPtr<FJsonObject>& On, const FSpellContext& Context);
+	/** Whether an actor passes a filter: `tags` any of, `states` any of, `exclude_caster`. A null filter passes all. */
+	bool PassesFilter(const AActor* Actor, const TSharedPtr<FJsonObject>& Filter, const FSpellContext& Context);
+
+	/**
+	 *  The closest entity within RangeMetres of Center that passes the filter, for `on_near` and
+	 *  the `seek` motion. Never the caster or the body itself: they are always near.
+	 */
+	AActor* NearestEntity(const FSpellContext& Context, const FVector& Center, double RangeMetres, const TSharedPtr<FJsonObject>& Filter);
 
 	/** The world's entities touching a sphere (spec §4.7). Radius in cm. */
 	TArray<AActor*> EntitiesNear(UWorld* World, const FVector& Center, double Radius);
@@ -85,8 +101,8 @@ namespace SpellInterpreter
 	/** The caster's horizontal looking direction. */
 	FVector CasterFacing(AActor* Caster);
 
-	/** Attaches the spell's `properties` to a body, e.g. a light. */
-	void AddProperties(AActor* Body, const TSharedPtr<FJsonObject>& Spell);
+	/** Attaches the body's `light`, if it has one. */
+	void AddLight(AActor* Body, const TSharedPtr<FJsonObject>& Spell);
 
 	/** The color a spell is drawn in: style.color, else a color per style.element. */
 	FColor SpellColor(const TSharedPtr<FJsonObject>& Spell);

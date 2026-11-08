@@ -59,34 +59,33 @@ void ASpellProjectile::Launch(const TSharedPtr<FJsonObject>& InSpell, const TSha
 	Movement->MaxSpeed = Speed;
 	Movement->Velocity = Velocity;
 
-	const TSharedPtr<FJsonObject>* Modifiers = nullptr;
-	if (Body->TryGetObjectField(TEXT("modifiers"), Modifiers))
+	// v0.3: what v0.2 called modifiers sits on the body itself
+	BouncesLeft = static_cast<int32>(ProjectileNumber(Body, TEXT("bounce"), 0.0));
+	PiercesLeft = static_cast<int32>(ProjectileNumber(Body, TEXT("pierce"), 0.0));
+	Body->TryGetBoolField(TEXT("stick_on_impact"), bStickOnImpact);
+
+	// when it stops is part of the event: on_stop {when: [impact, max_range], do?}
+	const TSharedPtr<FJsonObject>* OnStop = nullptr;
+	const TArray<TSharedPtr<FJsonValue>>* When = nullptr;
+	if (Body->TryGetObjectField(TEXT("on_stop"), OnStop) && (*OnStop)->TryGetArrayField(TEXT("when"), When))
 	{
-		BouncesLeft = static_cast<int32>(ProjectileNumber(*Modifiers, TEXT("bounce"), 0.0));
-		PiercesLeft = static_cast<int32>(ProjectileNumber(*Modifiers, TEXT("pierce"), 0.0));
-		(*Modifiers)->TryGetBoolField(TEXT("stick_on_impact"), bStickOnImpact);
-
-		const TArray<TSharedPtr<FJsonValue>>* StopOn = nullptr;
-		if ((*Modifiers)->TryGetArrayField(TEXT("stop_on"), StopOn))
+		for (const TSharedPtr<FJsonValue>& Value : *When)
 		{
-			for (const TSharedPtr<FJsonValue>& Value : *StopOn)
-			{
-				bStopOnImpact |= Value->AsString() == TEXT("impact");
-				bStopOnMaxRange |= Value->AsString() == TEXT("max_range");
-			}
+			bStopOnImpact |= Value->AsString() == TEXT("impact");
+			bStopOnMaxRange |= Value->AsString() == TEXT("max_range");
 		}
+	}
 
-		FString AimAssist;
-		if ((*Modifiers)->TryGetStringField(TEXT("aim_assist"), AimAssist) && AimAssist != TEXT("none"))
-		{
-			ApplyAimAssist(AimAssist);
-		}
+	FString AimAssist;
+	if (Body->TryGetStringField(TEXT("aim_assist"), AimAssist))
+	{
+		ApplyAimAssist(AimAssist);
 	}
 	Movement->bShouldBounce = BouncesLeft > 0;
 	Movement->Bounciness = 0.9f;
 	Movement->Friction = 0.f;
 
-	SpellInterpreter::AddProperties(this, Spell);
+	SpellInterpreter::AddLight(this, Spell);
 
 	Triggers = NewObject<USpellTriggerComponent>(this);
 	Triggers->Setup(Spell, Caster, nullptr, 0.0, Lifetime);
@@ -151,21 +150,21 @@ void ASpellProjectile::SetMotion(const TSharedPtr<FJsonObject>& Motion, const FS
 	}
 	if (Kind == TEXT("seek"))
 	{
-		const TSharedPtr<FJsonObject>* Selector = nullptr;
-		if (!Motion->TryGetObjectField(TEXT("target"), Selector))
+		// v0.3: seek {range, turn_rate, filter?} homes in on the nearest thing in range that passes the filter
+		const TSharedPtr<FJsonObject>* Filter = nullptr;
+		Motion->TryGetObjectField(TEXT("filter"), Filter);
+		FSpellContext Here = Context;
+		Here.ThisActor = this;
+		AActor* Target = SpellInterpreter::NearestEntity(Here, GetActorLocation(), ProjectileNumber(Motion, TEXT("range"), 1.0), Filter ? *Filter : nullptr);
+		if (!Target)
 		{
-			return;
-		}
-		const TArray<AActor*> Targets = SpellInterpreter::FindTargets(*Selector, Context);
-		if (Targets.IsEmpty())
-		{
-			SpellInterpreter::Report(TEXT("seek: no valid target"), FColor::Silver);
+			SpellInterpreter::Report(TEXT("seek: nothing in range"), FColor::Silver);
 			return;
 		}
 		FString TurnRate;
 		Motion->TryGetStringField(TEXT("turn_rate"), TurnRate);
-		Resume((Targets[0]->GetActorLocation() - GetActorLocation()).GetSafeNormal() * Speed);
-		HomeIn(Targets[0], TurnRateToAcceleration(TurnRate));
+		Resume((Target->GetActorLocation() - GetActorLocation()).GetSafeNormal() * Speed);
+		HomeIn(Target, TurnRateToAcceleration(TurnRate));
 		return;
 	}
 	if (Kind == TEXT("return"))
@@ -290,6 +289,11 @@ void ASpellProjectile::ReachedMaxRange()
 			Movement->bSimulationEnabled = false;
 			return;
 		}
+	}
+	else
+	{
+		// v0.3: on_expire fires "when its time or range runs out"
+		Triggers->Fire(TEXT("expire"));
 	}
 	Destroy();
 }
