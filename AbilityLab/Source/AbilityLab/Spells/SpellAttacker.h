@@ -31,6 +31,9 @@ public:
 
 	virtual void Tick(float DeltaSeconds) override;
 
+	/** Shots stopped by a barrier so far, in this session (the training test reads it). */
+	static int32 BlockedCount;
+
 private:
 
 	UFUNCTION()

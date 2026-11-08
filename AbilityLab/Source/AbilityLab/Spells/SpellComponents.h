@@ -54,6 +54,46 @@ private:
 };
 
 /**
+ *  Health for an actor that has none of its own: the template's player character.
+ *  Added to the player by the lab subsystem. Damage and healing from spells and attacks go
+ *  through Damage() and Heal(), which use the actor's own health (ICombatDamageable) first.
+ *
+ *  DECISION: nobody dies in the training ground. At zero the player is told so and health
+ *  refills, so a test session isn't cut short. R refills it as well.
+ */
+UCLASS()
+class USpellHealthComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+
+	static void Damage(AActor* Target, float Amount, AActor* Causer, const FVector& Location);
+	static void Heal(AActor* Target, float Amount, AActor* Healer);
+
+	/** Whether Damage() does anything to this actor. */
+	static bool CanBeHurt(const AActor* Target);
+
+	static USpellHealthComponent* Of(const AActor* Actor);
+	static USpellHealthComponent* AddTo(AActor* Actor);
+
+	float GetHealth() const { return Health; }
+	float GetMaxHealth() const { return MaxHealth; }
+	void Refill() { Health = MaxHealth; }
+
+	/** 1 right after a hit, fading to 0 within half a second; for the HUD. */
+	float HitFlash() const;
+
+private:
+
+	void TakeHit(float Amount);
+
+	float MaxHealth = 100.f;
+	float Health = 100.f;
+	double LastHitTime = -100.0;
+};
+
+/**
  *  The `carry` effect: moves its actor to a destination, then hands it back to physics.
  *  Added for the duration of the move.
  */

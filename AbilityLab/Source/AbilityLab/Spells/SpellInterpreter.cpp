@@ -299,10 +299,7 @@ namespace
 			Amount *= 2.0;
 		}
 
-		if (ICombatDamageable* Damageable = Cast<ICombatDamageable>(Target))
-		{
-			Damageable->ApplyDamage(Amount, Context.Caster, Target->GetActorLocation(), FVector::ZeroVector);
-		}
+		USpellHealthComponent::Damage(Target, Amount, Context.Caster, Target->GetActorLocation());
 		SpellInterpreter::Report(FString::Printf(TEXT("damage %.0f (%s) -> %s"), Amount, *Element, *Target->GetActorNameOrLabel()), FColor::Red);
 		DrawDebugString(Context.World, Target->GetActorLocation() + FVector::UpVector * 100.0, FString::Printf(TEXT("-%.0f"), Amount), nullptr, FColor::Red, 1.5f);
 		USpellStateComponent::ReactToElement(Target, Element);
@@ -311,10 +308,7 @@ namespace
 	void ApplyHeal(const TSharedPtr<FJsonObject>& Effect, AActor* Target, const FSpellContext& Context)
 	{
 		const double Amount = NumberOr(Effect, TEXT("amount"), 0.0) * FalloffAt(Target, Context);
-		if (ICombatDamageable* Damageable = Cast<ICombatDamageable>(Target))
-		{
-			Damageable->ApplyHealing(Amount, Context.Caster);
-		}
+		USpellHealthComponent::Heal(Target, Amount, Context.Caster);
 		SpellFx::Heal(Target);
 		SpellInterpreter::Report(FString::Printf(TEXT("heal %.0f -> %s"), Amount, *Target->GetActorNameOrLabel()), FColor::Green);
 		DrawDebugString(Context.World, Target->GetActorLocation() + FVector::UpVector * 100.0, FString::Printf(TEXT("+%.0f"), Amount), nullptr, FColor::Green, 1.5f);

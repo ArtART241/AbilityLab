@@ -11,6 +11,8 @@
 #include "GameFramework/PlayerStart.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "SpellBody.h"
+#include "SpellComponents.h"
 #include "SpellFx.h"
 #include "SpellInterpreter.h"
 
@@ -73,6 +75,8 @@ namespace
 
 // --- shots ----------------------------------------------------------------------------
 
+int32 ASpellAttackShot::BlockedCount = 0;
+
 ASpellAttackShot::ASpellAttackShot()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -105,9 +109,23 @@ void ASpellAttackShot::HandleHit(UPrimitiveComponent* HitComponent, AActor* Othe
 	{
 		return;
 	}
-	if (ICombatDamageable* Damageable = Cast<ICombatDamageable>(Other))
+	// only barriers collide with shots among spell bodies
+	if (const ASpellBody* Barrier = Cast<ASpellBody>(Other))
 	{
-		Damageable->ApplyDamage(Damage, this, Hit.ImpactPoint, FVector::ZeroVector);
+		++BlockedCount;
+		SpellFx::Impact(GetWorld(), Hit.ImpactPoint, Barrier->GetSpell());
+		FString Name = TEXT("a barrier");
+		if (Barrier->GetSpell())
+		{
+			Barrier->GetSpell()->TryGetStringField(TEXT("name"), Name);
+		}
+		SpellInterpreter::Report(FString::Printf(TEXT("attack blocked by %s"), *Name), FColor::Cyan);
+		Destroy();
+		return;
+	}
+	if (USpellHealthComponent::CanBeHurt(Other))
+	{
+		USpellHealthComponent::Damage(Other, Damage, this, Hit.ImpactPoint);
 		SpellInterpreter::Report(FString::Printf(TEXT("attack hits %s for %.0f"), *Other->GetActorNameOrLabel(), Damage), FColor::Red);
 	}
 	Destroy();

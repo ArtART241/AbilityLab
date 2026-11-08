@@ -126,4 +126,6 @@ private:
 	double TestTime = 0.0;
 	int32 TestStep = 0;
 	int32 TestFailures = 0;
+	float TestHealth = 0.f;
+	int32 TestBlocked = 0;
 };

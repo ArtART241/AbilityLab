@@ -188,6 +188,7 @@ ASpellBody::ASpellBody()
 
 void ASpellBody::Setup(const TSharedPtr<FJsonObject>& InSpell, const TSharedPtr<FJsonObject>& InBody, AActor* InCaster)
 {
+	Spell = InSpell;
 	Body = InBody;
 	Caster = InCaster;
 	Color = SpellInterpreter::SpellColor(InSpell);
@@ -270,8 +271,10 @@ void ASpellBody::SetupBarrier()
 			const FString What = Block->AsString();
 			if (What == TEXT("projectiles"))
 			{
-				// spell projectiles are WorldDynamic
+				// spell projectiles are WorldDynamic, the enemies' attack shots PhysicsBody
+				// (play test 08.11.: walls let every attack through before)
 				Blocker->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+				Blocker->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Block);
 			}
 			else if (What == TEXT("creatures"))
 			{

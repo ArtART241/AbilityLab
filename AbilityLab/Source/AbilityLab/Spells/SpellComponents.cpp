@@ -173,10 +173,7 @@ void USpellStateComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		if (Timer >= 1.0)
 		{
 			Timer -= 1.0;
-			if (ICombatDamageable* Damageable = Cast<ICombatDamageable>(Owner))
-			{
-				Damageable->ApplyDamage(PerSecond, Owner, Owner->GetActorLocation(), FVector::ZeroVector);
-			}
+			USpellHealthComponent::Damage(Owner, PerSecond, Owner, Owner->GetActorLocation());
 			SpellInterpreter::Report(FString::Printf(TEXT("%s %.0f -> %s"), Word, PerSecond, *Owner->GetActorNameOrLabel()), FColor::Red);
 		}
 	};
@@ -372,4 +369,76 @@ void USpellCarryComponent::Finish()
 		SuspendedPhysics->SetSimulatePhysics(true);
 	}
 	DestroyComponent();
+}
+
+// --- health ---------------------------------------------------------------------------
+
+USpellHealthComponent* USpellHealthComponent::Of(const AActor* Actor)
+{
+	return Actor ? Actor->FindComponentByClass<USpellHealthComponent>() : nullptr;
+}
+
+USpellHealthComponent* USpellHealthComponent::AddTo(AActor* Actor)
+{
+	if (USpellHealthComponent* Existing = Of(Actor))
+	{
+		return Existing;
+	}
+	USpellHealthComponent* Health = NewObject<USpellHealthComponent>(Actor);
+	Health->RegisterComponent();
+	return Health;
+}
+
+bool USpellHealthComponent::CanBeHurt(const AActor* Target)
+{
+	return Target && (Target->GetClass()->ImplementsInterface(UCombatDamageable::StaticClass()) || Of(Target));
+}
+
+void USpellHealthComponent::Damage(AActor* Target, float Amount, AActor* Causer, const FVector& Location)
+{
+	if (!Target || Amount <= 0.f)
+	{
+		return;
+	}
+	if (ICombatDamageable* Damageable = Cast<ICombatDamageable>(Target))
+	{
+		Damageable->ApplyDamage(Amount, Causer, Location, FVector::ZeroVector);
+	}
+	else if (USpellHealthComponent* Health = Of(Target))
+	{
+		Health->TakeHit(Amount);
+	}
+}
+
+void USpellHealthComponent::Heal(AActor* Target, float Amount, AActor* Healer)
+{
+	if (!Target || Amount <= 0.f)
+	{
+		return;
+	}
+	if (ICombatDamageable* Damageable = Cast<ICombatDamageable>(Target))
+	{
+		Damageable->ApplyHealing(Amount, Healer);
+	}
+	else if (USpellHealthComponent* Health = Of(Target))
+	{
+		Health->Health = FMath::Min(Health->MaxHealth, Health->Health + Amount);
+	}
+}
+
+void USpellHealthComponent::TakeHit(float Amount)
+{
+	Health = FMath::Max(0.f, Health - Amount);
+	LastHitTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	if (Health <= 0.f)
+	{
+		SpellInterpreter::Report(TEXT("you went down; health refills (the training ground has no death)"), FColor::Red);
+		Health = MaxHealth;
+	}
+}
+
+float USpellHealthComponent::HitFlash() const
+{
+	const double Since = GetWorld() ? GetWorld()->GetTimeSeconds() - LastHitTime : 100.0;
+	return static_cast<float>(FMath::Clamp(1.0 - Since / 0.5, 0.0, 1.0));
 }

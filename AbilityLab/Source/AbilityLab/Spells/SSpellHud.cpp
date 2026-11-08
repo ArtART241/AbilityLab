@@ -21,6 +21,7 @@ namespace
 	const FLinearColor FilledSlotColor(0.12f, 0.06f, 0.28f, 0.85f);
 	const FLinearColor NewestSlotColor(0.3f, 0.12f, 0.65f, 0.95f);
 	const FLinearColor BarColor(0.55f, 0.25f, 1.f);
+	const FLinearColor HealthColor(0.85f, 0.12f, 0.12f);
 
 	FSlateFontInfo Font(int32 Size, const FName Style = TEXT("Regular"))
 	{
@@ -39,6 +40,55 @@ void SSpellHud::Construct(const FArguments& InArgs)
 	ChildSlot
 	[
 		SNew(SOverlay)
+
+		// a red tint over the whole screen when the player is hit
+		+ SOverlay::Slot()
+		[
+			SNew(SBorder)
+			.Visibility_Lambda([this] { return View.HitFlash > 0.f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			.BorderImage(&WhiteBrush)
+			.BorderBackgroundColor_Lambda([this] { return FSlateColor(FLinearColor(0.8f, 0.f, 0.f, 0.3f * View.HitFlash)); })
+		]
+
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Left)
+		.VAlign(VAlign_Bottom)
+		.Padding(24.f, 0.f, 0.f, 24.f)
+		[
+			SNew(SBox)
+			.WidthOverride(280.f)
+			.Visibility_Lambda([this] { return View.Health >= 0.f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			[
+				SNew(SBorder)
+				.BorderImage(&WhiteBrush)
+				.BorderBackgroundColor(PanelColor)
+				.Padding(10.f, 6.f)
+				[
+					SNew(SVerticalBox)
+
+					+ SVerticalBox::Slot()
+					.AutoHeight()
+					.Padding(0.f, 0.f, 0.f, 4.f)
+					[
+						SNew(STextBlock)
+						.Text_Lambda([this] { return FText::FromString(FString::Printf(TEXT("Health %.0f / %.0f"), View.Health, View.MaxHealth)); })
+						.Font(Font(12))
+					]
+
+					+ SVerticalBox::Slot()
+					.AutoHeight()
+					[
+						SNew(SBox)
+						.HeightOverride(14.f)
+						[
+							SNew(SProgressBar)
+							.Percent_Lambda([this] { return TOptional<float>(View.MaxHealth > 0.f ? View.Health / View.MaxHealth : 0.f); })
+							.FillColorAndOpacity(HealthColor)
+						]
+					]
+				]
+			]
+		]
 
 		+ SOverlay::Slot()
 		.HAlign(HAlign_Center)

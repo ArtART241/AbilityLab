@@ -5,6 +5,7 @@
 #include "DrawDebugHelpers.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
@@ -13,6 +14,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "SpellAttacker.h"
 #include "SpellBody.h"
 #include "SpellComponents.h"
@@ -357,6 +360,10 @@ void USpellTrainingSubsystem::Reset()
 		if (APawn* Player = Controller->GetPawn())
 		{
 			USpellStateComponent::ClearStates(Player);
+			if (USpellHealthComponent* Health = USpellHealthComponent::Of(Player))
+			{
+				Health->Refill();
+			}
 		}
 	}
 	SpawnTargets();
@@ -456,6 +463,30 @@ void USpellTrainingSubsystem::TickTest(float DeltaTime, APawn* Player)
 		Check(TEXT("every target stands on the platform"), bAllUp);
 		const double Below = SurfaceZ;
 		Check(TEXT("the player stands on the platform"), Player->GetActorLocation().Z > Below);
+		const USpellHealthComponent* Health = USpellHealthComponent::Of(Player);
+		Check(TEXT("a shot costs the player health"), Health && Health->GetHealth() < Health->GetMaxHealth());
+
+		// a wall between the player and the shooters; shots already past it may still land
+		const FString Wall = TEXT("{\"name\":\"Test Wall\",\"style\":{\"element\":\"earth\"},\"body\":{\"type\":\"barrier\",")
+			TEXT("\"at\":{\"anchor\":\"caster\",\"offset\":{\"forward\":3}},\"shape\":{\"kind\":\"box\",\"width\":8,\"height\":5,\"depth\":1},")
+			TEXT("\"lifetime\":10,\"blocks\":[\"projectiles\"]}}");
+		TSharedPtr<FJsonObject> Program;
+		FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Wall), Program);
+		SpellInterpreter::CastNamed(Program, TEXT("Test Wall"), Player);
+		TestBlocked = ASpellAttackShot::BlockedCount;
+		++TestStep;
+	}
+	else if (TestStep == 2 && TestTime > 8.5)
+	{
+		const USpellHealthComponent* Health = USpellHealthComponent::Of(Player);
+		TestHealth = Health ? Health->GetHealth() : 0.f;
+		++TestStep;
+	}
+	else if (TestStep == 3 && TestTime > 14.0)
+	{
+		const USpellHealthComponent* Health = USpellHealthComponent::Of(Player);
+		Check(TEXT("a barrier stops the shots"), ASpellAttackShot::BlockedCount > TestBlocked);
+		Check(TEXT("behind the barrier the player isn't hit"), Health && Health->GetHealth() >= TestHealth);
 		for (const TWeakObjectPtr<ASpellTrainingTarget>& Target : Targets)
 		{
 			if (Target.IsValid() && Target->GetKind() == ESpellTargetKind::Shooter)
@@ -467,16 +498,18 @@ void USpellTrainingSubsystem::TickTest(float DeltaTime, APawn* Player)
 		USpellStateComponent::ApplyState(Player, TEXT("slowed"), 30.0);
 		++TestStep;
 	}
-	else if (TestStep == 2 && TestTime > 8.0)
+	else if (TestStep == 4 && TestTime > 15.0)
 	{
 		Check(TEXT("a shooter dies when its health runs out"), CountLiving(ESpellTargetKind::Shooter) == 1);
 		Reset();
 		++TestStep;
 	}
-	else if (TestStep == 3 && TestTime > 9.0)
+	else if (TestStep == 5 && TestTime > 16.0)
 	{
+		const USpellHealthComponent* Health = USpellHealthComponent::Of(Player);
 		Check(TEXT("reset brings every target back"), CountLiving(ESpellTargetKind::Shooter) == 2 && Targets.Num() == LayoutCount);
 		Check(TEXT("reset clears the player's states"), !USpellStateComponent::HasState(Player, TEXT("slowed")));
+		Check(TEXT("reset refills the player's health"), Health && Health->GetHealth() >= Health->GetMaxHealth());
 		TogglePlayer(Player);
 		Check(TEXT("T takes the player back down"), Player->GetActorLocation().Z < SurfaceZ);
 		UE_LOG(LogAbilityLab, Display, TEXT("[TrainingTest] done, %d failures"), TestFailures);

@@ -14,6 +14,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "SpellAttacker.h"
+#include "SpellComponents.h"
 #include "SpellInterpreter.h"
 #include "SpellValidator.h"
 
@@ -222,6 +223,9 @@ void USpellLabSubsystem::Tick(float DeltaTime)
 		}
 		return;
 	}
+
+	// play test 08.11.: attacks on the player went nowhere, there was nothing to defend
+	USpellHealthComponent::AddTo(Caster);
 
 	if (bSmokeTest)
 	{

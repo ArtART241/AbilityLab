@@ -18,6 +18,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "SpellAltar.h"
+#include "SpellComponents.h"
 #include "SpellInterpreter.h"
 #include "SpellLlmClient.h"
 #include "SpellValidator.h"
@@ -378,6 +379,13 @@ void USpellForgeSubsystem::UpdateHud(bool bLookingAtAltar)
 		View.SlotNames[Slot] = Entry ? FText::FromString(Entry->Name) : FText::GetEmpty();
 	}
 	View.NewestSlot = NewestSlot;
+	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	if (const USpellHealthComponent* Health = USpellHealthComponent::Of(Controller ? Controller->GetPawn() : nullptr))
+	{
+		View.Health = Health->GetHealth();
+		View.MaxHealth = Health->GetMaxHealth();
+		View.HitFlash = Health->HitFlash();
+	}
 	Hud->SetView(View);
 }
 

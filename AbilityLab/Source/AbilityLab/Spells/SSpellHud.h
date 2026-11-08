@@ -24,6 +24,12 @@ struct FSpellHudView
 	FText SlotNames[FSpellInventory::NumSlots];
 	bool bSlotFilled[FSpellInventory::NumSlots] = {};
 	int32 NewestSlot = INDEX_NONE;
+
+	/** Below 0: no health bar */
+	float Health = -1.f;
+	float MaxHealth = 100.f;
+	/** 1 right after a hit, then fading */
+	float HitFlash = 0.f;
 };
 
 /**

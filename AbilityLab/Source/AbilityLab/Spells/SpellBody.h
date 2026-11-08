@@ -94,10 +94,13 @@ public:
 
 	virtual void Tick(float DeltaSeconds) override;
 
+	const TSharedPtr<FJsonObject>& GetSpell() const { return Spell; }
+
 private:
 
 	void SetupBarrier();
 
+	TSharedPtr<FJsonObject> Spell;
 	TSharedPtr<FJsonObject> Body;
 	TSharedPtr<FJsonObject> Shape;
 

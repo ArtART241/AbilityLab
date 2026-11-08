@@ -10,6 +10,15 @@ Known limitations, deferred issues and reminders for the prototype and the thesi
 
 ## Open
 
+### C-40 – Play test 08.11.: the game doesn't carry out what the spells say
+*Noted 08.11.2026, from Artem's 31 descriptions in the packaged game (log in `F:\AbilityLabPackaged\...\Saved\Logs\AbilityLab.log`).*
+
+- ~~**Barriers don't stop the shooters' attacks.**~~ *Fixed 08.11.* A barrier with `blocks: projectiles` only blocked the WorldDynamic channel, and the attack shots are PhysicsBody. All six walls and shields he built were correct spells, and none of them blocked anything. Now it blocks both, and a blocked shot shows an impact and reports "attack blocked by …". The training test checks it.
+- ~~**The player has no health.**~~ *Fixed 08.11.* Shots that hit the player vanished without a message. All 61 logged hits were on training targets. Now `USpellHealthComponent` gives the player 100 health, shown in the HUD with a red flash on each hit. At 0 it refills, because the training ground has no death (DECISION). R refills it too.
+- **`on_near` fires once per body** (interpreter DECISION). An orb meant to "suck in all attacks" absorbed one attack per cast, and twice the trigger went to a dummy, because the model put the `Attack` filter on the effect instead of the trigger.
+- **Effects ignore `look`.** Every projectile, orb and attack uses the same glowing core (`NS_Pickup_Idle`), so everything looks like an orb. Walls and zones are glowing boundary shapes in the spell's color, times 4–6. Brown rock becomes a reddish see-through wall and poison mist a shining green sphere.
+- **Model slips (development data, not a measurement):** 16 of 31 matched the description, 12 partly, 2 were wrong (a wave of fire flying `up`, a rain of fire starting at the caster's feet), and 1 was rejected by the entity budget. Common partial slips were "from the sky" without `direction: down`, "then" without `on_after`, and "once enemies appear" written as `on_every` instead of `on_near`.
+
 ### C-39 – The spec file still describes v0.2
 *Noted 08.11.2026*
 

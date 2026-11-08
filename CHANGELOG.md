@@ -105,3 +105,13 @@ Choices made for the prototype: `CAVEATS.md` C-35.
 - **Few-shot examples decide which words get used.** New structure that appears only in the prompt text is rarely used.
 - **12B in the packaged game: 12 of 12 valid, 1.9–3.3 s per spell** (forge test, no graphics).
 - **Played by Artem (08.11.):** spells work, but are hard to read with debug drawing and no enemy that attacks in the base level. Next: a training ground, then real effects.
+
+## Iteration 4: training ground and effects (in progress, from 08.11.2026)
+
+### Built
+- Training ground (T to go there and back, R to reset), with shooters that attack the player, dummies, an ally, boxes, crates and a pillar. Over-the-shoulder camera.
+- First pass of effects from Epic's Niagara Examples Pack (`SpellFx.cpp`).
+- After the play test: barriers block the enemies' attack shots, and the player has health, a health bar and a hit flash.
+
+### Learned (development data)
+- **Play test 08.11. (Artem, 31 descriptions, Gemma 4 12B):** by my reading, 16 matched the description, 12 partly, 2 were wrong, and 1 was rejected by the entity budget. The disappointment came mostly from the engine, not the model. Correct wall spells didn't block attacks (wrong collision channel), the player couldn't be hit, and every body looked like the same orb because effects ignore `look`. Details: `CAVEATS.md` C-40.
