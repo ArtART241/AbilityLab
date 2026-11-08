@@ -38,6 +38,24 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
   - Hypothesis thresholds, the frozen `prereg-v1` tag, and the actual experiments.
   - Artem's literature from Praxisprojekt V/VI (he'll share it).
 
+## Iteration 3: v0.3 in the game
+
+Started 08.11.2026 (Artem): implement v0.3 end-to-end and try it in the game. Tag `iteration-3` once it works when played. One reviewable step at a time, each with its own commit. The source for every step is `docs/dsl-v0.3-draft.md` and the prototype in `drafts/dsl-v0.3/`.
+
+| # | Step | Where | Done when |
+|---|---|---|---|
+| 1 | Language core: `vocab.py` to v0.3, generators for schema, prompt doc and compact grammar, prompt and trimmed few-shot examples, `export_game` also writes the grammar | `harness/dsl/`, `prompts/` | Generated files match the prototype's; a short model run gives the prototype's results |
+| 2 | Python validator: capping, L2 down to `no_effect` and `entity_budget`, canonical form, salvage, fixtures converted (valid ones from `examples.json`, invalid ones rewritten for the new rules), tests | `harness/dsl/`, `data/fixtures/`, `harness/tests/` | `pytest` passes |
+| 3 | C++ validator: the same rules (mostly deleting), capping, parity file | `SpellValidator*.cpp` | `AbilityLab.Spell.Validator.Parity` passes |
+| 4 | Game sends the grammar instead of the schema | `SpellLlmClient.cpp` | A spell is built in the game with compact output |
+| 5 | Interpreter, structure: events as fields, targets by context, `area`, `burst`, inherited style, spawned bodies | `SpellInterpreter.cpp`, `SpellBody.cpp`, `SpellProjectile.cpp` | All fixtures can be cast with `Spell.Cast` |
+| 6 | Interpreter, engine rules: caster in `area`/`occupants` by effect, `destroy`/`kill`/`teleport` only on what they fit | same | Checked on fixtures written for it |
+| 7 | Interpreter, new words: anchor `nearest`, projectile `radius`, zones that follow, filter on `on_enter`, `look` as debug shapes, `rooted`, `invisible`, `poisoned`, new elements | same, `SpellComponents.cpp` | Artem's Elden Ring spells can be cast |
+| 8 | Something that attacks the player, tagged `Attack`, for `sorcery6` and `sorcery8` | new actor | The portal and the dark orb can be tried |
+| 9 | Package, play, CHANGELOG and spec, tag | | Artem has played it |
+
+Good pieces for Artem to write himself (C++, small): step 4, step 8, and one of the new states in step 7.
+
 ## The in-game flow
 
 Player's text → local LLM → validator → inventory → interpreter. Choices made for it: `CAVEATS.md` C-35.
