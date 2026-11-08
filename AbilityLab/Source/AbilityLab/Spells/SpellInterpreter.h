@@ -104,6 +104,16 @@ namespace SpellInterpreter
 	/** Attaches the body's `light`, if it has one. */
 	void AddLight(AActor* Body, const TSharedPtr<FJsonObject>& Spell);
 
+	/** The body's `look`, empty if it has none. */
+	FString LookOf(const TSharedPtr<FJsonObject>& Spell);
+
+	/**
+	 *  Draws a `look` as a debug shape (v0.3). Presentation only, until there is real art:
+	 *  sphere, ring, spear, shard, rock, bubble, string, blade, portal, beam, column, cloud.
+	 *  An empty look is a sphere. Size in cm.
+	 */
+	void DrawLook(UWorld* World, const FString& Look, const FVector& Location, const FVector& Facing, double Size, const FColor& Color, float Seconds = -1.f);
+
 	/** The color a spell is drawn in: style.color, else a color per style.element. */
 	FColor SpellColor(const TSharedPtr<FJsonObject>& Spell);
 

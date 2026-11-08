@@ -105,5 +105,6 @@ private:
 	TObjectPtr<AActor> Caster;
 
 	FColor Color = FColor::White;
+	FString Look;
 	bool bFollowsAnchor = false;
 };

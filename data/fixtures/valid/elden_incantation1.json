@@ -1,0 +1,28 @@
+{
+  "name": "Repelling Ring",
+  "style": {
+    "element": "light",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 15,
+    "max_range": 30,
+    "radius": 3,
+    "pierce": 20,
+    "look": "ring",
+    "on_hit": [
+      {
+        "effect": "impulse",
+        "target": {
+          "select": "subject"
+        },
+        "direction": "away_from_caster",
+        "strength": 15
+      }
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "Spirit Orbs",
+  "style": {
+    "element": "arcane",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "caster"
+    },
+    "speed": 15,
+    "formation": {
+      "kind": "fan",
+      "count": 6,
+      "angle": 360
+    },
+    "look": "sphere",
+    "on_hit": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "subject"
+        },
+        "amount": 15
+      }
+    ],
+    "on_after": {
+      "time": 1,
+      "do": [
+        {
+          "set_motion": {
+            "kind": "seek",
+            "range": 30,
+            "turn_rate": "high",
+            "filter": {
+              "tags": [
+                "Enemy"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

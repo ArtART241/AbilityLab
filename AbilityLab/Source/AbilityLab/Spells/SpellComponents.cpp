@@ -17,9 +17,13 @@ namespace
 	const FName Slowed(TEXT("slowed"));
 	const FName Levitating(TEXT("levitating"));
 	const FName Asleep(TEXT("asleep"));
+	const FName Rooted(TEXT("rooted"));
+	const FName Invisible(TEXT("invisible"));
+	const FName Poisoned(TEXT("poisoned"));
 
 	// DECISION: the spec leaves these numbers to the engine (§5.2, §5.3); they are first guesses.
 	constexpr double BurnDamagePerSecond = 2.0;
+	constexpr double PoisonDamagePerSecond = 2.0;
 	constexpr double ReactionDuration = 5.0;
 	constexpr double SlowedSpeedFactor = 0.5;
 	constexpr double LevitateLiftSpeed = 150.0;
@@ -147,18 +151,27 @@ void USpellStateComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		DrawDebugString(GetWorld(), Owner->GetActorLocation() + FVector::UpVector * 130.0, Label, nullptr, FColor::Emerald, 0.f);
 	}
 
-	if (Remaining.Contains(Burning))
+	// damage over time: burning, and since v0.3 poisoned, which works the same way
+	const auto Hurt = [Owner](double& Timer, double DeltaTime, double PerSecond, const TCHAR* Word)
 	{
-		BurnTimer += DeltaTime;
-		if (BurnTimer >= 1.0)
+		Timer += DeltaTime;
+		if (Timer >= 1.0)
 		{
-			BurnTimer -= 1.0;
+			Timer -= 1.0;
 			if (ICombatDamageable* Damageable = Cast<ICombatDamageable>(Owner))
 			{
-				Damageable->ApplyDamage(BurnDamagePerSecond, Owner, Owner->GetActorLocation(), FVector::ZeroVector);
+				Damageable->ApplyDamage(PerSecond, Owner, Owner->GetActorLocation(), FVector::ZeroVector);
 			}
-			SpellInterpreter::Report(FString::Printf(TEXT("burn %.0f -> %s"), BurnDamagePerSecond, *Owner->GetActorNameOrLabel()), FColor::Red);
+			SpellInterpreter::Report(FString::Printf(TEXT("%s %.0f -> %s"), Word, PerSecond, *Owner->GetActorNameOrLabel()), FColor::Red);
 		}
+	};
+	if (Remaining.Contains(Burning))
+	{
+		Hurt(BurnTimer, DeltaTime, BurnDamagePerSecond, TEXT("burn"));
+	}
+	if (Remaining.Contains(Poisoned))
+	{
+		Hurt(PoisonTimer, DeltaTime, PoisonDamagePerSecond, TEXT("poison"));
 	}
 }
 
@@ -174,6 +187,11 @@ void USpellStateComponent::Enter(FName State)
 	else if (State == Slowed && Movement)
 	{
 		Movement->MaxWalkSpeed *= SlowedSpeedFactor;
+	}
+	else if (State == Invisible)
+	{
+		// DECISION: hidden from view only; nothing in the level looks for the player yet
+		Owner->SetActorHiddenInGame(true);
 	}
 	else if (State == Levitating)
 	{
@@ -204,6 +222,10 @@ void USpellStateComponent::Exit(FName State)
 	{
 		Movement->MaxWalkSpeed /= SlowedSpeedFactor;
 	}
+	else if (State == Invisible)
+	{
+		Owner->SetActorHiddenInGame(false);
+	}
 	else if (State == Levitating)
 	{
 		if (Movement)
@@ -220,9 +242,10 @@ void USpellStateComponent::Exit(FName State)
 
 bool USpellStateComponent::IsHeld() const
 {
-	// DECISION: frozen, petrified and asleep all just stop the actor for now. The spec's
-	// petrified (animation off, physics on, topples) needs real creatures to try it on.
-	return Remaining.Contains(Frozen) || Remaining.Contains(Petrified) || Remaining.Contains(Asleep);
+	// DECISION: frozen, petrified, asleep and rooted all just stop the actor for now. The spec's
+	// petrified (animation off, physics on, topples) needs real creatures to try it on; rooted
+	// (v0.3) is the one that is meant to only stop it.
+	return Remaining.Contains(Frozen) || Remaining.Contains(Petrified) || Remaining.Contains(Asleep) || Remaining.Contains(Rooted);
 }
 
 void USpellStateComponent::Hold()

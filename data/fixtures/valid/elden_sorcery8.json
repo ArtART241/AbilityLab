@@ -1,0 +1,54 @@
+{
+  "name": "Dark Lure",
+  "style": {
+    "element": "dark",
+    "vfx": "swirl"
+  },
+  "body": {
+    "type": "orb",
+    "at": {
+      "anchor": "caster",
+      "offset": {
+        "forward": 2,
+        "up": 2
+      }
+    },
+    "lifetime": 10,
+    "look": "sphere",
+    "on_every": {
+      "interval": 0.25,
+      "do": [
+        {
+          "effect": "impulse",
+          "target": {
+            "select": "area",
+            "radius": 8,
+            "filter": {
+              "tags": [
+                "Attack"
+              ]
+            }
+          },
+          "direction": "inward",
+          "strength": 10
+        }
+      ]
+    },
+    "on_near": {
+      "range": 1,
+      "do": [
+        {
+          "effect": "destroy",
+          "target": {
+            "select": "subject"
+          }
+        }
+      ],
+      "filter": {
+        "tags": [
+          "Attack"
+        ]
+      }
+    }
+  }
+}

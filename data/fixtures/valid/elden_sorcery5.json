@@ -1,0 +1,26 @@
+{
+  "name": "Arc Bomb",
+  "style": {
+    "element": "arcane",
+    "vfx": "sparks"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 20,
+    "gravity": 1,
+    "look": "sphere",
+    "on_hit": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "area",
+          "radius": 3
+        },
+        "amount": 40
+      }
+    ]
+  }
+}

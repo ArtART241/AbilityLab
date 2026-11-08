@@ -86,6 +86,8 @@ void ASpellProjectile::Launch(const TSharedPtr<FJsonObject>& InSpell, const TSha
 	Movement->Friction = 0.f;
 
 	SpellInterpreter::AddLight(this, Spell);
+	Look = SpellInterpreter::LookOf(Spell);
+	HitRadius = ProjectileNumber(Body, TEXT("radius"), 0.0) * 100.0;
 
 	Triggers = NewObject<USpellTriggerComponent>(this);
 	Triggers->Setup(Spell, Caster, nullptr, 0.0, Lifetime);
@@ -221,7 +223,11 @@ void ASpellProjectile::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	DrawDebugSphere(GetWorld(), GetActorLocation(), ProjectileRadius, 12, Color, false, -1.f, 0, 2.f);
+	SpellInterpreter::DrawLook(GetWorld(), Look, GetActorLocation(), GetActorForwardVector(), FMath::Max<double>(ProjectileRadius, HitRadius), Color);
+	if (HitRadius > 0.0 && !bAtRest && !HitWithinRadius())
+	{
+		return;
+	}
 
 	if (bAtRest)
 	{
@@ -275,6 +281,40 @@ void ASpellProjectile::Tick(float DeltaSeconds)
 	{
 		ReachedMaxRange();
 	}
+}
+
+bool ASpellProjectile::HitWithinRadius()
+{
+	// DECISION: the collision sphere stays small, so a wide projectile doesn't catch on the ground;
+	// what passes within the radius is hit once each, and counts against pierce like a collision
+	if (!Triggers)
+	{
+		return true;
+	}
+	for (AActor* Entity : SpellInterpreter::EntitiesNear(GetWorld(), GetActorLocation(), HitRadius))
+	{
+		if (Entity == Caster || Touched.Contains(Entity))
+		{
+			continue;
+		}
+		Touched.Add(Entity);
+		Collision->IgnoreActorWhenMoving(Entity, true);
+		Triggers->Fire(TEXT("hit"), Entity);
+		if (IsActorBeingDestroyed())
+		{
+			return false;
+		}
+		if (PiercesLeft > 0)
+		{
+			--PiercesLeft;
+		}
+		else
+		{
+			Destroy();
+			return false;
+		}
+	}
+	return true;
 }
 
 void ASpellProjectile::ReachedMaxRange()

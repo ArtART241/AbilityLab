@@ -1,0 +1,40 @@
+{
+  "name": "Boomerang Rings",
+  "style": {
+    "element": "light",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 20,
+    "formation": {
+      "kind": "fan",
+      "count": 3,
+      "angle": 30
+    },
+    "motion": {
+      "kind": "return",
+      "after_distance": 15
+    },
+    "radius": 1,
+    "pierce": 5,
+    "look": "ring",
+    "on_hit": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "subject",
+          "filter": {
+            "tags": [
+              "Enemy"
+            ]
+          }
+        },
+        "amount": 20
+      }
+    ]
+  }
+}

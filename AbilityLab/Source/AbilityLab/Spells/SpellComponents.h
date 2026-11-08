@@ -44,6 +44,7 @@ private:
 
 	bool bHeld = false;
 	double BurnTimer = 0.0;
+	double PoisonTimer = 0.0;
 };
 
 /**

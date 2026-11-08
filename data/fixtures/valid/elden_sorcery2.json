@@ -1,0 +1,43 @@
+{
+  "name": "Piercing Bolt",
+  "style": {
+    "element": "arcane",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "nearest",
+      "range": 30,
+      "filter": {
+        "tags": [
+          "Enemy"
+        ]
+      },
+      "offset": {
+        "forward": -3,
+        "up": 1
+      }
+    },
+    "speed": 60,
+    "motion": {
+      "kind": "seek",
+      "range": 10,
+      "turn_rate": "high",
+      "filter": {
+        "tags": [
+          "Enemy"
+        ]
+      }
+    },
+    "on_hit": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "subject"
+        },
+        "amount": 40
+      }
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "Arcane Stream",
+  "style": {
+    "element": "arcane",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "zone",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "shape": {
+      "kind": "line",
+      "length": 30,
+      "width": 3
+    },
+    "duration": 3,
+    "follows_anchor": true,
+    "look": "beam",
+    "on_every": {
+      "interval": 0.25,
+      "do": [
+        {
+          "effect": "damage",
+          "target": {
+            "select": "occupants",
+            "filter": {
+              "tags": [
+                "Enemy"
+              ]
+            }
+          },
+          "amount": 10
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "Falling Light",
+  "style": {
+    "element": "light",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "burst",
+    "at": {
+      "anchor": "caster",
+      "offset": {
+        "forward": 5
+      }
+    },
+    "shape": {
+      "kind": "sphere",
+      "radius": 3
+    },
+    "on_start": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "occupants",
+          "filter": {
+            "tags": [
+              "Enemy"
+            ]
+          }
+        },
+        "amount": 60
+      }
+    ],
+    "look": "column"
+  }
+}

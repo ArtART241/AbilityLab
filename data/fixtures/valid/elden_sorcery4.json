@@ -1,0 +1,51 @@
+{
+  "name": "Stone Spikes",
+  "style": {
+    "element": "earth",
+    "vfx": "smoke"
+  },
+  "body": {
+    "type": "burst",
+    "at": {
+      "anchor": "nearest",
+      "range": 20,
+      "filter": {
+        "tags": [
+          "Enemy"
+        ]
+      }
+    },
+    "shape": {
+      "kind": "sphere",
+      "radius": 2
+    },
+    "on_start": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "occupants",
+          "filter": {
+            "tags": [
+              "Enemy"
+            ]
+          }
+        },
+        "amount": 60
+      },
+      {
+        "effect": "apply_state",
+        "target": {
+          "select": "occupants",
+          "filter": {
+            "tags": [
+              "Enemy"
+            ]
+          }
+        },
+        "state": "rooted",
+        "duration": 3
+      }
+    ],
+    "look": "rock"
+  }
+}

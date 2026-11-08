@@ -1,0 +1,82 @@
+{
+  "name": "Warding Portal",
+  "style": {
+    "element": "arcane",
+    "vfx": "swirl"
+  },
+  "body": {
+    "type": "zone",
+    "at": {
+      "anchor": "caster",
+      "offset": {
+        "forward": 1.5
+      }
+    },
+    "shape": {
+      "kind": "disc",
+      "radius": 2
+    },
+    "duration": 5,
+    "follows_anchor": true,
+    "look": "portal",
+    "on_enter": {
+      "filter": {
+        "tags": [
+          "Attack"
+        ]
+      },
+      "do": [
+        {
+          "effect": "destroy",
+          "target": {
+            "select": "subject"
+          }
+        },
+        {
+          "spawn": {
+            "type": "projectile",
+            "at": {
+              "anchor": "caster",
+              "offset": {
+                "up": 1
+              }
+            },
+            "speed": 10,
+            "motion": {
+              "kind": "orbit",
+              "anchor": "caster",
+              "angular_speed": 3
+            },
+            "look": "sphere",
+            "on_hit": [
+              {
+                "effect": "damage",
+                "target": {
+                  "select": "subject"
+                },
+                "amount": 20
+              }
+            ],
+            "on_after": {
+              "time": 2,
+              "do": [
+                {
+                  "set_motion": {
+                    "kind": "seek",
+                    "range": 30,
+                    "turn_rate": "high",
+                    "filter": {
+                      "tags": [
+                        "Enemy"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

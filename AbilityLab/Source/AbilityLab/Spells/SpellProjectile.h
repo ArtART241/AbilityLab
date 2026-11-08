@@ -60,9 +60,18 @@ private:
 	void HomeIn(AActor* Target, double Acceleration);
 	void ReachedMaxRange();
 	void ApplyAimAssist(const FString& Strength);
+	/** A wide projectile hits what it passes within HitRadius. False if that ended it. */
+	bool HitWithinRadius();
 	FVector AnchorLocation() const;
 
 	TSharedPtr<FJsonObject> Spell;
+	FString Look;
+
+	/** v0.3 `radius`, in cm: how wide it hits. 0 = only what it collides with. */
+	double HitRadius = 0.0;
+
+	/** What a wide projectile already hit, so each thing is hit once */
+	TSet<TWeakObjectPtr<AActor>> Touched;
 
 	UPROPERTY()
 	TObjectPtr<AActor> Caster;

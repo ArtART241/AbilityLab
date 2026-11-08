@@ -1,0 +1,39 @@
+{
+  "name": "Seeking Strings",
+  "style": {
+    "element": "arcane",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "caster"
+    },
+    "speed": 30,
+    "formation": {
+      "kind": "random",
+      "count": 8,
+      "radius": 2
+    },
+    "motion": {
+      "kind": "seek",
+      "range": 30,
+      "turn_rate": "high",
+      "filter": {
+        "tags": [
+          "Enemy"
+        ]
+      }
+    },
+    "look": "string",
+    "on_hit": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "subject"
+        },
+        "amount": 10
+      }
+    ]
+  }
+}

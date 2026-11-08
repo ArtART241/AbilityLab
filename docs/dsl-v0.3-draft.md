@@ -385,6 +385,10 @@ Made while bringing v0.3 into the game, marked DECISION in the code. Easy to cha
 - **A body placed at `this` doesn't follow its anchor,** even with `follows_anchor`: `this` is where the parent was when it spawned the body.
 - **A ray's `on_hit` happens where it hit:** `this` and `area` mean the hit point, not the start of the ray.
 - **A projectile that reaches its `max_range` without stopping fires `on_expire`,** as the prompt says ("when its time or range runs out").
+- **Anchor `nearest`:** the closest matching thing around the caster, or around the parent for a spawned body; offsets go by that thing's facing, so `forward: -3` is behind it. **If nothing is in range, the body doesn't appear.**
+- **Projectile `radius`:** the collision sphere stays small, so a wide projectile doesn't catch on the ground; everything that passes within the radius is hit once and counts against `pierce`.
+- **`rooted` stops movement** like `frozen` and `petrified`; **`poisoned` does 2 damage a second** like `burning`; **`invisible` hides the actor.** The new elements only get a color.
+- **`look` is drawn as a debug shape** on projectiles and orbs, and marks the middle of zones, bursts and barriers.
 - **The engine rules (decision 5):** `destroy` acts on `Destructible` and `Attack`, `kill` on `Creature`, `teleport` on the caster, `Creature` and `Movable`; everything else is ignored. **Decision 8:** `area` and `occupants` spare the caster except for `damage`, `heal` and `remove_state`; the list goes from `vocab.INCLUDES_CASTER` to the game through `runtime.json`.
 
 ## Vocabulary: step 2, not in this draft

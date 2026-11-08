@@ -222,11 +222,14 @@ void ASpellBody::Setup(const TSharedPtr<FJsonObject>& InSpell, const TSharedPtr<
 	Body->TryGetBoolField(TEXT("follows_anchor"), bFollowsAnchor);
 	const TSharedPtr<FJsonObject>* At = nullptr;
 	FString Anchor;
-	if (bFollowsAnchor && Body->TryGetObjectField(TEXT("at"), At) && (*At)->TryGetStringField(TEXT("anchor"), Anchor) && Anchor == TEXT("this"))
+	if (bFollowsAnchor && Body->TryGetObjectField(TEXT("at"), At) && (*At)->TryGetStringField(TEXT("anchor"), Anchor)
+		&& (Anchor == TEXT("this") || Anchor == TEXT("nearest")))
 	{
-		// DECISION: `this` is where the parent was when it spawned this body; there is nothing to follow
+		// DECISION: `this` is where the parent was when it spawned this body, and `nearest` what was
+		// closest then; neither is something to follow
 		bFollowsAnchor = false;
 	}
+	Look = SpellInterpreter::LookOf(InSpell);
 	if (Type == TEXT("barrier"))
 	{
 		SetupBarrier();
@@ -296,8 +299,13 @@ void ASpellBody::Tick(float DeltaSeconds)
 	{
 		SpellInterpreter::DrawZone(GetWorld(), Shape, GetActorLocation(), GetActorForwardVector(), Color, -1.f);
 	}
-	else
+	if (!Shape)
 	{
-		DrawDebugSphere(GetWorld(), GetActorLocation(), 15.f, 12, Color, false, -1.f, 0, 2.f);
+		SpellInterpreter::DrawLook(GetWorld(), Look, GetActorLocation(), GetActorForwardVector(), 15.0, Color);
+	}
+	else if (!Look.IsEmpty())
+	{
+		// a zone or barrier keeps its shape; its look marks the middle
+		SpellInterpreter::DrawLook(GetWorld(), Look, GetActorLocation(), GetActorForwardVector(), 50.0, Color);
 	}
 }

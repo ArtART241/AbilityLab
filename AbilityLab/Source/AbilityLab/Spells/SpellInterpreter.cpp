@@ -129,6 +129,12 @@ namespace
 		return Direction.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
 	}
 
+	/** Anchor `nearest`: the closest entity within `range` of `this` that passes `filter`; the caster never counts. */
+	AActor* NearestAnchor(const TSharedPtr<FJsonObject>& At, const FSpellContext& Context)
+	{
+		return SpellInterpreter::NearestEntity(Context, Context.ThisLocation, NumberOr(At, TEXT("range"), 1.0), ObjectOrNull(At, TEXT("filter")));
+	}
+
 	/** `at`: anchor plus optional offset, resolved in the context the spell is created in (spec §4.3). */
 	FVector ResolvePlacement(const TSharedPtr<FJsonObject>& At, const FSpellContext& Context)
 	{
@@ -156,10 +162,15 @@ namespace
 			Location = Context.ThisLocation;
 			Facing = Context.ThisFacing;
 		}
-		else if (Anchor == TEXT("subject") && Context.Subject)
+		else if (Anchor == TEXT("nearest"))
 		{
-			Location = Context.Subject->GetActorLocation();
-			Facing = Context.Subject->GetActorForwardVector();
+			// v0.3: at the closest thing found when the body appears; offsets go by its facing,
+			// so forward -3 is behind it. CreateBody has already checked that there is one.
+			if (const AActor* Target = NearestAnchor(At, Context))
+			{
+				Location = Target->GetActorLocation();
+				Facing = Target->GetActorForwardVector().GetSafeNormal2D(UE_SMALL_NUMBER, Facing);
+			}
 		}
 
 		if (At)
@@ -846,6 +857,10 @@ namespace
 		Context.Occupants = SpellInterpreter::OccupantsOf(Parent.World, Shape, Context.ThisLocation, Context.ThisFacing);
 
 		DrawShape(Parent.World, Shape, Context.ThisLocation, Context.ThisFacing, SpellInterpreter::SpellColor(Spell));
+		if (!SpellInterpreter::LookOf(Spell).IsEmpty())
+		{
+			SpellInterpreter::DrawLook(Parent.World, SpellInterpreter::LookOf(Spell), Context.ThisLocation, Context.ThisFacing, Reach, SpellInterpreter::SpellColor(Spell), 1.5f);
+		}
 		SpellInterpreter::RunTriggers(Spell, TEXT("start"), Context);
 	}
 
@@ -857,6 +872,13 @@ namespace
 			return;
 		}
 		const FString Type = StringOr(Body, TEXT("type"), TEXT(""));
+		const TSharedPtr<FJsonObject> At = ObjectOrNull(Body, TEXT("at"));
+		if (At && StringOr(At, TEXT("anchor"), TEXT("")) == TEXT("nearest") && !NearestAnchor(At, Parent))
+		{
+			// DECISION: nothing in range to place it at, so this body doesn't appear (Elden Ring breakdown)
+			SpellInterpreter::Report(FString::Printf(TEXT("%s: nothing in range to place it at"), *Type), FColor::Silver);
+			return;
+		}
 		if (Type == TEXT("self"))
 		{
 			CreateSelf(Spell, Parent);
@@ -1198,7 +1220,83 @@ FColor SpellInterpreter::SpellColor(const TSharedPtr<FJsonObject>& Spell)
 	{
 		return FColor::Purple;
 	}
+	// v0.3 elements; DECISION: colors only, no interaction rules yet
+	if (Element == TEXT("dark"))
+	{
+		return FColor(90, 30, 140);
+	}
+	if (Element == TEXT("earth"))
+	{
+		return FColor(150, 100, 50);
+	}
+	if (Element == TEXT("poison"))
+	{
+		return FColor(120, 220, 40);
+	}
+	if (Element == TEXT("wind"))
+	{
+		return FColor(200, 235, 255);
+	}
 	return FColor::White;
+}
+
+FString SpellInterpreter::LookOf(const TSharedPtr<FJsonObject>& Spell)
+{
+	const TSharedPtr<FJsonObject> Body = BodyOf(Spell);
+	return Body ? StringOr(Body, TEXT("look"), TEXT("")) : FString();
+}
+
+void SpellInterpreter::DrawLook(UWorld* World, const FString& Look, const FVector& Location, const FVector& Facing, double Size, const FColor& Color, float Seconds)
+{
+	const FVector Forward = Facing.GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+	const FVector Right = FVector::CrossProduct(FVector::UpVector, Forward).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
+	const FVector Up = FVector::CrossProduct(Forward, Right);
+	const float S = static_cast<float>(Size);
+
+	if (Look == TEXT("ring") || Look == TEXT("portal"))
+	{
+		// upright, facing where it goes
+		DrawDebugCircle(World, Location, S, 32, Color, false, Seconds, 0, 3.f, Right, Up, false);
+		if (Look == TEXT("portal"))
+		{
+			DrawDebugCircle(World, Location, S * 0.7f, 32, Color, false, Seconds, 0, 1.f, Right, Up, false);
+		}
+	}
+	else if (Look == TEXT("spear") || Look == TEXT("shard") || Look == TEXT("string"))
+	{
+		const double Length = Look == TEXT("shard") ? Size * 2.0 : Size * 5.0;
+		DrawDebugDirectionalArrow(World, Location - Forward * Length * 0.5, Location + Forward * Length * 0.5, S, Color, false, Seconds, 0, Look == TEXT("string") ? 1.f : 3.f);
+	}
+	else if (Look == TEXT("blade"))
+	{
+		DrawDebugBox(World, Location, FVector(Size * 2.0, Size * 0.2, Size), FRotationMatrix::MakeFromXY(Forward, Right).ToQuat(), Color, false, Seconds, 0, 2.f);
+	}
+	else if (Look == TEXT("rock"))
+	{
+		DrawDebugSolidBox(World, Location, FVector(Size * 0.8), FRotationMatrix::MakeFromX(Forward).ToQuat(), Color, false, Seconds);
+	}
+	else if (Look == TEXT("beam"))
+	{
+		DrawDebugCylinder(World, Location, Location + Forward * Size * 8.0, S * 0.5f, 12, Color, false, Seconds, 0, 2.f);
+	}
+	else if (Look == TEXT("column"))
+	{
+		DrawDebugCylinder(World, Location, Location + FVector::UpVector * Size * 6.0, S, 16, Color, false, Seconds, 0, 2.f);
+	}
+	else if (Look == TEXT("cloud"))
+	{
+		for (int32 Index = 0; Index < 5; ++Index)
+		{
+			const double Angle = UE_DOUBLE_TWO_PI * Index / 5.0;
+			const FVector Puff = Location + (Forward * FMath::Cos(Angle) + Right * FMath::Sin(Angle)) * Size * 0.6;
+			DrawDebugSphere(World, Puff, S * 0.5f, 10, Color, false, Seconds, 0, 1.f);
+		}
+	}
+	else
+	{
+		// sphere, bubble, or no look
+		DrawDebugSphere(World, Location, Look == TEXT("bubble") ? S * 1.5f : S, Look == TEXT("bubble") ? 20 : 12, Color, false, Seconds, 0, Look == TEXT("bubble") ? 1.f : 2.f);
+	}
 }
 
 void SpellInterpreter::Report(const FString& Message, const FColor& Color)
