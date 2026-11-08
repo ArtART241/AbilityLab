@@ -1,6 +1,6 @@
 # Spell DSL v0 – Vocabulary & Handover for Claude Code
 
-*Compiled 30.10.2026 from the thesis design discussions (AD-01 and follow-ups). Status: **draft v0.2**, meant to be iterated, not a frozen spec. Changes per iteration: `CHANGELOG.md`.*
+*Compiled 30.10.2026 from the thesis design discussions (AD-01 and follow-ups). Status: **v0.3, see below; the body of this file still describes v0.2**, meant to be iterated, not a frozen spec. Changes per iteration: `CHANGELOG.md`.*
 
 **v0.1 (30.10.2026, review with Claude Code):**
 - `target` is required on every effect.
@@ -9,6 +9,13 @@
 - `formation.radius` is the only radius for orbiting projectiles.
 - Projectile `lifetime` goes up to 180.
 - `name` length is a hint, not a rule.
+
+**v0.3 (07.–08.11.2026, Iteration 3): supersedes sections 3 and 4 and most of 7.1.** The structure changed (events as fields of the body, targets by context, `burst`, no explicit defaults) and the vocabulary grew. Until this file is rewritten at the DSL freeze, the language is defined by:
+- `harness/dsl/vocab.py` (words, number ranges, limits) and `harness/dsl/schema_gen.py` (structure), which generate `schema/spell.schema.json` and `schema/spell.gbnf`;
+- `prompts/vocab_doc.md`, the language as the model sees it;
+- `docs/dsl-v0.3-draft.md`: why it changed, Artem's decisions 1–11, and the engine rules (capping, who `area` hits, what `destroy`/`kill`/`teleport` ignore).
+
+Sections 1, 2, 5 and 8 still apply as far as they don't contradict these.
 
 Known limitations and reminders are tracked in `CAVEATS.md`.
 

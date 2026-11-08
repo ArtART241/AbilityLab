@@ -73,3 +73,35 @@ Choices made for the prototype: `CAVEATS.md` C-35.
 - **Packaging needed two fixes for this machine:** IncrediBuild and a `GameFeatureData` rule (`CAVEATS.md` C-36).
 - **`FJsonObject` keys are case-insensitive,** so it can't check a program: `{"Name": ...}` would pass as `name`. Hence the validator's own small JSON tree.
 - **Running what models write shows gaps** between what L2 allows and what the interpreter does (`CAVEATS.md` C-34).
+
+## Iteration 3: DSL v0.3, in the harness and the game (07.–08.11.2026)
+
+**Goal:** a DSL structure that makes most mistakes impossible to write, a larger vocabulary, and the whole of it working in the game. Design, decisions and trials: `docs/dsl-v0.3-draft.md`. Background: `docs/findings/dsl-comparison-drake-dong.md`, `docs/findings/elden-ring-vocabulary-breakdown.md`.
+
+### Changes to the DSL, and why
+| Change | Why |
+|---|---|
+| Events are fields of the body (`on_hit`, `on_every {interval, do}`, ...), one of each per body | Only the events that can fire on a body can be written there |
+| Targets depend on where they're written; `area` next to `occupants` | `subject` only where there is one, `occupants` only on zones and bursts: 10 of 12 v0.2 L2 rules move into the schema or the engine, so constrained decoding guarantees them |
+| `burst` is its own body; `self`, `ray` have their event required | One instant hit in a shape; nothing that can do nothing |
+| Spawned bodies have no name or style | No program gave a sub-spell its own element (decision 7) |
+| No explicit defaults; `tags`/`states` mean "any of"; `light` on the body; projectile fields on the body | One way to say each thing; models read `tags_all` as "any of" |
+| Numbers are free within ranges, **capped** to the limits instead of rejected | Artem (decision 6); capping is reported, since it hides nonsense numbers |
+| `area`/`occupants` include the caster only for `damage`, `heal`, `remove_state` | Artem (decision 8): explosions hurt you, pushes and states spare you |
+| `destroy`, `kill`, `teleport` ignore what doesn't fit | The engine's job instead of a required filter (decision 5) |
+| New words: `look`, tag `Attack`, anchor `nearest`, projectile `radius`, zones that follow, filter on `on_enter`, `pierce` to 20, `offset` to ±50, elements `dark`, `earth`, `poison`, `wind`, states `rooted`, `invisible`, `poisoned` | Artem's Elden Ring-style spells and what people typed |
+| Depth stays 2 | Artem: complicated spells are the point; if small models fail at it, that's a result |
+
+### Changes to how models are asked
+- **A grammar without whitespace** (`grammar_gen.py`, sent instead of the schema): a third to half less time per spell on the models that indent (decision 11).
+- **Six few-shot examples, `look` in two of them** (decision 10). Without examples, small models lose depth 2 and programs get twice as long; with `look` in all six, models copied it into almost every spell.
+
+### Built
+- Harness: `vocab.py` holds words and numbers only; `schema_gen.py` the structure; the prompt's language section is a template filled from `vocab.py`; validator with capping and two L2 rules (`no_effect`, `entity_budget`); 19 invalid fixtures; 30 valid ones including Artem's 11 Elden Ring-style spells. Byte-identical to the prototype's schema, grammar and prompt.
+- C++: validator port (4474 parity texts, 0 differences), the game sends the grammar, the interpreter speaks v0.3, the new words, and `Spell.Attacker`, a turret whose shots are tagged `Attack`.
+
+### Learned (development data)
+- **Constrained validity on the dev set rose from 75 % (Gemma 3 4B, v0.2) to 36 of 36 on all four models,** largely by construction. Validity stops telling models apart; fidelity has to.
+- **Few-shot examples decide which words get used.** New structure that appears only in the prompt text is rarely used.
+- **12B in the packaged game: 12 of 12 valid, 1.9–3.3 s per spell** (forge test, no graphics).
+- **Played by Artem (08.11.):** spells work, but are hard to read with debug drawing and no enemy that attacks in the base level. Next: a training ground, then real effects.

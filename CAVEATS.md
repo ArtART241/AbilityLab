@@ -10,6 +10,11 @@ Known limitations, deferred issues and reminders for the prototype and the thesi
 
 ## Open
 
+### C-39 – The spec file still describes v0.2
+*Noted 08.11.2026*
+
+`spell-dsl-v0-handover.md` has a v0.3 header that says what superseded what, but its sections 3, 4 and 7 still describe v0.2. Rewrite it at the DSL freeze, so the thesis can cite one document for the language.
+
 ### C-38 – Next: the vocabulary and the structure of the DSL
 *Raised by Artem, 05.11.2026, after playing the game. Planned for 06.11.*
 
