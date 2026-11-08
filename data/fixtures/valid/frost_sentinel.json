@@ -1,0 +1,77 @@
+{
+  "name": "Frost Sentinel",
+  "style": {
+    "element": "ice",
+    "color": "#BDEBFF",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "orb",
+    "at": {
+      "anchor": "aim_point",
+      "offset": {
+        "up": 2
+      }
+    },
+    "lifetime": 20,
+    "on_every": {
+      "interval": 2,
+      "do": [
+        {
+          "spawn": {
+            "type": "projectile",
+            "at": {
+              "anchor": "this"
+            },
+            "speed": 30,
+            "motion": {
+              "kind": "seek",
+              "range": 15,
+              "turn_rate": "medium",
+              "filter": {
+                "tags": [
+                  "Enemy"
+                ]
+              }
+            },
+            "look": "spear",
+            "on_hit": [
+              {
+                "effect": "damage",
+                "target": {
+                  "select": "subject"
+                },
+                "amount": 10
+              },
+              {
+                "spawn": {
+                  "type": "zone",
+                  "at": {
+                    "anchor": "this"
+                  },
+                  "shape": {
+                    "kind": "disc",
+                    "radius": 2
+                  },
+                  "duration": 5,
+                  "on_enter": {
+                    "do": [
+                      {
+                        "effect": "apply_state",
+                        "target": {
+                          "select": "subject"
+                        },
+                        "state": "slowed",
+                        "duration": 3
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

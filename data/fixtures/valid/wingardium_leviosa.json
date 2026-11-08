@@ -8,28 +8,21 @@
     "at": {
       "anchor": "wand_tip"
     },
-    "range": 20
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "hit"
-      },
-      "actions": [
-        {
-          "effect": "apply_state",
-          "target": {
-            "select": "subject",
-            "filter": {
-              "tags_all": [
-                "Movable"
-              ]
-            }
-          },
-          "state": "levitating",
-          "duration": 10
-        }
-      ]
-    }
-  ]
+    "range": 20,
+    "on_hit": [
+      {
+        "effect": "apply_state",
+        "target": {
+          "select": "subject",
+          "filter": {
+            "tags": [
+              "Movable"
+            ]
+          }
+        },
+        "state": "levitating",
+        "duration": 10
+      }
+    ]
+  }
 }

@@ -11,75 +11,32 @@
       "anchor": "wand_tip"
     },
     "speed": 40,
-    "direction": "view",
-    "gravity": 0,
-    "max_range": 50
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "hit"
+    "max_range": 50,
+    "on_hit": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "area",
+          "radius": 3
+        },
+        "amount": 30
       },
-      "actions": [
-        {
-          "spawn": {
-            "spell": {
-              "name": "Bombarda Blast",
-              "style": {
-                "element": "fire",
-                "vfx": "smoke"
-              },
-              "body": {
-                "type": "zone",
-                "at": {
-                  "anchor": "this"
-                },
-                "shape": {
-                  "kind": "sphere",
-                  "radius": 3
-                },
-                "duration": 0,
-                "falloff": "linear"
-              },
-              "triggers": [
-                {
-                  "on": {
-                    "event": "start"
-                  },
-                  "actions": [
-                    {
-                      "effect": "damage",
-                      "target": {
-                        "select": "occupants"
-                      },
-                      "amount": 30
-                    },
-                    {
-                      "effect": "impulse",
-                      "target": {
-                        "select": "occupants"
-                      },
-                      "direction": "outward",
-                      "strength": 8
-                    },
-                    {
-                      "effect": "destroy",
-                      "target": {
-                        "select": "occupants",
-                        "filter": {
-                          "tags_all": [
-                            "Destructible"
-                          ]
-                        }
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          }
+      {
+        "effect": "impulse",
+        "target": {
+          "select": "area",
+          "radius": 3
+        },
+        "direction": "outward",
+        "strength": 8
+      },
+      {
+        "effect": "destroy",
+        "target": {
+          "select": "area",
+          "radius": 3
         }
-      ]
-    }
-  ]
+      }
+    ]
+  }
 }

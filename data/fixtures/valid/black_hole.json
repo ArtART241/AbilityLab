@@ -12,113 +12,56 @@
     },
     "speed": 15,
     "max_range": 20,
-    "modifiers": {
-      "stop_on": [
+    "on_stop": {
+      "when": [
         "impact",
         "max_range"
-      ]
-    }
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "stop"
-      },
-      "actions": [
+      ],
+      "do": [
         {
           "spawn": {
-            "spell": {
-              "name": "Event Horizon",
-              "style": {
-                "element": "arcane",
-                "vfx": "swirl"
-              },
-              "body": {
-                "type": "zone",
-                "at": {
-                  "anchor": "this"
-                },
-                "shape": {
-                  "kind": "sphere",
-                  "radius": 6
-                },
-                "duration": 3
-              },
-              "triggers": [
+            "type": "zone",
+            "at": {
+              "anchor": "this"
+            },
+            "shape": {
+              "kind": "sphere",
+              "radius": 6
+            },
+            "duration": 3,
+            "on_every": {
+              "interval": 0.1,
+              "do": [
                 {
-                  "on": {
-                    "event": "every",
-                    "interval": 0.1
+                  "effect": "impulse",
+                  "target": {
+                    "select": "occupants"
                   },
-                  "actions": [
-                    {
-                      "effect": "impulse",
-                      "target": {
-                        "select": "occupants"
-                      },
-                      "direction": "inward",
-                      "strength": 2
-                    }
-                  ]
-                },
-                {
-                  "on": {
-                    "event": "expire"
-                  },
-                  "actions": [
-                    {
-                      "spawn": {
-                        "spell": {
-                          "name": "Collapse",
-                          "style": {
-                            "element": "arcane",
-                            "vfx": "sparks"
-                          },
-                          "body": {
-                            "type": "zone",
-                            "at": {
-                              "anchor": "this"
-                            },
-                            "shape": {
-                              "kind": "sphere",
-                              "radius": 6
-                            },
-                            "duration": 0
-                          },
-                          "triggers": [
-                            {
-                              "on": {
-                                "event": "start"
-                              },
-                              "actions": [
-                                {
-                                  "effect": "damage",
-                                  "target": {
-                                    "select": "occupants"
-                                  },
-                                  "amount": 40
-                                },
-                                {
-                                  "effect": "impulse",
-                                  "target": {
-                                    "select": "occupants"
-                                  },
-                                  "direction": "outward",
-                                  "strength": 10
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      }
-                    }
-                  ]
+                  "direction": "inward",
+                  "strength": 2
                 }
               ]
-            }
+            },
+            "on_expire": [
+              {
+                "effect": "damage",
+                "target": {
+                  "select": "occupants"
+                },
+                "amount": 40
+              },
+              {
+                "effect": "impulse",
+                "target": {
+                  "select": "occupants"
+                },
+                "direction": "outward",
+                "strength": 10
+              }
+            ]
           }
         }
       ]
     }
-  ]
+  }
 }

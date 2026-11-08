@@ -5,6 +5,8 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from harness.dsl import vocab
+from harness.dsl.docs_gen import DOC_PATH, render as render_doc
+from harness.dsl.grammar_gen import GRAMMAR_PATH, build_grammar
 from harness.dsl.schema_gen import SCHEMA_PATH, build_schema, render
 
 FIXTURES = Path(__file__).resolve().parents[2] / "data" / "fixtures"
@@ -63,20 +65,13 @@ def test_valid_fixtures(validator, path):
 
 
 def nested(depth: int) -> dict:
-    """A spell whose spawn chain is `depth` hops long."""
-    spell = {
-        "name": f"Level {depth}",
-        "style": {"element": "neutral"},
-        "body": {"type": "zone", "at": {"anchor": "this"}, "shape": {"kind": "sphere", "radius": 1}, "duration": 0},
-    }
-    for level in range(depth - 1, -1, -1):
-        spell = {
-            "name": f"Level {level}",
-            "style": {"element": "neutral"},
-            "body": {"type": "self"},
-            "triggers": [{"on": {"event": "start"}, "actions": [{"spawn": {"spell": spell}}]}],
-        }
-    return spell
+    """A spell whose spawn chain is `depth` hops long: projectiles that each release the next on impact."""
+    body = {"type": "projectile", "at": {"anchor": "this"}, "speed": 10,
+            "on_hit": [{"effect": "damage", "target": {"select": "subject"}, "amount": 5}]}
+    for _ in range(depth):
+        body = {"type": "projectile", "at": {"anchor": "this"}, "speed": 10, "on_hit": [{"spawn": body}]}
+    body["at"] = {"anchor": "wand_tip"}  # the cast spell can't use `this`
+    return {"name": f"Depth {depth}", "style": {"element": "neutral"}, "body": body}
 
 
 @pytest.mark.parametrize("depth", range(vocab.MAX_DEPTH + 1))
@@ -90,12 +85,59 @@ def test_depth_beyond_max_is_invalid(validator):
 
 def test_effect_without_target_is_invalid(validator):
     program = nested(0)
-    program["triggers"] = [{"on": {"event": "start"}, "actions": [{"effect": "damage", "amount": 10}]}]
+    program["body"]["on_hit"] = [{"effect": "damage", "amount": 10}]
     assert not is_valid(validator, program)
 
 
-def test_empty_trigger_list_is_invalid(validator):
-    # "no triggers" is written by leaving the field out (one way to say it)
+def test_empty_action_list_is_invalid(validator):
+    # "nothing happens" is written by leaving the event out (one way to say it)
     program = nested(0)
-    program["triggers"] = []
+    program["body"]["on_hit"] = []
     assert not is_valid(validator, program)
+
+
+def test_events_only_where_they_can_fire(validator):
+    # v0.2's event_body rule is now part of the schema: a barrier can't be hit
+    program = nested(0)
+    program["body"] = {"type": "barrier", "at": {"anchor": "aim_point"}, "shape": {"kind": "disc", "radius": 1},
+                       "lifetime": 3, "blocks": ["spells"], "on_hit": [{"effect": "damage", "target": {"select": "caster"}, "amount": 1}]}
+    assert not is_valid(validator, program)
+
+
+def test_subject_only_where_there_is_one(validator):
+    # v0.2's subject_unavailable rule: on_start has no subject
+    program = nested(0)
+    program["body"]["on_start"] = [{"effect": "damage", "target": {"select": "subject"}, "amount": 1}]
+    assert not is_valid(validator, program)
+
+
+def test_occupants_only_on_zones_and_bursts(validator):
+    # v0.2's occupants_without_zone rule, the most common failure when played by hand (C-37)
+    program = nested(0)
+    program["body"]["on_hit"] = [{"effect": "damage", "target": {"select": "occupants"}, "amount": 1}]
+    assert not is_valid(validator, program)
+    program["body"]["on_hit"] = [{"effect": "damage", "target": {"select": "area", "radius": 3}, "amount": 1}]
+    assert is_valid(validator, program)
+
+
+def test_cast_spell_cant_be_placed_at_this(validator):
+    program = nested(0)
+    program["body"]["at"] = {"anchor": "this"}
+    assert not is_valid(validator, program)
+
+
+def test_generated_prompt_doc_and_grammar_are_up_to_date():
+    # run python -m harness.dsl.docs_gen and python -m harness.dsl.grammar_gen after changing vocab.py
+    assert DOC_PATH.read_text(encoding="utf-8") == render_doc()
+    assert GRAMMAR_PATH.read_text(encoding="utf-8") == build_grammar()
+
+
+def test_grammar_allows_no_whitespace():
+    assert "space ::= \"\"" in build_grammar()
+
+
+def test_prompt_doc_names_every_word():
+    doc = render_doc()
+    for words in (vocab.ELEMENTS, vocab.TAGS, vocab.STATES, vocab.LOOKS, vocab.EFFECTS):
+        for word in words:
+            assert word in doc, word

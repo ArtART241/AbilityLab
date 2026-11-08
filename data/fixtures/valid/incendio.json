@@ -5,7 +5,7 @@
     "vfx": "sparks"
   },
   "body": {
-    "type": "zone",
+    "type": "burst",
     "at": {
       "anchor": "wand_tip"
     },
@@ -14,31 +14,23 @@
       "angle": 40,
       "length": 6
     },
-    "duration": 0
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "start"
-      },
-      "actions": [
-        {
-          "effect": "damage",
-          "target": {
-            "select": "occupants"
-          },
-          "amount": 15,
-          "element": "fire"
+    "on_start": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "occupants"
         },
-        {
-          "effect": "apply_state",
-          "target": {
-            "select": "occupants"
-          },
-          "state": "burning",
-          "duration": 5
-        }
-      ]
-    }
-  ]
+        "amount": 15
+      },
+      {
+        "effect": "apply_state",
+        "target": {
+          "select": "occupants"
+        },
+        "state": "burning",
+        "duration": 5
+      }
+    ],
+    "look": "cloud"
+  }
 }

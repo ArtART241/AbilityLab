@@ -14,5 +14,13 @@
   {
     "description": "Breathe a short cone of fire that sets everything in front of me ablaze.",
     "fixture": "incendio"
+  },
+  {
+    "description": "Throw a trap that lands and stays for ten seconds. When someone steps on it, it fires three homing sparks at enemies.",
+    "fixture": "spark_trap"
+  },
+  {
+    "description": "A frost sentinel floating where I aim for twenty seconds. Every two seconds it fires a homing bolt, and wherever a bolt hits it leaves an icy patch that slows anyone who walks in.",
+    "fixture": "frost_sentinel"
   }
 ]

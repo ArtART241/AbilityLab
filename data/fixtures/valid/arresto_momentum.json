@@ -8,28 +8,21 @@
     "at": {
       "anchor": "wand_tip"
     },
-    "speed": 40
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "hit"
-      },
-      "actions": [
-        {
-          "effect": "apply_state",
-          "target": {
-            "select": "subject",
-            "filter": {
-              "tags_all": [
-                "Creature"
-              ]
-            }
-          },
-          "state": "petrified",
-          "duration": 8
-        }
-      ]
-    }
-  ]
+    "speed": 40,
+    "on_hit": [
+      {
+        "effect": "apply_state",
+        "target": {
+          "select": "subject",
+          "filter": {
+            "tags": [
+              "Creature"
+            ]
+          }
+        },
+        "state": "petrified",
+        "duration": 8
+      }
+    ]
+  }
 }

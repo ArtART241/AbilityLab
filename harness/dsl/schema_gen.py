@@ -1,9 +1,14 @@
-"""Generate the Spell DSL JSON Schema from vocab.py.
+"""Generate the Spell DSL v0.3 JSON Schema from vocab.py.
 
-The depth limit is enforced structurally: every definition on the spawn path
-(spell, trigger, action, spawn) exists once per level (spell_1, spell_2, ...),
-and the deepest level's actions have no spawn. The schema therefore has no
-recursive $ref, which both the depth guarantee and the grammar need.
+The idea (docs/dsl-v0.3-draft.md): what constrained decoding should guarantee goes into the
+schema. So the schema is unrolled by context: every body, event and nesting level gets its own
+definitions, and each place in a program offers only what works there. `on_hit` exists only on
+bodies that can hit, `subject` only in events that have one, `occupants` only on zones and
+bursts. The depth limit works the same way: the deepest level's actions have no spawn, so the
+schema has no recursive $ref.
+
+Keys are listed required first, then optional, because llama.cpp's grammar emits them in that
+order; fixtures and few-shot examples follow it too.
 
 Usage:
     python -m harness.dsl.schema_gen           write schema/spell.schema.json
@@ -18,11 +23,62 @@ from pathlib import Path
 from typing import Any
 
 from harness.dsl import vocab
-from harness.dsl.vocab import (
-    Bool, Enum, Field, Int, ListOf, Num, Ref, Struct, Text, Union, ValueType,
-)
+from harness.dsl.vocab import Int, Num
 
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "schema" / "spell.schema.json"
+
+# Who an effect can target, per context. Only what makes sense there can be written.
+TARGETS = {
+    "self": ("caster",),
+    "body": ("area", "nearest", "caster"),
+    "body_subject": ("subject", "area", "nearest", "caster"),
+    "zone": ("occupants", "nearest", "caster"),
+    "zone_subject": ("subject", "occupants", "nearest", "caster"),
+}
+
+CAST_BODIES = ("self", "projectile", "ray", "burst", "orb", "zone", "barrier")
+SPAWNED_BODIES = ("projectile", "ray", "orb", "zone", "barrier")  # not `self` (nothing to spawn), not `burst` (use `area`)
+
+
+# --- value helpers ----------------------------------------------------------------
+
+def number(name: str) -> dict:
+    t = vocab.NUMBERS[name]
+    kind = "integer" if isinstance(t, Int) else "number"
+    assert isinstance(t, (Int, Num))
+    return {"type": kind, "minimum": t.min, "maximum": t.max}
+
+
+def enum(values) -> dict:
+    return {"enum": list(values)}
+
+
+def const(value) -> dict:
+    return {"const": value}
+
+
+def flag() -> dict:
+    return {"enum": [True]}  # a flag is there or left out, so there's one way to say "no"
+
+
+def list_of(item: dict, max_items: int, unique: bool = False) -> dict:
+    schema = {"type": "array", "items": item, "minItems": 1, "maxItems": max_items}
+    if unique:
+        schema["uniqueItems"] = True
+    return schema
+
+
+def obj(required: dict, optional: dict | None = None) -> dict:
+    """Required keys first, because llama.cpp's grammar emits them in that order."""
+    return {
+        "type": "object",
+        "properties": {**required, **(optional or {})},
+        "required": list(required),
+        "additionalProperties": False,
+    }
+
+
+HEX = {"type": "string", "pattern": vocab.HEX_PATTERN, "minLength": 7, "maxLength": 7}
 
 
 class _Generator:
@@ -30,108 +86,222 @@ class _Generator:
         self.max_depth = max_depth
         self.defs: dict[str, Any] = {}
 
-    # --- names --------------------------------------------------------------------
+    def ref(self, name: str, make) -> dict:
+        if name not in self.defs:
+            self.defs[name] = {}  # placeholder, guards against re-entry
+            self.defs[name] = make()
+        return {"$ref": f"#/$defs/{name}"}
 
-    def _def_name(self, name: str, level: int) -> str:
-        return f"{name}_{level}" if name in vocab.DEPTH_SCOPED else name
+    # --- small parts ------------------------------------------------------------
 
-    def ref(self, name: str, level: int) -> dict:
-        def_name = self._def_name(name, level)
-        if def_name not in self.defs:
-            self.defs[def_name] = {}  # placeholder, guards against re-entry
-            self.defs[def_name] = self._definition(name, level)
-        return {"$ref": f"#/$defs/{def_name}"}
+    def filter(self) -> dict:
+        return self.ref("filter", lambda: obj({}, {
+            "tags": list_of(enum(vocab.TAGS), len(vocab.TAGS), unique=True),  # any of these
+            "states": list_of(enum(vocab.STATES), len(vocab.STATES), unique=True),  # any of these
+            "exclude_caster": flag(),
+        }))
 
-    # --- definitions ------------------------------------------------------------
+    def selector(self, kind: str) -> dict:
+        fields = {"caster": {}, "subject": {}, "occupants": {},
+                  "area": {"radius": number("area_radius")}, "nearest": {"range": number("nearest_range")}}[kind]
+        optional = None if kind == "caster" else {"filter": self.filter()}
+        return self.ref(f"select_{kind}", lambda: obj({"select": const(kind), **fields}, optional))
 
-    def _definition(self, name: str, level: int) -> dict:
-        if name == "action":
-            return self._action(level)
-        item = vocab.DEFINITIONS[name]
-        if isinstance(item, Union):
-            return self._union(item)
-        return self.struct(item, level)
+    def target(self, context: str) -> dict:
+        kinds = TARGETS[context]
+        if len(kinds) == 1:
+            return self.selector(kinds[0])
+        return self.ref(f"target_{context}", lambda: {"oneOf": [self.selector(k) for k in kinds]})
 
-    def _action(self, level: int) -> dict:
-        variants = [self._variant_ref(vocab.EFFECT, v) for v in vocab.EFFECT.variants]
-        variants.append(self.ref("set_motion_action", level))
-        if level < self.max_depth:
-            variants.append(self.ref("spawn_action", level))
-        return {"oneOf": variants}
+    def placement(self, level: int) -> dict:
+        anchors = list(vocab.ANCHORS) + (["this"] if level > 0 else [])
+        offset = self.ref("offset", lambda: obj({}, {"forward": number("offset"), "up": number("offset")}))
+        fixed = obj({"anchor": enum(anchors)}, {"offset": offset})
+        # at a target found when the body appears; offsets go by that target's facing
+        at_target = obj({"anchor": const("nearest"), "range": number("nearest_range")},
+                        {"filter": self.filter(), "offset": offset})
+        return self.ref(f"placement_{level}", lambda: {"oneOf": [fixed, at_target]})
 
-    def _union(self, union: Union) -> dict:
-        schema: dict[str, Any] = {}
-        if union.doc:
-            schema["description"] = union.doc
-        schema["oneOf"] = [self._variant_ref(union, v) for v in union.variants]
-        return schema
+    def shape(self) -> dict:
+        return self.ref("shape", lambda: {"oneOf": [
+            obj({"kind": const("sphere"), "radius": number("shape_radius")}),
+            obj({"kind": const("cone"), "angle": number("cone_angle"), "length": number("cone_length")}),
+            obj({"kind": const("box"), "width": number("box_size"), "height": number("box_size"), "depth": number("box_size")}),
+            obj({"kind": const("ring"), "inner": number("ring_inner"), "width": number("thin")}),  # can't be inside out
+            obj({"kind": const("line"), "length": number("line_length"), "width": number("thin")}),
+            obj({"kind": const("disc"), "radius": number("shape_radius")}),
+        ]})
 
-    def _variant_ref(self, union: Union, variant: Struct) -> dict:
-        def_name = f"{union.name}_{variant.name}"
-        if def_name not in self.defs:
-            self.defs[def_name] = self.struct(variant, level=0, tag=(union.tag, variant.name))
-        return {"$ref": f"#/$defs/{def_name}"}
+    def formation(self) -> dict:
+        count = number("count")  # a formation always has several; without one there's one
+        return self.ref("formation", lambda: {"oneOf": [
+            obj({"kind": const("ring"), "count": count, "radius": number("formation_radius")}),
+            obj({"kind": const("line"), "count": count, "spacing": number("spacing")}),
+            obj({"kind": const("fan"), "count": count, "angle": number("fan_angle")}),
+            obj({"kind": const("random"), "count": count, "radius": number("formation_radius")}),
+        ]})
 
-    def struct(self, struct: Struct, level: int, tag: tuple[str, str] | None = None) -> dict:
-        properties: dict[str, Any] = {}
-        required: list[str] = []
-        if tag:
-            properties[tag[0]] = {"const": tag[1]}
-            required.append(tag[0])
-        for field in struct.fields:
-            properties[field.name] = self._field(field, level)
-            if field.required:
-                required.append(field.name)
-        schema: dict[str, Any] = {"type": "object"}
-        if struct.doc:
-            schema["description"] = struct.doc
-        schema["properties"] = properties
-        schema["required"] = required
-        schema["additionalProperties"] = False
-        return schema
+    def motion(self) -> dict:
+        return self.ref("motion", lambda: {"oneOf": [
+            obj({"kind": const("seek"), "range": number("seek_range"), "turn_rate": enum(vocab.LEVELS)},
+                {"filter": self.filter()}),
+            obj({"kind": const("orbit"), "anchor": enum(vocab.MOTION_ANCHORS), "angular_speed": number("angular_speed")}),
+            obj({"kind": const("return"), "after_distance": number("after_distance")}),
+        ]})
 
-    def _field(self, field: Field, level: int) -> dict:
-        schema = self.value(field.type, level)
-        if field.doc:
-            schema = {**schema, "description": field.doc}
-        if field.default is not None:
-            schema = {**schema, "default": field.default}
-        return schema
+    def light(self) -> dict:
+        return self.ref("light", lambda: obj({"color": HEX, "intensity": enum(vocab.LEVELS),
+                                               "radius": number("light_radius")}))
 
-    def value(self, t: ValueType, level: int) -> dict:
-        if isinstance(t, Num):
-            return {"type": "number", "minimum": t.min, "maximum": t.max}
-        if isinstance(t, Int):
-            return {"type": "integer", "minimum": t.min, "maximum": t.max}
-        if isinstance(t, Enum):
-            return {"enum": list(t.values)}
-        if isinstance(t, Bool):
-            return {"type": "boolean"}
-        if isinstance(t, Text):
-            schema = {"type": "string", "minLength": t.min_len, "maxLength": t.max_len}
-            if t.pattern:
-                schema["pattern"] = t.pattern
-            return schema
-        if isinstance(t, Ref):
-            return self.ref(t.name, level + 1 if t.deeper else level)
-        if isinstance(t, ListOf):
-            schema = {"type": "array", "items": self.value(t.item, level),
-                      "minItems": 1, "maxItems": t.max_items}
-            if t.unique:
-                schema["uniqueItems"] = True
-            return schema
-        raise TypeError(f"unknown value type: {t!r}")
+    # --- effects and actions ----------------------------------------------------
+
+    def effect(self, name: str, context: str) -> dict:
+        target = self.target(context)
+        params = {
+            "damage": {"amount": number("amount")},
+            "heal": {"amount": number("amount")},
+            "apply_state": {"state": enum(vocab.STATES), "duration": number("state_duration")},
+            "remove_state": {"state": enum(vocab.STATES)},
+            "impulse": {"direction": enum(vocab.IMPULSE_DIRECTIONS), "strength": number("strength")},
+            "carry": {"to": enum(vocab.CARRY_TO), "speed": number("carry_speed"),
+                      "lift": number("lift"), "stop_distance": number("stop_distance")},
+            "teleport": {"to": enum(vocab.TELEPORT_TO)},
+            "modify_property": {"property": enum(vocab.PROPERTIES),
+                                "factor": number("factor"), "duration": number("modify_duration")},
+            "destroy": {},
+            "kill": {},
+        }[name]
+        optional = {"wobble": enum(vocab.WOBBLE)} if name == "carry" else None
+        return self.ref(f"effect_{name}_{context}",
+                        lambda: obj({"effect": const(name), "target": target, **params}, optional))
+
+    def actions(self, context: str, level: int, projectile: bool = False) -> dict:
+        """The list an event runs. set_motion only on projectiles; spawn only above the deepest level."""
+        def make():
+            names = vocab.EFFECTS_ON_CASTER if context == "self" else vocab.EFFECTS
+            variants = [self.effect(name, context) for name in names]
+            if projectile:
+                variants.append(self.ref("set_motion", lambda: obj({"set_motion": self.motion()})))
+            if level < self.max_depth and context != "self":
+                variants.append(self.spawn(level + 1))
+            return list_of({"oneOf": variants}, vocab.MAX_ACTIONS)
+        return self.ref(f"actions_{context}_{level}{'_p' if projectile else ''}", make)
+
+    def spawn(self, level: int) -> dict:
+        def make():
+            return obj({"spawn": {"oneOf": [self.body(kind, level) for kind in SPAWNED_BODIES]}})
+        return self.ref(f"spawn_{level}", make)
+
+    # --- bodies -----------------------------------------------------------------
+
+    def timed(self, key: str, value: dict, context: str, level: int, projectile: bool) -> dict:
+        return obj({key: value, "do": self.actions(context, level, projectile)})
+
+    def body(self, kind: str, level: int) -> dict:
+        return self.ref(f"body_{kind}_{level}", lambda: self._body(kind, level))
+
+    def _body(self, kind: str, level: int) -> dict:
+        at = self.placement(level)
+        light = self.light()
+        look = enum(vocab.LOOKS)
+        if kind == "self":
+            return obj({"type": const("self"), "on_start": self.actions("self", level)})
+        if kind == "ray":
+            return obj(
+                {"type": const("ray"), "at": at, "range": number("ray_range"),
+                 "on_hit": self.actions("body_subject", level)},
+                {"direction": enum(vocab.BODY_DIRECTIONS), "look": look},
+            )
+        if kind == "burst":
+            return obj(
+                {"type": const("burst"), "at": at, "shape": self.shape(), "on_start": self.actions("zone", level)},
+                {"falloff": enum(["linear"]), "look": look},
+            )
+        if kind == "projectile":
+            plain = self.actions("body", level, projectile=True)
+            subject = self.actions("body_subject", level, projectile=True)
+            return obj(
+                {"type": const("projectile"), "at": at, "speed": number("speed")},
+                {
+                    "direction": enum(vocab.BODY_DIRECTIONS),
+                    "gravity": number("gravity"),
+                    "max_range": number("max_range"),
+                    "lifetime": number("projectile_lifetime"),
+                    "formation": self.formation(),
+                    "motion": self.motion(),
+                    "radius": number("projectile_radius"),  # how wide it hits
+                    "bounce": number("bounce"),
+                    "pierce": number("pierce"),
+                    "stick_on_impact": flag(),
+                    "aim_assist": enum(vocab.AIM_ASSIST),
+                    "look": look,
+                    "light": light,
+                    "on_start": plain,
+                    "on_hit": subject,
+                    "on_stop": obj({"when": list_of(enum(vocab.STOP_WHEN), 2, unique=True)}, {"do": plain}),
+                    "on_expire": plain,
+                    "on_after": self.timed("time", number("time"), "body", level, True),
+                    "on_every": self.timed("interval", number("interval"), "body", level, True),
+                    "on_near": obj({"range": number("near_range"), "do": subject}, {"filter": self.filter()}),
+                    "on_recast": plain,
+                },
+            )
+        if kind == "orb":
+            plain = self.actions("body", level)
+            return obj(
+                {"type": const("orb"), "at": at, "lifetime": number("orb_lifetime")},
+                {
+                    "follows_anchor": flag(),
+                    "look": look,
+                    "light": light,
+                    "on_start": plain,
+                    "on_expire": plain,
+                    "on_after": self.timed("time", number("time"), "body", level, False),
+                    "on_every": self.timed("interval", number("interval"), "body", level, False),
+                    "on_near": obj({"range": number("near_range"), "do": self.actions("body_subject", level)},
+                                   {"filter": self.filter()}),
+                    "on_recast": plain,
+                },
+            )
+        if kind == "zone":
+            plain = self.actions("zone", level)
+            return obj(
+                {"type": const("zone"), "at": at, "shape": self.shape(), "duration": number("zone_duration")},
+                {
+                    "falloff": enum(["linear"]),
+                    "follows_anchor": flag(),
+                    "look": look,
+                    "light": light,
+                    "on_start": plain,
+                    "on_enter": obj({"do": self.actions("zone_subject", level)}, {"filter": self.filter()}),
+                    "on_every": self.timed("interval", number("interval"), "zone", level, False),
+                    "on_after": self.timed("time", number("time"), "zone", level, False),
+                    "on_expire": plain,
+                    "on_recast": plain,
+                },
+            )
+        if kind == "barrier":
+            plain = self.actions("body", level)
+            return obj(
+                {"type": const("barrier"), "at": at, "shape": self.shape(), "lifetime": number("barrier_lifetime"),
+                 "blocks": list_of(enum(vocab.BLOCKABLE), len(vocab.BLOCKABLE), unique=True)},
+                {"follows_anchor": flag(), "look": look, "light": light,
+                 "on_start": plain, "on_expire": plain, "on_recast": plain},
+            )
+        raise ValueError(kind)
 
 
 def build_schema(max_depth: int = vocab.MAX_DEPTH) -> dict:
-    """The full schema; the root is spell level 0, written inline."""
     gen = _Generator(max_depth)
-    root = gen.struct(vocab.SPELL, level=0)
+    style = gen.ref("style", lambda: obj({"element": enum(vocab.ELEMENTS)}, {"color": HEX, "vfx": enum(vocab.VFX)}))
+    bodies = [gen.body(kind, 0) for kind in CAST_BODIES]
+    low, high = vocab.NAME_LENGTH
+    root = obj({"name": {"type": "string", "minLength": low, "maxLength": high}, "style": style, "body": {"oneOf": bodies}})
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "Spell",
         "description": (
-            "Spell DSL v0.1, generated from harness/dsl/vocab.py - do not edit by hand. "
+            "Spell DSL v0.3, generated from harness/dsl/vocab.py - do not edit by hand. "
             f"Max nesting depth {max_depth}. Units: metres, seconds, m/s, degrees."
         ),
         **root,

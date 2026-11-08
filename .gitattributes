@@ -10,3 +10,4 @@
 *.h    text
 *.cs   text
 *.ini  text
+*.gbnf text eol=lf

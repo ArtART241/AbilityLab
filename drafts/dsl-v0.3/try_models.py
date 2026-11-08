@@ -31,7 +31,7 @@ sys.path.insert(0, str(HERE))
 from harness.backends.llama_server import LlamaServerBackend, parse_stream  # noqa: E402
 from gbnf import build_grammar  # noqa: E402
 from harness.dsl.fence import split_fence  # noqa: E402
-from harness.run import DEFAULT_SAMPLING  # noqa: E402
+from harness.sampling import DEFAULT_SAMPLING  # noqa: E402
 from cap import cap_numbers  # noqa: E402
 from schema_prototype import build_schema  # noqa: E402
 

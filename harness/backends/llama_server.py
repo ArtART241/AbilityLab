@@ -103,15 +103,19 @@ class LlamaServerBackend:
             }
         return self._info
 
-    def generate(self, messages: list[dict], schema: dict | None, sampling: dict) -> Completion:
-        """schema=None decodes freely; with a schema, the grammar constrains the output."""
+    def generate(self, messages: list[dict], schema: dict | None, sampling: dict, grammar: str | None = None) -> Completion:
+        """Free decoding without schema and grammar. With a grammar (grammar_gen.py), it constrains
+        the output and the schema isn't sent; with only a schema, llama.cpp builds its own grammar
+        from it, which allows whitespace."""
         body = {
             "messages": messages,
             "stream": True,
             "cache_prompt": True,
             **sampling,
         }
-        if schema is not None:
+        if grammar is not None:
+            body["grammar"] = grammar
+        elif schema is not None:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "spell", "schema": schema}}
 
         started = time.perf_counter()

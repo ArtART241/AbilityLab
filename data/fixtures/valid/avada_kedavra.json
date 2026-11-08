@@ -10,28 +10,14 @@
       "anchor": "wand_tip"
     },
     "speed": 60,
-    "modifiers": {
-      "aim_assist": "strong"
-    }
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "hit"
-      },
-      "actions": [
-        {
-          "effect": "kill",
-          "target": {
-            "select": "subject",
-            "filter": {
-              "tags_all": [
-                "Creature"
-              ]
-            }
-          }
+    "aim_assist": "strong",
+    "on_hit": [
+      {
+        "effect": "kill",
+        "target": {
+          "select": "subject"
         }
-      ]
-    }
-  ]
+      }
+    ]
+  }
 }

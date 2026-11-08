@@ -4,7 +4,8 @@ The packaged game can't reach schema/ or prompts/, so it gets generated copies i
 Unreal project, staged as loose files (DefaultGame.ini). The same schema and prompt as in the
 harness, so the game asks the model exactly what the experiments ask (spec §2).
 
-    spell.schema.json  the generated schema, for L1 and constrained decoding
+    spell.schema.json  the generated schema, for L1
+    spell.gbnf         the grammar for constrained decoding, without whitespace (decided 08.11.2026)
     runtime.json       the static prompt messages, sampling and the entity budget
 
 Usage:
@@ -19,9 +20,10 @@ import sys
 from pathlib import Path
 
 from harness.dsl import vocab
+from harness.dsl.grammar_gen import build_grammar
 from harness.dsl.schema_gen import build_schema, render
 from harness.prompt import hash_of, static_messages
-from harness.run import DEFAULT_SAMPLING
+from harness.sampling import DEFAULT_SAMPLING
 
 GAME_DATA = Path(__file__).resolve().parents[1] / "AbilityLab" / "Content" / "SpellData"
 
@@ -36,6 +38,7 @@ def game_files() -> dict[str, str]:
     }
     return {
         "spell.schema.json": render(build_schema()),
+        "spell.gbnf": build_grammar(),
         "runtime.json": json.dumps(runtime, indent=2, ensure_ascii=False) + "\n",
     }
 

@@ -11,31 +11,23 @@
       "anchor": "wand_tip"
     },
     "range": 25,
-    "direction": "view"
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "hit"
-      },
-      "actions": [
-        {
-          "effect": "carry",
-          "target": {
-            "select": "subject",
-            "filter": {
-              "tags_all": [
-                "Movable"
-              ]
-            }
-          },
-          "to": "caster",
-          "speed": 6,
-          "lift": 0.5,
-          "stop_distance": 1.5,
-          "wobble": "low"
-        }
-      ]
-    }
-  ]
+    "on_hit": [
+      {
+        "effect": "carry",
+        "target": {
+          "select": "subject",
+          "filter": {
+            "tags": [
+              "Movable"
+            ]
+          }
+        },
+        "to": "caster",
+        "speed": 6,
+        "lift": 0.5,
+        "stop_distance": 1.5,
+        "wobble": "low"
+      }
+    ]
+  }
 }

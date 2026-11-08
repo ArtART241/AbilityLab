@@ -1,7 +1,12 @@
-"""Generate the vocabulary doc for the prompt (prompts/vocab_doc.md) from vocab.py.
+"""Generate the prompt's language section (prompts/vocab_doc.md) from its template and vocab.py.
 
-Compact on purpose: this text is part of every prompt, so every word costs tokens and
-latency. The field order is the order the grammar enforces (see vocab.py).
+The prose is written by hand in prompts/vocab_doc.template.md, because it explains the language
+to a model and has to read well. Every word list and number range in it is a placeholder,
+filled in from vocab.py, so the prompt can't name a word or a range the schema doesn't have:
+    <<ELEMENTS>>     a word list from vocab.py, written a|b|c
+    <<speed>>        a range from vocab.NUMBERS, written 1..80, or "whole 2..8" for whole numbers
+    <<MAX_ACTIONS>>  a number from vocab.py
+The doc is part of every prompt, so every word costs tokens and time.
 
 Usage:
     python -m harness.dsl.docs_gen           write prompts/vocab_doc.md
@@ -10,80 +15,42 @@ Usage:
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
 from harness.dsl import vocab
-from harness.dsl.vocab import Bool, Enum, Field, Int, ListOf, Num, Ref, Struct, Text, Union, ValueType
+from harness.dsl.vocab import Int
 
-DOC_PATH = Path(__file__).resolve().parents[2] / "prompts" / "vocab_doc.md"
-
-
-def _type(t: ValueType) -> str:
-    if isinstance(t, Num):
-        return f"number {t.min:g}..{t.max:g}"
-    if isinstance(t, Int):
-        return f"integer {t.min}..{t.max}"
-    if isinstance(t, Enum):
-        return "|".join(t.values)
-    if isinstance(t, Bool):
-        return "true|false"
-    if isinstance(t, Text):
-        return "hex color like #FF7A1A" if t.pattern else f"text, up to {t.max_len} characters"
-    if isinstance(t, Ref):
-        return t.name
-    if isinstance(t, ListOf):
-        return f"list of ({_type(t.item)}), up to {t.max_items}"
-    raise TypeError(f"unknown value type: {t!r}")
+PROMPTS = Path(__file__).resolve().parents[2] / "prompts"
+TEMPLATE_PATH = PROMPTS / "vocab_doc.template.md"
+DOC_PATH = PROMPTS / "vocab_doc.md"
+PLACEHOLDER = re.compile(r"<<([A-Za-z_]+)>>")
 
 
-def _field(field: Field) -> str:
-    text = f"{field.name}{'' if field.required else '?'}: {_type(field.type)}"
-    notes = []
-    if field.default is not None:
-        default = str(field.default).lower() if isinstance(field.default, bool) else field.default
-        notes.append(f"default {default}")
-    if field.doc:
-        notes.append(field.doc)
-    return f"{text} ({'; '.join(notes)})" if notes else text
+def describe_number(name: str) -> str:
+    t = vocab.NUMBERS[name]
+    span = f"{t.min:g}..{t.max:g}"
+    return f"whole {span}" if isinstance(t, Int) else span
 
 
-def _fields(struct: Struct) -> str:
-    return "{ " + ", ".join(_field(f) for f in struct.fields) + " }" if struct.fields else ""
-
-
-def _struct(struct: Struct) -> str:
-    doc = f"  // {struct.doc}" if struct.doc else ""
-    return f"**{struct.name}**: {_fields(struct)}{doc}"
-
-
-def _union(union: Union) -> list[str]:
-    doc = f" {union.doc}" if union.doc else ""
-    lines = [f"**{union.name}**: an object whose `{union.tag}` is one of:{doc}"]
-    for variant in union.variants:
-        note = f"  // {variant.doc}" if variant.doc else ""
-        lines.append(f"- `{variant.name}` {_fields(variant)}{note}".rstrip())
-    return lines
+def describe(name: str) -> str:
+    if name in vocab.NUMBERS:
+        return describe_number(name)
+    value = getattr(vocab, name, None)
+    if name == "INCLUDES_CASTER":
+        words = [f"`{w}`" for w in value]
+        return ", ".join(words[:-1]) + " and " + words[-1]
+    if isinstance(value, tuple) and all(isinstance(v, str) for v in value):
+        return "|".join(value)
+    if isinstance(value, int):
+        return str(value)
+    raise KeyError(f"unknown placeholder <<{name}>> in {TEMPLATE_PATH.name}")
 
 
 def render() -> str:
-    lines = [
-        "# Spell language",
-        "",
-        "`field?` means optional. Leave optional fields out unless you need them. Units: metres, seconds, m/s, degrees.",
-        "",
-        _struct(vocab.SPELL),
-        "",
-        _struct(vocab.TRIGGER),
-        "",
-        "**action**: one of: an effect; `{ \"set_motion\": motion }`; `{ \"spawn\": { \"spell\": spell } }`",
-        "",
-    ]
-    for definition in (vocab.BODY, vocab.EFFECT, vocab.EVENT, vocab.SHAPE, vocab.FORMATION, vocab.MOTION, vocab.PROPERTY):
-        lines += _union(definition) + [""]
-    for definition in (vocab.STYLE, vocab.PLACEMENT, vocab.OFFSET, vocab.SELECTOR, vocab.FILTER, vocab.MODIFIERS):
-        lines += [_struct(definition)]
-    return "\n".join(lines) + "\n"
+    template = TEMPLATE_PATH.read_text(encoding="utf-8")
+    return PLACEHOLDER.sub(lambda m: describe(m.group(1)), template)
 
 
 def main(argv: list[str]) -> int:
@@ -96,7 +63,6 @@ def main(argv: list[str]) -> int:
     if argv:
         print("usage: python -m harness.dsl.docs_gen [--check]", file=sys.stderr)
         return 2
-    DOC_PATH.parent.mkdir(parents=True, exist_ok=True)
     DOC_PATH.write_text(text, encoding="utf-8", newline="\n")
     print(f"wrote {DOC_PATH}")
     return 0

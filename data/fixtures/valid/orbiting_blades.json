@@ -11,59 +11,48 @@
       "anchor": "caster"
     },
     "speed": 30,
-    "gravity": 0,
     "max_range": 40,
     "lifetime": 20,
-    "count": 5,
     "formation": {
       "kind": "ring",
+      "count": 5,
       "radius": 1.5
     },
     "motion": {
       "kind": "orbit",
       "anchor": "caster",
       "angular_speed": 2
-    }
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "target_in_range",
-        "range": 15,
+    },
+    "on_hit": [
+      {
+        "effect": "damage",
         "target": {
-          "select": "nearest",
-          "filter": {
-            "tags_all": [
-              "Enemy"
-            ]
-          }
-        }
-      },
-      "actions": [
+          "select": "subject"
+        },
+        "amount": 15
+      }
+    ],
+    "on_near": {
+      "range": 15,
+      "do": [
         {
           "set_motion": {
             "kind": "seek",
-            "target": {
-              "select": "subject"
-            },
-            "turn_rate": "high"
+            "range": 15,
+            "turn_rate": "high",
+            "filter": {
+              "tags": [
+                "Enemy"
+              ]
+            }
           }
         }
-      ]
-    },
-    {
-      "on": {
-        "event": "hit"
-      },
-      "actions": [
-        {
-          "effect": "damage",
-          "target": {
-            "select": "subject"
-          },
-          "amount": 15
-        }
-      ]
+      ],
+      "filter": {
+        "tags": [
+          "Enemy"
+        ]
+      }
     }
-  ]
+  }
 }

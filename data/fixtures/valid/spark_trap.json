@@ -1,0 +1,72 @@
+{
+  "name": "Spark Trap",
+  "style": {
+    "element": "lightning",
+    "vfx": "sparks"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 20,
+    "gravity": 1,
+    "on_hit": [
+      {
+        "spawn": {
+          "type": "zone",
+          "at": {
+            "anchor": "this"
+          },
+          "shape": {
+            "kind": "disc",
+            "radius": 3
+          },
+          "duration": 10,
+          "on_enter": {
+            "do": [
+              {
+                "spawn": {
+                  "type": "projectile",
+                  "at": {
+                    "anchor": "this"
+                  },
+                  "speed": 25,
+                  "formation": {
+                    "kind": "random",
+                    "count": 3,
+                    "radius": 1
+                  },
+                  "motion": {
+                    "kind": "seek",
+                    "range": 10,
+                    "turn_rate": "high",
+                    "filter": {
+                      "tags": [
+                        "Enemy"
+                      ]
+                    }
+                  },
+                  "on_hit": [
+                    {
+                      "effect": "damage",
+                      "target": {
+                        "select": "subject"
+                      },
+                      "amount": 15
+                    }
+                  ]
+                }
+              }
+            ],
+            "filter": {
+              "tags": [
+                "Creature"
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

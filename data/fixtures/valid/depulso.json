@@ -8,28 +8,21 @@
     "at": {
       "anchor": "wand_tip"
     },
-    "range": 25
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "hit"
-      },
-      "actions": [
-        {
-          "effect": "impulse",
-          "target": {
-            "select": "subject",
-            "filter": {
-              "tags_all": [
-                "Movable"
-              ]
-            }
-          },
-          "direction": "away_from_caster",
-          "strength": 12
-        }
-      ]
-    }
-  ]
+    "range": 25,
+    "on_hit": [
+      {
+        "effect": "impulse",
+        "target": {
+          "select": "subject",
+          "filter": {
+            "tags": [
+              "Movable"
+            ]
+          }
+        },
+        "direction": "away_from_caster",
+        "strength": 12
+      }
+    ]
+  }
 }

@@ -11,24 +11,15 @@
     },
     "speed": 20,
     "lifetime": 30,
-    "modifiers": {
-      "stick_on_impact": true
-    }
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "recast"
-      },
-      "actions": [
-        {
-          "effect": "teleport",
-          "target": {
-            "select": "caster"
-          },
-          "to": "this"
-        }
-      ]
-    }
-  ]
+    "stick_on_impact": true,
+    "on_recast": [
+      {
+        "effect": "teleport",
+        "target": {
+          "select": "caster"
+        },
+        "to": "this"
+      }
+    ]
+  }
 }

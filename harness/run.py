@@ -33,7 +33,7 @@ from harness.prompt import dynamic_message, hash_of, static_messages
 
 RUNS_DIR = Path(__file__).resolve().parents[1] / "runs"
 FREE, CONSTRAINED = "free", "constrained"
-DEFAULT_SAMPLING = {"temperature": 0.7, "top_p": 0.95, "max_tokens": 1024}  # the game uses the same (export_game.py)
+from harness.sampling import DEFAULT_SAMPLING  # noqa: E402  (the game uses the same, export_game.py)
 
 
 def load_descriptions(path: Path) -> list[dict]:

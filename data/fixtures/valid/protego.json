@@ -23,6 +23,6 @@
       "spells",
       "zones"
     ],
-    "follows_caster": true
+    "follows_anchor": true
   }
 }

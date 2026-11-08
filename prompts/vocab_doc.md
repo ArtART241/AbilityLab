@@ -1,73 +1,59 @@
 # Spell language
 
-`field?` means optional. Leave optional fields out unless you need them. Units: metres, seconds, m/s, degrees.
+`field?` means optional. `a|b|c` means one of these. `1..80` means any number in that range, decimals allowed. `whole 2..8` means a whole number. Units: metres, seconds, m/s, degrees.
 
-**spell**: { name: text, up to 40 characters (creative name, usually 1-4 words), style: style, body: body, properties?: list of (property), up to 3, triggers?: list of (trigger), up to 6 }
+**spell**: { name: text (creative, usually 1-4 words), style: { element: neutral|fire|ice|lightning|water|arcane|light|dark|earth|poison|wind, color?: hex like #FF7A1A, vfx?: sparks|smoke|glow|swirl }, body: one of the bodies }
 
-**trigger**: { on: event, actions: list of (action), up to 6 (run in listed order) }
+## Bodies
 
-**action**: one of: an effect; `{ "set_motion": motion }`; `{ "spawn": { "spell": spell } }`
+Every body has a `type`. Every body but `self` can have `look?`: what it looks like, one of sphere|ring|spear|shard|rock|bubble|string|blade|portal|beam|column|cloud. `actions` is a list of up to 6 effects, run in order.
 
-**body**: an object whose `type` is one of:
-- `self`   // No physical body; acts on/at the caster immediately.
-- `ray` { at: placement, range: number 1..40, direction?: view|toward_caster|away_from_caster|toward_subject|outward|inward|up|down (default view) }  // Instant line trace, hits the first object.
-- `projectile` { at: placement, speed: number 1..80, direction?: view|toward_caster|away_from_caster|toward_subject|outward|inward|up|down (default view), gravity?: number 0..2 (default 0), max_range?: number 1..100 (default 100), lifetime?: number 0.1..180, count?: integer 1..8 (default 1), formation?: formation, motion?: motion, modifiers?: modifiers }  // Moving object.
-- `orb` { at: placement, lifetime: number 0.1..300, motion?: stationary|follow (default stationary) }  // Static or attached object, e.g. a light source.
-- `zone` { at: placement, shape: shape, duration: number 0..30 (0 = instant burst), falloff?: none|linear (default none) }  // Area that affects everything inside.
-- `barrier` { at: placement, shape: shape, lifetime: number 0.5..30, blocks: list of (projectiles|spells|zones|creatures), up to 4, follows_caster?: true|false (default false) }  // Solid shape that blocks things.
+- `self`: acts on the caster at once. { on_start: actions }. Target only `caster`.
+- `projectile`: a moving object. { at, speed: 1..80, direction?: up|down (default: where the caster looks), gravity?: 0..2, max_range?: 1..100, lifetime?: 0.1..180, formation?, motion?, radius?: 0.5..10 (how wide it hits), bounce?: whole 1..10, pierce?: whole 1..20, stick_on_impact?: true, aim_assist?: weak|strong, light?, on_start?: actions, on_hit?: actions, on_stop?: { when: list of impact|max_range, do?: actions }, on_expire?: actions, on_after?: { time: 0.1..30, do: actions }, on_every?: { interval: 0.1..10, do: actions }, on_near?: { range: 1..30, do: actions, filter? }, on_recast?: actions }
+- `ray`: an instant line that hits the first thing. { at, range: 1..40, on_hit: actions, direction?: up|down }
+- `burst`: hits everything in a shape once, right away. { at, shape, on_start: actions, falloff?: linear }. Only as the cast spell, not spawned.
+- `zone`: an area that lasts. { at, shape, duration: 0.1..30, falloff?: linear, follows_anchor?: true, light?, on_start?: actions, on_enter?: { do: actions, filter? }, on_every?, on_after?, on_expire?: actions, on_recast?: actions }
+- `orb`: an object that stays in place or stays with its anchor, e.g. a light. { at, lifetime: 0.1..300, follows_anchor?: true, light?, on_start?, on_expire?, on_after?, on_every?, on_near?, on_recast? }
+- `barrier`: a solid shape that blocks things. { at, shape, lifetime: 0.5..30, blocks: list of projectiles|spells|zones|creatures, follows_anchor?: true, light?, on_start?, on_expire?, on_recast? }
 
-**effect**: an object whose `effect` is one of:
-- `damage` { target: selector, amount: integer 1..100, element?: neutral|fire|ice|lightning|water|arcane|light (defaults to style.element) }
-- `heal` { target: selector, amount: integer 1..100 }
-- `apply_state` { target: selector, state: burning|frozen|wet|petrified|slowed|levitating|asleep, duration: number 0.5..30 }
-- `remove_state` { target: selector, state: burning|frozen|wet|petrified|slowed|levitating|asleep }
-- `impulse` { target: selector, direction: view|toward_caster|away_from_caster|toward_subject|outward|inward|up|down, strength: number 0..20 }
-- `carry` { target: selector, to: caster|aim_point|this, speed: number 1..15, lift: number 0..3, stop_distance: number 0.5..5, wobble?: none|low|high (default none) }
-- `teleport` { target: selector, to: this|aim_point|subject|caster }
-- `modify_property` { target: selector, property: scale|mass|gravity|speed, factor: number 0.25..4, duration: number 1..30 }
-- `destroy` { target: selector }
-- `kill` { target: selector }
+`on_hit` fires when it hits something. `on_stop` when it stops at one of `when`. `on_expire` when its time or range runs out. `on_near` when something comes within `range`. `on_enter` when something enters the zone. `on_recast` when the player casts again.
 
-**event**: an object whose `event` is one of:
-- `start`
-- `hit`
-- `stop`
-- `expire`
-- `after` { time: number 0.1..30 }
-- `every` { interval: number 0.1..10 }
-- `enter`
-- `target_in_range` { range: number 1..30, target: selector }
-- `recast`
+## Targets
 
-**shape**: an object whose `kind` is one of:
-- `sphere` { radius: number 0.5..10 }
-- `cone` { angle: integer 10..120, length: number 1..15 }
-- `box` { width: number 0.2..15, height: number 0.2..15, depth: number 0.2..15 }
-- `ring` { inner: number 0..10, outer: number 0..10 }
-- `line` { length: number 1..30, width: number 0.2..3 }
-- `disc` { radius: number 0.5..10 }  // flat, e.g. a shield or a ground circle
+Every effect has a `target`, one of:
+- `{ select: caster }`: the one who cast the spell.
+- `{ select: subject, filter? }`: what was hit, entered the zone or came near. Only in `on_hit`, `on_enter`, `on_near`.
+- `{ select: occupants, filter? }`: everything inside this `zone` or `burst`.
+- `{ select: area, radius: 0.5..10, filter? }`: everything around this `projectile`, `ray`, `orb` or `barrier`, or around the point it hit.
+- `{ select: nearest, range: 1..30, filter? }`: the closest thing within range.
 
-**formation**: an object whose `kind` is one of: Laid out around the body's `at`.
-- `single`
-- `ring` { radius: number 0.5..10 }
-- `line` { spacing: number 0.2..10 }
-- `fan` { angle: integer 10..360 }
-- `random` { radius: number 0.5..10 }
+filter: { tags?: any of Creature|Enemy|Ally|Movable|Destructible|Flammable|Conductive|Attack, states?: any of the states, exclude_caster?: true }. `Attack` means an enemy's attack on its way, such as a hostile projectile.
 
-**motion**: an object whose `kind` is one of:
-- `straight`
-- `seek` { target: selector, turn_rate: low|medium|high }
-- `orbit` { anchor: caster|subject|aim_point, angular_speed: number 0.5..10 }
-- `follow` { anchor: caster|subject|aim_point, offset?: offset }
-- `return` { after_distance: number 1..40 }
-- `stationary`
+`occupants` and `area` include the caster for `damage`, `heal` and `remove_state`, and leave the caster out for every other effect. To change that, add `exclude_caster: true` to the filter, or add a second effect with the target `caster`.
 
-**property**: an object whose `kind` is one of: Attachable extras for any body.
-- `light` { color: hex color like #FF7A1A, intensity: low|medium|high, radius: number 1..30 }
+## Effects
 
-**style**: { element: neutral|fire|ice|lightning|water|arcane|light, color?: hex color like #FF7A1A (presentation only), vfx?: sparks|smoke|glow|swirl|none (presentation only) }
-**placement**: { anchor: caster|wand_tip|aim_point|this|subject, offset?: offset }  // Where a body appears. In a spawned spell, this and subject mean the parent body and the subject of the parent event.
-**offset**: { forward?: number -10..10 (default 0; metres along the anchor's facing), up?: number -10..10 (default 0; metres upward) }  // Position relative to the anchor.
-**selector**: { select: subject|occupants|caster|this|nearest, filter?: filter, range?: number 1..30 (search range for `nearest`) }
-**filter**: { tags_all?: list of (Creature|Enemy|Ally|Movable|Destructible|Flammable|Conductive), up to 7, tags_any?: list of (Creature|Enemy|Ally|Movable|Destructible|Flammable|Conductive), up to 7, states_any?: list of (burning|frozen|wet|petrified|slowed|levitating|asleep), up to 7, exclude_caster?: true|false (default false) }
-**modifiers**: { bounce?: integer 0..10 (default 0), pierce?: integer 0..5 (default 0), stick_on_impact?: true|false (default false), stop_on?: list of (impact|max_range), up to 2, aim_assist?: none|weak|strong (default none) }
+Every effect has `effect` and `target`.
+
+- `damage` { amount: whole 1..100 }: uses the spell's element.
+- `heal` { amount: whole 1..100 }
+- `apply_state` { state: burning|frozen|wet|petrified|slowed|levitating|asleep|rooted|invisible|poisoned, duration: 0.5..30 }. `rooted` means it can't move.
+- `remove_state` { state }
+- `impulse` { direction: view|toward_caster|away_from_caster|outward|inward|up|down, strength: 0..20 }: a physical push.
+- `carry` { to: caster|aim_point|this, speed: 1..15, lift: 0..3, stop_distance: 0.5..5, wobble?: low|high }: moves it there, then lets go.
+- `teleport` { to: aim_point|this|caster }
+- `modify_property` { property: scale|mass|gravity|speed, factor: 0.25..4, duration: 1..30 }
+- `destroy`: breaks what can be broken and dispels attacks, ignores the rest.
+- `kill`: kills creatures, ignores the rest.
+
+Besides effects, `actions` can hold:
+- `{ spawn: body }`: creates another body, any but `self` and `burst`. It has the spell's style. A spawned body can spawn once more, not deeper. Its `at` can also use the anchor `this`: where the parent is or what it hit.
+- `{ set_motion: motion }`: changes how this projectile moves. Only on a projectile.
+
+## Parts
+
+- at: { anchor: wand_tip|caster|aim_point, offset?: { forward?, up?: -50..50 } }, or at the closest thing found when the body appears: { anchor: nearest, range: 1..30, filter?, offset? }
+- shape, by `kind`: `sphere` { radius: 0.5..10 }, `disc` { radius: 0.5..10 }, `cone` { angle: whole 10..120, length: 1..15 }, `box` { width, height, depth: 0.2..15 }, `ring` { inner: 0..10, width: 0.2..3 }, `line` { length: 1..30, width: 0.2..3 }
+- formation, several projectiles, by `kind`: `ring` { count: whole 2..8, radius: 0.5..10 }, `line` { count, spacing: 0.2..10 }, `fan` { count, angle: whole 10..360 }, `random` { count, radius: 0.5..10 }
+- motion, by `kind`: `seek` { range: 1..30, turn_rate: low|medium|high, filter? }, `orbit` { anchor: caster|aim_point, angular_speed: 0.5..10 }, `return` { after_distance: 1..40 }
+- light: { color: hex, intensity: low|medium|high, radius: 1..30 }
