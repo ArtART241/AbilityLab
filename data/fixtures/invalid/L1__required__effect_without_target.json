@@ -8,20 +8,13 @@
     "at": {
       "anchor": "wand_tip"
     },
-    "speed": 35
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "hit"
-      },
-      "actions": [
-        {
-          "effect": "apply_state",
-          "state": "frozen",
-          "duration": 6
-        }
-      ]
-    }
-  ]
+    "speed": 35,
+    "on_hit": [
+      {
+        "effect": "apply_state",
+        "state": "frozen",
+        "duration": 6
+      }
+    ]
+  }
 }

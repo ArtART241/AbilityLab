@@ -19,7 +19,7 @@ def load(name: str) -> dict:
 
 def test_exact_match_counts_real_differences_only():
     a, b = load("glacius"), load("glacius")
-    b["body"]["gravity"] = 0  # a written-out default
+    b["body"]["at"]["offset"] = {}  # means the same as left out
     assert exact_match(a, b)
     b["body"]["speed"] = 20
     assert not exact_match(a, b)
@@ -65,9 +65,9 @@ def test_distance_is_symmetric():
 
 
 def test_vocabulary_terms_cover_nested_spells_and_skip_free_text():
-    terms = vocabulary_terms(load("bombarda"))
-    assert {"type=projectile", "type=zone", "effect=destroy", "event=hit", "spawn", "tags_all=Destructible"} <= terms
-    assert not any("Bombarda" in term or term.startswith("color=") for term in terms)
+    terms = vocabulary_terms(load("spark_trap"))
+    assert {"type=projectile", "type=zone", "effect=damage", "on_hit", "on_enter", "spawn", "tags=Enemy"} <= terms
+    assert not any("Spark Trap" in term or term.startswith("color=") for term in terms)
 
 
 def test_jaccard_of_identical_programs_is_one():

@@ -1,71 +1,36 @@
 {
-  "name": "Bouncing Orb",
+  "name": "Endless Sparks",
   "style": {
-    "element": "arcane",
-    "color": "#9B4DFF"
+    "element": "lightning"
   },
   "body": {
-    "type": "projectile",
+    "type": "orb",
     "at": {
-      "anchor": "wand_tip"
+      "anchor": "aim_point"
     },
-    "speed": 6,
-    "gravity": 0,
-    "lifetime": 7,
-    "modifiers": {
-      "bounce": 5
-    }
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "every",
-        "interval": 0.1
-      },
-      "actions": [
+    "lifetime": 30,
+    "on_every": {
+      "interval": 0.5,
+      "do": [
         {
           "spawn": {
-            "spell": {
-              "name": "Orb Pulse",
-              "style": {
-                "element": "arcane"
-              },
-              "body": {
-                "type": "zone",
-                "at": {
-                  "anchor": "this"
+            "type": "projectile",
+            "at": {
+              "anchor": "this"
+            },
+            "speed": 20,
+            "on_hit": [
+              {
+                "effect": "damage",
+                "target": {
+                  "select": "subject"
                 },
-                "shape": {
-                  "kind": "sphere",
-                  "radius": 4
-                },
-                "duration": 0
-              },
-              "triggers": [
-                {
-                  "on": {
-                    "event": "start"
-                  },
-                  "actions": [
-                    {
-                      "effect": "damage",
-                      "target": {
-                        "select": "occupants",
-                        "filter": {
-                          "tags_all": [
-                            "Enemy"
-                          ]
-                        }
-                      },
-                      "amount": 4
-                    }
-                  ]
-                }
-              ]
-            }
+                "amount": 5
+              }
+            ]
           }
         }
       ]
     }
-  ]
+  }
 }

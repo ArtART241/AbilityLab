@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from harness.dsl.salvage import CLAMPED, DROPPED_EMPTY, DROPPED_KEY, EXTRACTED, salvage
+from harness.dsl.salvage import DROPPED_EMPTY, DROPPED_KEY, EXTRACTED, salvage
 from harness.run import evaluate
 
 FIXTURES = Path(__file__).resolve().parents[2] / "data" / "fixtures"
@@ -14,8 +14,6 @@ REPAIRABLE = {
     "L0__json_syntax__markdown_fence": EXTRACTED,
     "L0__json_syntax__prose_before_json": EXTRACTED,
     "L1__additionalProperties__extra_key": DROPPED_KEY,
-    "L1__maximum__projectile_too_fast": CLAMPED,
-    "L2__empty_object__empty_offset": DROPPED_EMPTY,
 }
 INVALID = sorted((FIXTURES / "invalid").glob("*.json"))
 
@@ -57,43 +55,53 @@ def test_a_stray_closing_brace_after_the_object_is_removed():
     assert result.valid and kinds(result) == [EXTRACTED]
 
 
-def test_numbers_are_clamped_to_their_range_on_both_ends():
+def test_numbers_out_of_range_are_capped_by_validation_not_repaired():
+    # since v0.3 every validation caps numbers (decision 6), so salvage has nothing to do there
     program = load("glacius")
     program["body"]["speed"] = 500
-    program["triggers"][0]["actions"][0]["duration"] = 0.01
     result = salvage(json.dumps(program))
-    assert result.valid
+    assert result.valid and not result.repairs
     assert result.program["body"]["speed"] == 80
-    assert result.program["triggers"][0]["actions"][0]["duration"] == 0.5
-    assert kinds(result) == [CLAMPED, CLAMPED]
-
-
-def test_numbers_in_nested_spells_are_clamped():
-    program = load("bombarda")
-    nested = program["triggers"][0]["actions"][0]["spawn"]["spell"]
-    nested["triggers"][0]["actions"][0]["amount"] = 900
-    result = salvage(json.dumps(program))
-    assert result.valid
-    assert result.repairs[0].path == "$.triggers[0].actions[0].spawn.spell.triggers[0].actions[0].amount"
 
 
 def test_unknown_keys_are_dropped_at_every_depth_and_logged():
-    program = load("glacius")
+    program = load("spark_trap")
     program["mana_cost"] = 20
-    program["body"]["motion_details"] = {"x": 1}
-    program["triggers"][0]["actions"][0]["repeat"] = 3
+    program["body"]["trail"] = {"x": 1}
+    program["body"]["on_hit"][0]["spawn"]["on_enter"]["do"][0]["spawn"]["power"] = 3
     result = salvage(json.dumps(program))
     assert result.valid
-    assert {r.path for r in result.repairs} == {"$.mana_cost", "$.body.motion_details", "$.triggers[0].actions[0].repeat"}
+    assert {r.path for r in result.repairs} == {
+        "$.mana_cost", "$.body.trail", "$.body.on_hit[0].spawn.on_enter.do[0].spawn.power"}
 
 
-def test_empty_optional_list_is_dropped_but_empty_required_list_fizzles():
+def test_the_old_damage_element_is_dropped():
+    # v0.2 had damage.element; models kept writing it (38 times in the dev runs)
+    program = load("glacius")
+    program["body"]["on_hit"] = [{"effect": "damage", "target": {"select": "subject"}, "amount": 10, "element": "ice"}]
+    result = salvage(json.dumps(program))
+    assert result.valid and kinds(result) == [DROPPED_KEY]
+
+
+def test_an_event_the_body_doesnt_have_is_not_dropped():
+    # dropping it would silently remove what the spell does (DECISION in salvage.py)
+    result = salvage((FIXTURES / "invalid" / "L1__additionalProperties__hit_on_barrier.json").read_text(encoding="utf-8"))
+    assert not result.valid and not result.repairs
+
+
+def test_empty_optional_parts_are_dropped_but_an_empty_action_list_fizzles():
     program = load("protego")
-    program["triggers"] = []
-    assert salvage(json.dumps(program)).valid
+    program["body"]["at"]["offset"] = {}
+    result = salvage(json.dumps(program))
+    assert result.valid and kinds(result) == [DROPPED_EMPTY]
 
     program = load("glacius")
-    program["triggers"][0]["actions"] = []
+    program["body"]["on_hit"] = []  # optional, so it's dropped; then the projectile does nothing
+    result = salvage(json.dumps(program))
+    assert not result.valid and result.issues[0].rule == "no_effect"
+
+    program = load("accio")
+    program["body"]["on_hit"] = []  # required on a ray
     assert not salvage(json.dumps(program)).valid
 
 
@@ -104,9 +112,9 @@ def test_salvage_does_not_invent_what_is_missing():
 
 
 @pytest.mark.parametrize("change", [
-    lambda p: p["triggers"][0]["actions"].__setitem__(0, {"effect": {"damage": {"amount": 10}}}),
+    lambda p: p["body"]["on_hit"].__setitem__(0, {"effect": {"damage": {"amount": 10}}}),
     lambda p: p["body"].__setitem__("motion", "seek"),
-    lambda p: p["style"].__setitem__("element", "earth"),
+    lambda p: p["style"].__setitem__("element", "shadow"),
     lambda p: p["body"].__setitem__("type", "beam"),
 ])
 def test_wrong_structure_and_unknown_words_are_not_guessed_at(change):
@@ -119,7 +127,7 @@ def test_wrong_structure_and_unknown_words_are_not_guessed_at(change):
 
 def test_semantic_errors_fizzle():
     program = load("glacius")
-    program["triggers"][0]["actions"][0]["target"] = {"select": "occupants"}
+    del program["body"]["on_hit"]
     result = salvage(json.dumps(program))
     assert not result.valid
     assert result.issues[0].level == "L2"

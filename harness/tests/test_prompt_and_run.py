@@ -104,12 +104,14 @@ class FakeBackend:
     def __init__(self, answers):
         self.answers = iter(answers)
         self.schemas = []
+        self.grammars = []
 
     def info(self):
         return {"model_file": "fake.gguf", "model_sha256": "abc", "quantisation": None, "context_size": 8192, "server_build": "x"}
 
-    def generate(self, messages, schema, sampling):
+    def generate(self, messages, schema, sampling, grammar=None):
         self.schemas.append(schema)
+        self.grammars.append(grammar)
         return Completion(next(self.answers), "stop", 0.1, 1.0, 20, 2000, 50, 40.0, 5.0)
 
 
@@ -133,8 +135,10 @@ def test_run_logs_one_line_per_call_with_all_levels_and_forms():
     assert broken["mode"] == CONSTRAINED and broken["validity"]["level"] == "L0"
     assert broken["canonical"] is None
 
-    # only the constrained call sends the schema
-    assert backend.schemas[0] is None and backend.schemas[1] is not None
+    # only the constrained call is constrained, by the grammar without whitespace
+    assert backend.grammars[0] is None and backend.grammars[1] is not None
+    assert 'space ::= ""' in backend.grammars[1]
+    assert valid["grammar_hash"] is None and broken["grammar_hash"] is not None
 
 
 def test_repetitions_use_different_seeds():

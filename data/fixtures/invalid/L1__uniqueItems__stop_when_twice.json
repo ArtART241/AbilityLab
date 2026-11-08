@@ -1,0 +1,26 @@
+{
+  "name": "Lumos Maxima",
+  "style": {
+    "element": "light"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 15,
+    "max_range": 20,
+    "lifetime": 180,
+    "light": {
+      "color": "#E8F0FF",
+      "intensity": "high",
+      "radius": 15
+    },
+    "on_stop": {
+      "when": [
+        "impact",
+        "impact"
+      ]
+    }
+  }
+}

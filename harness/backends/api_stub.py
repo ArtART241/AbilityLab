@@ -11,5 +11,5 @@ class ApiBackend:
     def info(self) -> dict:
         raise NotImplementedError("the API baseline comes after Iteration 0")
 
-    def generate(self, messages: list[dict], schema: dict | None, sampling: dict) -> Completion:
+    def generate(self, messages: list[dict], schema: dict | None, sampling: dict, grammar: str | None = None) -> Completion:
         raise NotImplementedError("the API baseline comes after Iteration 0")

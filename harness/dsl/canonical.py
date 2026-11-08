@@ -1,20 +1,23 @@
-"""Canonical form of Spell DSL programs (spec §7.2).
+"""Canonical form of Spell DSL programs (spec §7.2, v0.3).
 
-Two programs that mean the same get the same canonical form, so identity checks
-and tree comparisons count real differences only. Removed differences:
+Two programs that mean the same get the same canonical form, so identity checks and tree
+comparisons count real differences only. Removed differences:
 
 - key order and number spelling (4 vs 4.0), rounded to 2 decimals
-- the order of lists; only a trigger's `actions` keep theirs (spec §3)
-- left-out optional fields: defaults from vocab.py are filled in
+- the order of lists; only action lists keep theirs (an event's actions run in order):
+  the value of an `on_...` field that is a list, and every `do`
+- empty objects such as `"offset": {}`: they mean the same as left out (v0.2's empty_object rule)
 
-mask_numbers=True turns every number into "#", which leaves the structure of a
-program. That is the basis for "same structure, different parameters" (FF2).
+v0.3 has no defaults to fill in: a left-out field can only be written one way, by leaving it out.
 
-strip_presentation=True removes what doesn't affect gameplay: `name`, `style.color`
-and `style.vfx`, so that two functionally identical spells count as identical even if
-they are named differently.
+mask_numbers=True turns every number into "#", which leaves the structure of a program. That is
+the basis for "same structure, different parameters" (FF2).
 
-Expects a schema-valid program (L1).
+strip_presentation=True removes what doesn't affect gameplay: `name`, `style.color`,
+`style.vfx` and every `look`, so that two functionally identical spells count as identical
+even if they're named or drawn differently.
+
+Expects a schema-valid program (L1), with numbers already capped.
 """
 
 from __future__ import annotations
@@ -22,29 +25,16 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from harness.dsl import vocab
-from harness.dsl.vocab import ListOf, Ref, Struct, Union, ValueType
-
 NUMBER_MASK = "#"
 DECIMALS = 2
-
-# DECISION: these fields have no default in the schema, but leaving them out means the same
-# as writing them out. Filled in here only, so the schema and the grammar stay small.
-IMPLICIT_OBJECTS = {
-    "modifiers": {},
-    "filter": {},
-    "offset": {},
-    "motion": {"kind": "straight"},
-    "formation": {"kind": "single"},
-}
 
 
 def canonical_form(program: dict, mask_numbers: bool = False, strip_presentation: bool = False) -> dict:
     """The canonical program as a plain dict."""
-    filled = _fill_spell(program)
+    form = _drop_empty_objects(program)
     if strip_presentation:
-        _strip_presentation(filled)
-    return _sort_lists(_normalize(filled, mask_numbers))
+        form = _strip_presentation(form)
+    return _sort_lists(_normalize(form, mask_numbers))
 
 
 def canonical(program: dict, mask_numbers: bool = False, strip_presentation: bool = False) -> str:
@@ -56,66 +46,28 @@ def _dump(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
-# --- defaults -------------------------------------------------------------------------
-
-def _fill_spell(spell: dict) -> dict:
-    return _fill_struct(spell, vocab.SPELL, spell["style"]["element"])
-
-
-def _fill_struct(obj: dict, struct: Struct, element: str) -> dict:
-    filled = dict(obj)
-    for field in struct.fields:
-        if field.name in filled:
-            filled[field.name] = _fill_value(filled[field.name], field.type, element)
-        elif field.default is not None:
-            filled[field.name] = field.default
-        elif field.name in IMPLICIT_OBJECTS and isinstance(field.type, Ref):
-            filled[field.name] = _fill_value(dict(IMPLICIT_OBJECTS[field.name]), field.type, element)
-    return filled
+def _drop_empty_objects(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {k: _drop_empty_objects(v) for k, v in value.items() if v != {}}
+    if isinstance(value, list):
+        return [_drop_empty_objects(v) for v in value]
+    return value
 
 
-def _fill_value(value: Any, type_: ValueType, element: str) -> Any:
-    if isinstance(type_, ListOf):
-        return [_fill_value(item, type_.item, element) for item in value]
-    if not isinstance(type_, Ref):
-        return value
-    if type_.name == "spell":
-        return _fill_spell(value)
-    if type_.name == "action":
-        return _fill_action(value, element)
-    definition = vocab.DEFINITIONS[type_.name]
-    if isinstance(definition, Union):
-        return _fill_struct(value, vocab.variant(definition, value[definition.tag]), element)
-    return _fill_struct(value, definition, element)
+def _strip_presentation(program: dict) -> dict:
+    stripped = {k: v for k, v in program.items() if k != "name"}
+    stripped["style"] = {"element": program["style"]["element"]}
+    stripped["body"] = _without_looks(program["body"])
+    return stripped
 
 
-def _fill_action(action: dict, element: str) -> dict:
-    if "spawn" in action:
-        return _fill_struct(action, vocab.SPAWN_ACTION, element)
-    if "set_motion" in action:
-        return _fill_struct(action, vocab.SET_MOTION_ACTION, element)
-    filled = _fill_struct(action, vocab.variant(vocab.EFFECT, action["effect"]), element)
-    if action["effect"] == "damage":
-        filled.setdefault("element", element)  # spec §4.6: defaults to style.element
-    return filled
+def _without_looks(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {k: _without_looks(v) for k, v in value.items() if k != "look"}
+    if isinstance(value, list):
+        return [_without_looks(v) for v in value]
+    return value
 
-
-# --- presentation ---------------------------------------------------------------------
-
-def _strip_presentation(node: Any) -> None:
-    """Removes presentation fields in place, in every nested spell too."""
-    if isinstance(node, dict):
-        if "style" in node and "body" in node:
-            node.pop("name", None)
-            node["style"] = {"element": node["style"]["element"]}
-        for value in node.values():
-            _strip_presentation(value)
-    elif isinstance(node, list):
-        for value in node:
-            _strip_presentation(value)
-
-
-# --- numbers and order ----------------------------------------------------------------
 
 def _normalize(value: Any, mask_numbers: bool) -> Any:
     if isinstance(value, dict):
@@ -132,14 +84,14 @@ def _normalize(value: Any, mask_numbers: bool) -> Any:
     return value
 
 
+def _is_action_list(key: str, value: Any) -> bool:
+    return isinstance(value, list) and (key == "do" or key.startswith("on_"))
+
+
 def _sort_lists(value: Any) -> Any:
-    """Sorts all lists except `actions`, by their canonical JSON (innermost first)."""
+    """Sorts all lists except action lists, by their canonical JSON (innermost first)."""
     if isinstance(value, dict):
-        return {k: (_sort_actions(v) if k == "actions" else _sort_lists(v)) for k, v in value.items()}
+        return {k: ([_sort_lists(a) for a in v] if _is_action_list(k, v) else _sort_lists(v)) for k, v in value.items()}
     if isinstance(value, list):
         return sorted((_sort_lists(v) for v in value), key=_dump)
     return value
-
-
-def _sort_actions(actions: list) -> list:
-    return [_sort_lists(action) for action in actions]

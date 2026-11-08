@@ -1,8 +1,8 @@
 """Test data that keeps the C++ validator in the game equal to this one (spec §2.7).
 
 Each line of data/validator_parity.jsonl holds one text and what the Python validator says
-about it: the failing level, the issues (rule and path), the L3 verdict, its repairs, and the
-inside of a code fence. The automation test AbilityLab.Spell.Validator.Parity checks the C++
+about it: the failing level, the issues (rule and path), the numbers it capped (path and new
+value), the L3 verdict, its repairs, and the inside of a code fence. The automation test AbilityLab.Spell.Validator.Parity checks the C++
 port against every line. Messages aren't compared; they only explain.
 
 The texts come from three sources:
@@ -57,6 +57,7 @@ def record(text: str) -> dict:
         "text": text,
         "level": result.level,
         "issues": sorted([i.rule, i.path] for i in result.issues),
+        "capped": sorted([c.path, c.capped] for c in result.capped),
         "l3": salvaged.valid,
         "l3_issues": sorted([i.rule, i.path] for i in salvaged.issues),
         "repairs": sorted([r.kind, r.path] for r in salvaged.repairs),
@@ -82,7 +83,7 @@ def _damage(program: dict, rng: random.Random) -> None:
     container, key = rng.choice(_places(program))
     value = container[key]
     kind = rng.choice(["number", "delete", "unknown_key", "word", "empty_list", "empty_object", "null", "bool",
-                       "case", "wrap", "repeat", "string", "tag"])
+                       "case", "wrap", "repeat", "string", "tag", "event"])
     if kind == "number":
         container[key] = rng.choice([-1000, -0.5, 0, 0.05, 1000, 3.5, 1e6])
     elif kind == "delete":
@@ -108,10 +109,15 @@ def _damage(program: dict, rng: random.Random) -> None:
     elif kind == "string":
         container[key] = str(value)
     elif kind == "tag" and isinstance(value, dict):
-        for tag in ("type", "effect", "kind", "event", "select"):
+        for tag in ("type", "effect", "kind", "select", "anchor"):
             if tag in value:
-                value[tag] = rng.choice(["ray", "zone", "orb", "self", "damage", "kill", "ring", "every", "enter",
-                                         "occupants", "subject", "nearest", "recast", "seek", "projectile", "barrier"])
+                value[tag] = rng.choice(["ray", "zone", "orb", "self", "burst", "damage", "kill", "ring", "cone",
+                                         "occupants", "subject", "area", "nearest", "this", "seek", "projectile", "barrier"])
+    elif kind == "event" and isinstance(container, dict) and str(key).startswith("on_"):
+        # an event on a body that doesn't have it, the v0.3 form of v0.2's event_body
+        new_key = rng.choice(["on_hit", "on_enter", "on_start", "on_every", "on_near", "on_stop", "on_recast"])
+        if new_key not in container:
+            container[new_key] = container.pop(key)
 
 
 def _damaged_texts() -> list[str]:

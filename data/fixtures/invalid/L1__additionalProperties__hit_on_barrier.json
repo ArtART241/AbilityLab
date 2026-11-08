@@ -19,22 +19,15 @@
     "blocks": [
       "projectiles",
       "creatures"
+    ],
+    "on_hit": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "subject"
+        },
+        "amount": 10
+      }
     ]
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "hit"
-      },
-      "actions": [
-        {
-          "effect": "damage",
-          "target": {
-            "select": "subject"
-          },
-          "amount": 10
-        }
-      ]
-    }
-  ]
+  }
 }

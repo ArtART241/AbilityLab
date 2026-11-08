@@ -73,7 +73,7 @@ class FencedBackend:
     def info(self):
         return {"model_file": "fake.gguf"}
 
-    def generate(self, messages, schema, sampling):
+    def generate(self, messages, schema, sampling, grammar=None):
         return Completion(f"```json\n{GLACIUS}```", "stop", 0.1, 1.0, 20, 2000, 50, 40.0, 5.0)
 
 
@@ -93,12 +93,3 @@ def test_reevaluating_a_log_matches_a_fresh_run_and_keeps_the_measurements():
     assert again[0]["total_s"] == original[0]["total_s"]
     assert not original[0]["validity"]["valid"]  # the input stays untouched
 
-
-def test_single_formation_with_count_one_is_valid_and_equals_no_formation():
-    from harness.dsl.canonical import canonical
-
-    with_single = json.loads(GLACIUS)
-    with_single["body"].update({"count": 1, "formation": {"kind": "single"}})
-    result = validate(compact_json(with_single))
-    assert result.valid, result.issues
-    assert canonical(with_single) == canonical(json.loads(GLACIUS))

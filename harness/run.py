@@ -28,6 +28,7 @@ from harness.dsl.canonical import canonical
 from harness.dsl.fence import FENCE_POLICIES, REJECT, apply_policy
 from harness.dsl.metrics import identity_rate
 from harness.dsl.salvage import salvage
+from harness.dsl.grammar_gen import GRAMMAR_PATH
 from harness.dsl.validate import L1, load_schema, validate
 from harness.prompt import dynamic_message, hash_of, static_messages
 
@@ -72,9 +73,11 @@ def run_one(backend, description: dict, mode: str, repetition: int, sampling: di
     """One model call as a log record."""
     static = static_messages()
     dynamic = dynamic_message(description["description"], description.get("game_state"))
+    # constrained: the grammar without whitespace (decided 08.11.2026); the schema only for L1
+    grammar = GRAMMAR_PATH.read_text(encoding="utf-8") if mode == CONSTRAINED else None
     schema = load_schema() if mode == CONSTRAINED else None
 
-    completion = backend.generate(static + [dynamic], schema, sampling)
+    completion = backend.generate(static + [dynamic], schema, sampling, grammar=grammar)
 
     return {
         "run_id": run_id,
@@ -88,6 +91,7 @@ def run_one(backend, description: dict, mode: str, repetition: int, sampling: di
         "sampling": sampling,
         "prompt_hash_static": hash_of(static),
         "prompt_hash_dynamic": hash_of(dynamic),
+        "grammar_hash": hash_of(grammar) if grammar else None,
         "output": completion.text,
         "finish_reason": completion.finish_reason,
         "ttft_s": completion.ttft_s,

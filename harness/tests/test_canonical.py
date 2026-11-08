@@ -17,11 +17,12 @@ def load(name: str) -> dict:
 
 
 def shuffled(value, rng: random.Random):
-    """Same program with shuffled keys and lists; `actions` keep their order."""
+    """Same program with shuffled keys and lists; action lists keep their order."""
     if isinstance(value, dict):
         keys = list(value)
         rng.shuffle(keys)
-        return {k: (value[k] if k == "actions" else shuffled(value[k], rng)) for k in keys}
+        return {k: (value[k] if k == "do" or k.startswith("on_") and isinstance(value[k], list)
+                    else shuffled(value[k], rng)) for k in keys}
     if isinstance(value, list):
         items = [shuffled(v, rng) for v in value]
         rng.shuffle(items)
@@ -46,17 +47,30 @@ def test_canonical_ignores_key_and_list_order(path):
 
 @pytest.mark.parametrize("path", VALID, ids=lambda p: p.stem)
 def test_canonical_form_stays_valid(path):
-    # filling in defaults must not produce something the validator rejects
+    # normalising must not produce something the validator rejects
     result = validate_program(canonical_form(json.loads(path.read_text(encoding="utf-8"))))
     assert result.valid, result.issues
 
 
 def test_action_order_counts():
     program = load("bombarda")
-    actions = program["triggers"][0]["actions"][0]["spawn"]["spell"]["triggers"][0]["actions"]
     swapped = copy.deepcopy(program)
-    swapped["triggers"][0]["actions"][0]["spawn"]["spell"]["triggers"][0]["actions"] = list(reversed(actions))
+    swapped["body"]["on_hit"] = list(reversed(program["body"]["on_hit"]))
     assert canonical(swapped) != canonical(program)
+
+
+def test_action_order_counts_in_do_lists_too():
+    program = load("black_hole")
+    zone = program["body"]["on_stop"]["do"][0]["spawn"]
+    swapped = copy.deepcopy(program)
+    swapped["body"]["on_stop"]["do"][0]["spawn"]["on_expire"] = list(reversed(zone["on_expire"]))
+    assert canonical(swapped) != canonical(program)
+
+
+def test_other_lists_dont_count_their_order():
+    a, b = load("protego"), load("protego")
+    b["body"]["blocks"] = list(reversed(a["body"]["blocks"]))
+    assert canonical(a) == canonical(b)
 
 
 def test_number_spelling_and_rounding():
@@ -70,45 +84,32 @@ def test_number_spelling_and_rounding():
     assert canonical(a) != canonical(b)
 
 
-def test_left_out_defaults_equal_written_out_ones():
+def test_empty_objects_equal_left_out_ones():
     a, b = load("glacius"), load("glacius")
-    a["body"].update({"direction": "view", "gravity": 0, "count": 1, "max_range": 100, "motion": {"kind": "straight"}})
-    assert canonical(a) == canonical(b)
-
-
-def test_empty_optional_objects_equal_their_written_out_defaults():
-    a, b = load("glacius"), load("glacius")
-    a["body"]["modifiers"] = {"bounce": 0, "pierce": 0, "stick_on_impact": False, "aim_assist": "none"}
-    a["body"]["at"]["offset"] = {"forward": 0, "up": 0}
-    a["triggers"][0]["actions"][0]["target"]["filter"] = {"exclude_caster": False}
-    assert canonical(a) == canonical(b)
-
-
-def test_damage_element_defaults_to_style():
-    a, b = load("bombarda"), load("bombarda")
-    effect = a["triggers"][0]["actions"][0]["spawn"]["spell"]["triggers"][0]["actions"][0]
-    assert "element" not in effect
-    effect["element"] = "fire"
+    a["body"]["at"]["offset"] = {}
+    a["body"]["on_hit"][0]["target"]["filter"] = {}
     assert canonical(a) == canonical(b)
 
 
 def test_masked_keeps_structure_only():
     a, b, c = load("glacius"), load("glacius"), load("glacius")
     b["body"]["speed"] = 20
-    c["triggers"][0]["actions"][0]["state"] = "burning"
+    c["body"]["on_hit"][0]["state"] = "burning"
     assert canonical(a) != canonical(b)
     assert canonical(a, mask_numbers=True) == canonical(b, mask_numbers=True)
     assert canonical(a, mask_numbers=True) != canonical(c, mask_numbers=True)
 
 
-def test_strip_presentation_ignores_name_and_looks_at_every_depth():
-    a, b = load("bombarda"), load("bombarda")
-    b["name"] = "Boom"
+def test_strip_presentation_ignores_name_color_vfx_and_looks_at_every_depth():
+    a, b = load("frost_sentinel"), load("frost_sentinel")
+    b["name"] = "Ice Guard"
     b["style"]["color"] = "#000000"
-    b["triggers"][0]["actions"][0]["spawn"]["spell"]["name"] = "Bigger Boom"
-    b["triggers"][0]["actions"][0]["spawn"]["spell"]["style"]["vfx"] = "glow"
+    b["style"]["vfx"] = "smoke"
+    bolt = b["body"]["on_every"]["do"][0]["spawn"]
+    bolt["look"] = "shard"
+    bolt["on_hit"][1]["spawn"]["look"] = "cloud"
     assert canonical(a) != canonical(b)
     assert canonical(a, strip_presentation=True) == canonical(b, strip_presentation=True)
 
-    b["style"]["element"] = "ice"  # the element affects gameplay, so it still counts
+    b["style"]["element"] = "fire"  # the element affects gameplay, so it still counts
     assert canonical(a, strip_presentation=True) != canonical(b, strip_presentation=True)

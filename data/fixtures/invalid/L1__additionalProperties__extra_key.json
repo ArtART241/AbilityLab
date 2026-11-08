@@ -8,24 +8,17 @@
     "at": {
       "anchor": "wand_tip"
     },
-    "speed": 35
-  },
-  "triggers": [
-    {
-      "on": {
-        "event": "hit"
-      },
-      "actions": [
-        {
-          "effect": "apply_state",
-          "target": {
-            "select": "subject"
-          },
-          "state": "frozen",
-          "duration": 6
-        }
-      ]
-    }
-  ],
-  "mana_cost": 20
+    "speed": 35,
+    "on_hit": [
+      {
+        "effect": "apply_state",
+        "target": {
+          "select": "subject"
+        },
+        "state": "frozen",
+        "duration": 6
+      }
+    ],
+    "power": 5
+  }
 }

@@ -80,13 +80,13 @@ def normalized_tree_edit_distance(a: dict, b: dict, mask_numbers: bool = False, 
 # --- vocabulary overlap -----------------------------------------------------------------
 
 def vocabulary_terms(program: dict) -> set[str]:
-    """The DSL words a program uses, as "key=value" for words and "key" for wrapper actions."""
+    """The DSL words a program uses: "key=value" for words, "key" for events and wrapper actions."""
     terms: set[str] = set()
 
     def visit(node: Any, key: str | None) -> None:
         if isinstance(node, dict):
             for child_key, value in node.items():
-                if child_key in ("spawn", "set_motion"):
+                if child_key in ("spawn", "set_motion") or child_key.startswith("on_"):
                     terms.add(child_key)
                 visit(value, child_key)
         elif isinstance(node, list):
