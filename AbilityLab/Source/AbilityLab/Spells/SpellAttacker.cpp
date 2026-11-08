@@ -11,6 +11,7 @@
 #include "GameFramework/PlayerStart.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "SpellFx.h"
 #include "SpellInterpreter.h"
 
 namespace
@@ -95,6 +96,7 @@ void ASpellAttackShot::Launch(AActor* InShooter, const FVector& Velocity, float 
 	Sphere->SetLinearDamping(0.f);
 	Sphere->SetPhysicsLinearVelocity(Velocity);
 	Sphere->OnComponentHit.AddDynamic(this, &ASpellAttackShot::HandleHit);
+	SpellFx::AttachAttack(this);
 }
 
 void ASpellAttackShot::HandleHit(UPrimitiveComponent* HitComponent, AActor* Other, UPrimitiveComponent* OtherComponent, FVector NormalImpulse, const FHitResult& Hit)
@@ -114,7 +116,10 @@ void ASpellAttackShot::HandleHit(UPrimitiveComponent* HitComponent, AActor* Othe
 void ASpellAttackShot::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	DrawDebugSphere(GetWorld(), GetActorLocation(), ShotRadius, 8, FColor::Red, false, -1.f, 0, 2.f);
+	if (SpellFx::DebugDraw())
+	{
+		DrawDebugSphere(GetWorld(), GetActorLocation(), ShotRadius, 8, FColor::Red, false, -1.f, 0, 2.f);
+	}
 }
 
 // --- the attacker ---------------------------------------------------------------------

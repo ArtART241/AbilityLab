@@ -21,7 +21,8 @@ public class AbilityLab : ModuleRules
 			"Slate",
 			"SlateCore",
 			"Json",
-			"HTTP"
+			"HTTP",
+			"Niagara"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });

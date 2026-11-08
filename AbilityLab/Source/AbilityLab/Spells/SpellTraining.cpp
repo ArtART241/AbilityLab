@@ -17,6 +17,7 @@
 #include "SpellBody.h"
 #include "SpellComponents.h"
 #include "SpellForgeSubsystem.h"
+#include "SpellFx.h"
 #include "SpellInterpreter.h"
 #include "SpellProjectile.h"
 #include "UObject/ConstructorHelpers.h"
@@ -235,6 +236,7 @@ void ASpellTrainingTarget::HandleDeath()
 {
 	// `kill` comes here directly; damage when the health runs out
 	SpellInterpreter::Report(FString::Printf(TEXT("%s is gone"), *Label), Color);
+	SpellFx::Vanish(GetWorld(), GetActorLocation(), Color);
 	Destroy();
 }
 

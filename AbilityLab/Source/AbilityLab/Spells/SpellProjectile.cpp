@@ -5,6 +5,7 @@
 #include "Dom/JsonObject.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "SpellBody.h"
+#include "SpellFx.h"
 
 namespace
 {
@@ -88,6 +89,7 @@ void ASpellProjectile::Launch(const TSharedPtr<FJsonObject>& InSpell, const TSha
 	SpellInterpreter::AddLight(this, Spell);
 	Look = SpellInterpreter::LookOf(Spell);
 	HitRadius = ProjectileNumber(Body, TEXT("radius"), 0.0) * 100.0;
+	SpellFx::AttachTravel(this, Spell, FMath::Max<double>(ProjectileRadius, HitRadius));
 
 	Triggers = NewObject<USpellTriggerComponent>(this);
 	Triggers->Setup(Spell, Caster, nullptr, 0.0, Lifetime);
@@ -223,7 +225,10 @@ void ASpellProjectile::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	SpellInterpreter::DrawLook(GetWorld(), Look, GetActorLocation(), GetActorForwardVector(), FMath::Max<double>(ProjectileRadius, HitRadius), Color);
+	if (SpellFx::DebugDraw())
+	{
+		SpellInterpreter::DrawLook(GetWorld(), Look, GetActorLocation(), GetActorForwardVector(), FMath::Max<double>(ProjectileRadius, HitRadius), Color);
+	}
 	if (HitRadius > 0.0 && !bAtRest && !HitWithinRadius())
 	{
 		return;
@@ -299,6 +304,7 @@ bool ASpellProjectile::HitWithinRadius()
 		}
 		Touched.Add(Entity);
 		Collision->IgnoreActorWhenMoving(Entity, true);
+		SpellFx::Impact(GetWorld(), Entity->GetActorLocation(), Spell);
 		Triggers->Fire(TEXT("hit"), Entity);
 		if (IsActorBeingDestroyed())
 		{
@@ -356,6 +362,7 @@ void ASpellProjectile::HandleStop(const FHitResult& Hit)
 	}
 
 	AActor* Subject = Hit.GetActor();
+	SpellFx::Impact(GetWorld(), Hit.ImpactPoint, Spell);
 	Triggers->Fire(TEXT("hit"), Subject);
 	if (IsActorBeingDestroyed())
 	{

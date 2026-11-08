@@ -6,6 +6,8 @@
 #include "GameFramework/Actor.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "NiagaraComponent.h"
+#include "SpellFx.h"
 #include "SpellInterpreter.h"
 
 namespace
@@ -192,6 +194,10 @@ void USpellStateComponent::Enter(FName State)
 {
 	AActor* Owner = GetOwner();
 	UCharacterMovementComponent* Movement = MovementOf(Owner);
+	if (UNiagaraComponent* Effect = SpellFx::AttachState(Owner, State))
+	{
+		Effects.Add(State, Effect);
+	}
 
 	if (IsHeld())
 	{
@@ -226,6 +232,11 @@ void USpellStateComponent::Exit(FName State)
 {
 	AActor* Owner = GetOwner();
 	UCharacterMovementComponent* Movement = MovementOf(Owner);
+	TWeakObjectPtr<UNiagaraComponent> Effect;
+	if (Effects.RemoveAndCopyValue(State, Effect) && Effect.IsValid())
+	{
+		Effect->DestroyComponent();
+	}
 
 	if (!IsHeld())
 	{

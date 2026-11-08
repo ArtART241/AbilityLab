@@ -4,6 +4,7 @@
 #include "DrawDebugHelpers.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
+#include "SpellFx.h"
 
 TArray<TWeakObjectPtr<USpellTriggerComponent>> USpellTriggerComponent::LiveComponents;
 
@@ -234,6 +235,14 @@ void ASpellBody::Setup(const TSharedPtr<FJsonObject>& InSpell, const TSharedPtr<
 	{
 		SetupBarrier();
 	}
+	if (Type == TEXT("zone") || Type == TEXT("barrier"))
+	{
+		SpellFx::AttachArea(this, Shape, InSpell, Type == TEXT("barrier"));
+	}
+	else
+	{
+		SpellFx::AttachOrb(this, InSpell);
+	}
 
 	SpellInterpreter::AddLight(this, InSpell);
 
@@ -291,6 +300,10 @@ void ASpellBody::Tick(float DeltaSeconds)
 		SetActorLocationAndRotation(SpellInterpreter::PlacementOf(At ? *At : nullptr, Context), SpellInterpreter::CasterFacing(Caster).Rotation());
 	}
 
+	if (!SpellFx::DebugDraw())
+	{
+		return;
+	}
 	if (Blocker->IsCollisionEnabled())
 	{
 		DrawDebugBox(GetWorld(), Blocker->GetComponentLocation(), Blocker->GetScaledBoxExtent(), Blocker->GetComponentQuat(), Color, false, -1.f, 0, 2.f);

@@ -18,6 +18,7 @@
 #include "Components/PointLightComponent.h"
 #include "SpellBody.h"
 #include "SpellComponents.h"
+#include "SpellFx.h"
 #include "SpellProjectile.h"
 #include "SpellValidator.h"
 #include "TimerManager.h"
@@ -314,6 +315,7 @@ namespace
 		{
 			Damageable->ApplyHealing(Amount, Context.Caster);
 		}
+		SpellFx::Heal(Target);
 		SpellInterpreter::Report(FString::Printf(TEXT("heal %.0f -> %s"), Amount, *Target->GetActorNameOrLabel()), FColor::Green);
 		DrawDebugString(Context.World, Target->GetActorLocation() + FVector::UpVector * 100.0, FString::Printf(TEXT("+%.0f"), Amount), nullptr, FColor::Green, 1.5f);
 	}
@@ -370,7 +372,7 @@ namespace
 		const FVector From = Target->GetActorLocation();
 		if (Target->TeleportTo(Destination, Target->GetActorRotation()))
 		{
-			DrawDebugLine(Context.World, From, Target->GetActorLocation(), FColor::Magenta, false, 1.5f, 0, 2.f);
+			SpellFx::Teleport(Context.World, From, Target->GetActorLocation());
 			SpellInterpreter::Report(FString::Printf(TEXT("teleport -> %s to %s"), *Target->GetActorNameOrLabel(), *To), FColor::Magenta);
 		}
 		else
@@ -494,7 +496,7 @@ namespace
 			}
 		}
 		SpellInterpreter::Report(FString::Printf(TEXT("impulse %s %.1f m/s -> %s"), *DirectionName, Velocity.Size() / 100.0, *Target->GetActorNameOrLabel()), FColor::Cyan);
-		DrawDebugDirectionalArrow(Context.World, Target->GetActorLocation(), Target->GetActorLocation() + Velocity * 0.2, 40.f, FColor::Cyan, false, 1.5f, 0, 3.f);
+		if (SpellFx::DebugDraw()) DrawDebugDirectionalArrow(Context.World, Target->GetActorLocation(), Target->GetActorLocation() + Velocity * 0.2, 40.f, FColor::Cyan, false, 1.5f, 0, 3.f);
 	}
 
 	/**
@@ -538,6 +540,10 @@ namespace
 			return;
 		}
 		const FString Select = StringOr(Selector, TEXT("select"), TEXT(""));
+		if (Select == TEXT("area") && Name != TEXT("heal") && Name != TEXT("remove_state"))
+		{
+			SpellFx::Explosion(Context.World, Context.ThisLocation, ToCm(NumberOr(Selector, TEXT("radius"), 1.0)), Spell);
+		}
 		const bool bSpareCaster = (Select == TEXT("area") || Select == TEXT("occupants")) && !IncludesCaster(Name);
 		const TArray<AActor*> Targets = SelectTargets(Selector, Context).FilterByPredicate([&](const AActor* Target)
 		{
@@ -562,6 +568,7 @@ namespace
 			else if (Name == TEXT("destroy"))
 			{
 				SpellInterpreter::Report(FString::Printf(TEXT("destroy -> %s"), *Target->GetActorNameOrLabel()), FColor::Yellow);
+				SpellFx::Vanish(Context.World, Target->GetActorLocation(), FColor(140, 90, 45));
 				Target->Destroy();
 			}
 			else if (Name == TEXT("heal"))
@@ -649,10 +656,13 @@ namespace
 		FHitResult Hit;
 		FCollisionQueryParams Params(TEXT("SpellRay"), false, Parent.Caster);
 		const bool bHit = Parent.World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
-		DrawDebugLine(Parent.World, Start, bHit ? Hit.Location : End, Color, false, 1.5f, 0, 2.f);
+		SpellFx::Ray(Parent.World, Start, bHit ? Hit.ImpactPoint : End, Spell);
+		if (SpellFx::DebugDraw())
+		{
+			DrawDebugLine(Parent.World, Start, bHit ? Hit.Location : End, Color, false, 1.5f, 0, 2.f);
+		}
 		if (bHit)
 		{
-			DrawDebugPoint(Parent.World, Hit.Location, 16.f, Color, false, 1.5f);
 			Context.Subject = Hit.GetActor();
 			Context.ThisLocation = Hit.ImpactPoint; // `this` and `area` mean where it hit
 			SpellInterpreter::RunTriggers(Spell, TEXT("hit"), Context);
@@ -856,8 +866,12 @@ namespace
 
 		Context.Occupants = SpellInterpreter::OccupantsOf(Parent.World, Shape, Context.ThisLocation, Context.ThisFacing);
 
-		DrawShape(Parent.World, Shape, Context.ThisLocation, Context.ThisFacing, SpellInterpreter::SpellColor(Spell));
-		if (!SpellInterpreter::LookOf(Spell).IsEmpty())
+		SpellFx::Burst(Parent.World, Context.ThisLocation, Context.ThisFacing, Shape, Spell);
+		if (SpellFx::DebugDraw())
+		{
+			DrawShape(Parent.World, Shape, Context.ThisLocation, Context.ThisFacing, SpellInterpreter::SpellColor(Spell));
+		}
+		if (SpellFx::DebugDraw() && !SpellInterpreter::LookOf(Spell).IsEmpty())
 		{
 			SpellInterpreter::DrawLook(Parent.World, SpellInterpreter::LookOf(Spell), Context.ThisLocation, Context.ThisFacing, Reach, SpellInterpreter::SpellColor(Spell), 1.5f);
 		}

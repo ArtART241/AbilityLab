@@ -42,6 +42,9 @@ private:
 	/** State -> seconds left */
 	TMap<FName, double> Remaining;
 
+	/** State -> its looping effect */
+	TMap<FName, TWeakObjectPtr<class UNiagaraComponent>> Effects;
+
 	/** Physics parts switched off while the actor is held by a state */
 	TArray<TWeakObjectPtr<UPrimitiveComponent>> HeldPrimitives;
 
