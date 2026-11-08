@@ -29,8 +29,8 @@ namespace
 	constexpr double ArenaSize = 4000.0;
 	constexpr double ShootInterval = 2.0;
 	constexpr double ShootRange = 3500.0;
-	constexpr double ShotSpeed = 1200.0;
-	constexpr float ShotDamage = 5.f;
+	constexpr double TrainingShotSpeed = 1200.0;
+	constexpr float TrainingShotDamage = 5.f;
 
 	const TCHAR* CubePath = TEXT("/Game/LevelPrototyping/Meshes/SM_Cube.SM_Cube");
 	const TCHAR* CylinderPath = TEXT("/Game/LevelPrototyping/Meshes/SM_Cylinder.SM_Cylinder");
@@ -215,7 +215,7 @@ void ASpellTrainingTarget::Shoot()
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	if (ASpellAttackShot* Shot = GetWorld()->SpawnActor<ASpellAttackShot>(Muzzle + Direction * 80.0, Direction.Rotation(), Params))
 	{
-		Shot->Launch(this, Direction * ShotSpeed, ShotDamage);
+		Shot->Launch(this, Direction * TrainingShotSpeed, TrainingShotDamage);
 	}
 }
 

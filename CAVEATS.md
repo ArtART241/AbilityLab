@@ -67,7 +67,8 @@ The descriptions were: a bolt that splits on impact, a beam sticking to an enemy
 - **The MCP toolsets switch on the GameFeatures plugin,** which logs an error without a `GameFeatureData` rule, and an error makes the cook fail. The rule is in `DefaultGame.ini`.
 - **Unexplained: the process hung after a finished cook.** The cook wrote `Exiting ShaderCompilingThread` and then nothing for 42 minutes. If it happens again: the cook is done, so stop it and run `package-game.ps1 -SkipCook`.
 - **Unexplained: one file took 15 minutes to compile,** with `cl.exe` almost idle (9 s of CPU in 10 minutes), against 3 minutes for 25 actions earlier that evening. Possibly the slow F: disk, not checked.
-- **Not verified:** a full cook with these fixes. The packaged game in use came from `-SkipCook`, on the cook from before them.
+- ~~Not verified: a full cook with these fixes~~ *Verified 08.11.:* a full cook with the Niagara Examples Pack took 7 minutes in all (the editor had compiled the shaders), no stall.
+- **The game target uses unity builds, the editor target didn't group the same files:** two file-local helpers with the same name in different `.cpp` files compile in the editor and fail when packaging. Give file-local helpers distinct names.
 - **Also packaged:** the MCP plugins get mounted in the game too. No server shows up in the log, but this wasn't examined further.
 - **On C::** the cooked packages live in Unreal's Zen store under `%LOCALAPPDATA%\UnrealEngine\Common\Zen`, about 2 GB.
 

@@ -170,7 +170,7 @@ namespace
 		return ColorOf(Spell) * 4.f;
 	}
 
-	double NumberIn(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, double Default)
+	double FxNumber(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, double Default)
 	{
 		double Value = Default;
 		if (Object)
@@ -265,12 +265,12 @@ void SpellFx::Burst(UWorld* World, const FVector& Location, const FVector& Facin
 	if (Kind == TEXT("cone") || Kind == TEXT("line"))
 	{
 		// along the facing, so a breath of fire or a slash shows where it reached
-		const double Length = NumberIn(Shape, TEXT("length"), 1.0) * 100.0;
+		const double Length = FxNumber(Shape, TEXT("length"), 1.0) * 100.0;
 		const int32 Steps = FMath::Clamp(static_cast<int32>(Length / 200.0), 2, 6);
 		for (int32 Step = 1; Step <= Steps; ++Step)
 		{
 			const double Along = Length * Step / (Steps + 1);
-			const double Spread = Kind == TEXT("cone") ? Along * FMath::Tan(FMath::DegreesToRadians(NumberIn(Shape, TEXT("angle"), 30.0) * 0.5)) : 50.0;
+			const double Spread = Kind == TEXT("cone") ? Along * FMath::Tan(FMath::DegreesToRadians(FxNumber(Shape, TEXT("angle"), 30.0) * 0.5)) : 50.0;
 			if (ElementOf(Spell) == TEXT("fire"))
 			{
 				StopAfter(SpawnAt(World, Fire, Location + Facing * Along, FRotator::ZeroRotator, FMath::Clamp(Spread / 150.0, 0.3, 2.0),
@@ -282,9 +282,9 @@ void SpellFx::Burst(UWorld* World, const FVector& Location, const FVector& Facin
 		return;
 	}
 	const double Radius = Kind == TEXT("box")
-		? 50.0 * FMath::Max3(NumberIn(Shape, TEXT("width"), 1.0), NumberIn(Shape, TEXT("height"), 1.0), NumberIn(Shape, TEXT("depth"), 1.0))
-		: Kind == TEXT("ring") ? (NumberIn(Shape, TEXT("inner"), 0.0) + NumberIn(Shape, TEXT("width"), 1.0)) * 100.0
-		: NumberIn(Shape, TEXT("radius"), 1.0) * 100.0;
+		? 50.0 * FMath::Max3(FxNumber(Shape, TEXT("width"), 1.0), FxNumber(Shape, TEXT("height"), 1.0), FxNumber(Shape, TEXT("depth"), 1.0))
+		: Kind == TEXT("ring") ? (FxNumber(Shape, TEXT("inner"), 0.0) + FxNumber(Shape, TEXT("width"), 1.0)) * 100.0
+		: FxNumber(Shape, TEXT("radius"), 1.0) * 100.0;
 	Explosion(World, Location, Radius, Spell);
 }
 
@@ -297,7 +297,7 @@ void SpellFx::AttachArea(AActor* Body, const TSharedPtr<FJsonObject>& Shape, con
 	FString Kind;
 	Shape->TryGetStringField(TEXT("kind"), Kind);
 	const FLinearColor Color = bBarrier ? GlowOf(Spell) * 1.5f : GlowOf(Spell);
-	double Radius = NumberIn(Shape, TEXT("radius"), 1.0) * 100.0;
+	double Radius = FxNumber(Shape, TEXT("radius"), 1.0) * 100.0;
 
 	if (Kind == TEXT("sphere"))
 	{
@@ -307,7 +307,7 @@ void SpellFx::AttachArea(AActor* Body, const TSharedPtr<FJsonObject>& Shape, con
 	{
 		if (Kind == TEXT("ring"))
 		{
-			Radius = (NumberIn(Shape, TEXT("inner"), 0.0) + NumberIn(Shape, TEXT("width"), 1.0)) * 100.0;
+			Radius = (FxNumber(Shape, TEXT("inner"), 0.0) + FxNumber(Shape, TEXT("width"), 1.0)) * 100.0;
 		}
 		SpawnOn(Body, BoundaryCylinder, FVector::ZeroVector, 1.0, FParams().Color(TEXT("Color"), Color).Float(TEXT("Radius"), Radius).Float(TEXT("Height"), bBarrier ? Radius * 2.0 : 30.0));
 	}
@@ -318,12 +318,12 @@ void SpellFx::AttachArea(AActor* Body, const TSharedPtr<FJsonObject>& Shape, con
 		FVector Offset = FVector::ZeroVector;
 		if (Kind == TEXT("box"))
 		{
-			Dimensions = 100.0 * FVector(NumberIn(Shape, TEXT("depth"), 1.0), NumberIn(Shape, TEXT("width"), 1.0), NumberIn(Shape, TEXT("height"), 1.0));
+			Dimensions = 100.0 * FVector(FxNumber(Shape, TEXT("depth"), 1.0), FxNumber(Shape, TEXT("width"), 1.0), FxNumber(Shape, TEXT("height"), 1.0));
 		}
 		else
 		{
-			const double Length = NumberIn(Shape, TEXT("length"), 1.0) * 100.0;
-			const double Width = Kind == TEXT("cone") ? 2.0 * Length * FMath::Tan(FMath::DegreesToRadians(NumberIn(Shape, TEXT("angle"), 30.0) * 0.5)) : NumberIn(Shape, TEXT("width"), 1.0) * 100.0;
+			const double Length = FxNumber(Shape, TEXT("length"), 1.0) * 100.0;
+			const double Width = Kind == TEXT("cone") ? 2.0 * Length * FMath::Tan(FMath::DegreesToRadians(FxNumber(Shape, TEXT("angle"), 30.0) * 0.5)) : FxNumber(Shape, TEXT("width"), 1.0) * 100.0;
 			Dimensions = FVector(Length, Width, FMath::Min(Width, 300.0));
 			Offset = FVector(Length * 0.5, 0.0, 0.0);
 		}
