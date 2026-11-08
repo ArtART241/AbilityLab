@@ -1,0 +1,4664 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spell",
+  "description": "Spell DSL v0.3 DRAFT. Max nesting depth 2.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "style": {
+      "$ref": "#/$defs/style"
+    },
+    "body": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/body_self_0"
+        },
+        {
+          "$ref": "#/$defs/body_projectile_0"
+        },
+        {
+          "$ref": "#/$defs/body_ray_0"
+        },
+        {
+          "$ref": "#/$defs/body_burst_0"
+        },
+        {
+          "$ref": "#/$defs/body_orb_0"
+        },
+        {
+          "$ref": "#/$defs/body_zone_0"
+        },
+        {
+          "$ref": "#/$defs/body_barrier_0"
+        }
+      ]
+    }
+  },
+  "required": [
+    "name",
+    "style",
+    "body"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "actions_body_0": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body"
+          },
+          {
+            "$ref": "#/$defs/spawn_1"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_body_0_p": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body"
+          },
+          {
+            "$ref": "#/$defs/set_motion"
+          },
+          {
+            "$ref": "#/$defs/spawn_1"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_body_1": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body"
+          },
+          {
+            "$ref": "#/$defs/spawn_2"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_body_1_p": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body"
+          },
+          {
+            "$ref": "#/$defs/set_motion"
+          },
+          {
+            "$ref": "#/$defs/spawn_2"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_body_2": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_body_2_p": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body"
+          },
+          {
+            "$ref": "#/$defs/set_motion"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_body_subject_0": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body_subject"
+          },
+          {
+            "$ref": "#/$defs/spawn_1"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_body_subject_0_p": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body_subject"
+          },
+          {
+            "$ref": "#/$defs/set_motion"
+          },
+          {
+            "$ref": "#/$defs/spawn_1"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_body_subject_1": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body_subject"
+          },
+          {
+            "$ref": "#/$defs/spawn_2"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_body_subject_1_p": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body_subject"
+          },
+          {
+            "$ref": "#/$defs/set_motion"
+          },
+          {
+            "$ref": "#/$defs/spawn_2"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_body_subject_2": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body_subject"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_body_subject_2_p": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_body_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_body_subject"
+          },
+          {
+            "$ref": "#/$defs/set_motion"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_self_0": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_heal_self"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_self"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_self"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_self"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_self"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_self"
+          },
+          {
+            "$ref": "#/$defs/effect_damage_self"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_zone_0": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_zone"
+          },
+          {
+            "$ref": "#/$defs/spawn_1"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_zone_1": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_zone"
+          },
+          {
+            "$ref": "#/$defs/spawn_2"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_zone_2": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_zone"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_zone"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_zone_subject_0": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/spawn_1"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_zone_subject_1": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/spawn_2"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "actions_zone_subject_2": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/effect_damage_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_heal_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_apply_state_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_remove_state_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_impulse_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_carry_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_teleport_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_modify_property_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_destroy_zone_subject"
+          },
+          {
+            "$ref": "#/$defs/effect_kill_zone_subject"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "body_barrier_0": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "barrier"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_0"
+        },
+        "shape": {
+          "$ref": "#/$defs/shape"
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "projectiles",
+              "spells",
+              "zones",
+              "creatures"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "follows_anchor": {
+          "enum": [
+            true
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_body_0"
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_body_0"
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_body_0"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "shape",
+        "lifetime",
+        "blocks"
+      ],
+      "additionalProperties": false
+    },
+    "body_barrier_1": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "barrier"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_1"
+        },
+        "shape": {
+          "$ref": "#/$defs/shape"
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "projectiles",
+              "spells",
+              "zones",
+              "creatures"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "follows_anchor": {
+          "enum": [
+            true
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_body_1"
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_body_1"
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_body_1"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "shape",
+        "lifetime",
+        "blocks"
+      ],
+      "additionalProperties": false
+    },
+    "body_barrier_2": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "barrier"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_2"
+        },
+        "shape": {
+          "$ref": "#/$defs/shape"
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "projectiles",
+              "spells",
+              "zones",
+              "creatures"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "follows_anchor": {
+          "enum": [
+            true
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_body_2"
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_body_2"
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_body_2"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "shape",
+        "lifetime",
+        "blocks"
+      ],
+      "additionalProperties": false
+    },
+    "body_burst_0": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "burst"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_0"
+        },
+        "shape": {
+          "$ref": "#/$defs/shape"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_zone_0"
+        },
+        "falloff": {
+          "enum": [
+            "linear"
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "shape",
+        "on_start"
+      ],
+      "additionalProperties": false
+    },
+    "body_orb_0": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "orb"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_0"
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 300
+        },
+        "follows_anchor": {
+          "enum": [
+            true
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_body_0"
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_body_0"
+        },
+        "on_after": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_0"
+            }
+          },
+          "required": [
+            "time",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_every": {
+          "type": "object",
+          "properties": {
+            "interval": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_0"
+            }
+          },
+          "required": [
+            "interval",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_near": {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_0"
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            }
+          },
+          "required": [
+            "range",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_body_0"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "lifetime"
+      ],
+      "additionalProperties": false
+    },
+    "body_orb_1": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "orb"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_1"
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 300
+        },
+        "follows_anchor": {
+          "enum": [
+            true
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_body_1"
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_body_1"
+        },
+        "on_after": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_1"
+            }
+          },
+          "required": [
+            "time",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_every": {
+          "type": "object",
+          "properties": {
+            "interval": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_1"
+            }
+          },
+          "required": [
+            "interval",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_near": {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_1"
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            }
+          },
+          "required": [
+            "range",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_body_1"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "lifetime"
+      ],
+      "additionalProperties": false
+    },
+    "body_orb_2": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "orb"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_2"
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 300
+        },
+        "follows_anchor": {
+          "enum": [
+            true
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_body_2"
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_body_2"
+        },
+        "on_after": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_2"
+            }
+          },
+          "required": [
+            "time",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_every": {
+          "type": "object",
+          "properties": {
+            "interval": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_2"
+            }
+          },
+          "required": [
+            "interval",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_near": {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_2"
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            }
+          },
+          "required": [
+            "range",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_body_2"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "lifetime"
+      ],
+      "additionalProperties": false
+    },
+    "body_projectile_0": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "projectile"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_0"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 80
+        },
+        "direction": {
+          "enum": [
+            "up",
+            "down"
+          ]
+        },
+        "gravity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "max_range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 180
+        },
+        "formation": {
+          "$ref": "#/$defs/formation"
+        },
+        "motion": {
+          "$ref": "#/$defs/motion"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10
+        },
+        "bounce": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "pierce": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "stick_on_impact": {
+          "enum": [
+            true
+          ]
+        },
+        "aim_assist": {
+          "enum": [
+            "weak",
+            "strong"
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_body_0_p"
+        },
+        "on_hit": {
+          "$ref": "#/$defs/actions_body_subject_0_p"
+        },
+        "on_stop": {
+          "type": "object",
+          "properties": {
+            "when": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "impact",
+                  "max_range"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 2,
+              "uniqueItems": true
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_0_p"
+            }
+          },
+          "required": [
+            "when"
+          ],
+          "additionalProperties": false
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_body_0_p"
+        },
+        "on_after": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_0_p"
+            }
+          },
+          "required": [
+            "time",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_every": {
+          "type": "object",
+          "properties": {
+            "interval": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_0_p"
+            }
+          },
+          "required": [
+            "interval",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_near": {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_0_p"
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            }
+          },
+          "required": [
+            "range",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_body_0_p"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "speed"
+      ],
+      "additionalProperties": false
+    },
+    "body_projectile_1": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "projectile"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_1"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 80
+        },
+        "direction": {
+          "enum": [
+            "up",
+            "down"
+          ]
+        },
+        "gravity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "max_range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 180
+        },
+        "formation": {
+          "$ref": "#/$defs/formation"
+        },
+        "motion": {
+          "$ref": "#/$defs/motion"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10
+        },
+        "bounce": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "pierce": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "stick_on_impact": {
+          "enum": [
+            true
+          ]
+        },
+        "aim_assist": {
+          "enum": [
+            "weak",
+            "strong"
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_body_1_p"
+        },
+        "on_hit": {
+          "$ref": "#/$defs/actions_body_subject_1_p"
+        },
+        "on_stop": {
+          "type": "object",
+          "properties": {
+            "when": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "impact",
+                  "max_range"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 2,
+              "uniqueItems": true
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_1_p"
+            }
+          },
+          "required": [
+            "when"
+          ],
+          "additionalProperties": false
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_body_1_p"
+        },
+        "on_after": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_1_p"
+            }
+          },
+          "required": [
+            "time",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_every": {
+          "type": "object",
+          "properties": {
+            "interval": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_1_p"
+            }
+          },
+          "required": [
+            "interval",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_near": {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_1_p"
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            }
+          },
+          "required": [
+            "range",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_body_1_p"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "speed"
+      ],
+      "additionalProperties": false
+    },
+    "body_projectile_2": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "projectile"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_2"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 80
+        },
+        "direction": {
+          "enum": [
+            "up",
+            "down"
+          ]
+        },
+        "gravity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "max_range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "lifetime": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 180
+        },
+        "formation": {
+          "$ref": "#/$defs/formation"
+        },
+        "motion": {
+          "$ref": "#/$defs/motion"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10
+        },
+        "bounce": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "pierce": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "stick_on_impact": {
+          "enum": [
+            true
+          ]
+        },
+        "aim_assist": {
+          "enum": [
+            "weak",
+            "strong"
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_body_2_p"
+        },
+        "on_hit": {
+          "$ref": "#/$defs/actions_body_subject_2_p"
+        },
+        "on_stop": {
+          "type": "object",
+          "properties": {
+            "when": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "impact",
+                  "max_range"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 2,
+              "uniqueItems": true
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_2_p"
+            }
+          },
+          "required": [
+            "when"
+          ],
+          "additionalProperties": false
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_body_2_p"
+        },
+        "on_after": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_2_p"
+            }
+          },
+          "required": [
+            "time",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_every": {
+          "type": "object",
+          "properties": {
+            "interval": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_2_p"
+            }
+          },
+          "required": [
+            "interval",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_near": {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_2_p"
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            }
+          },
+          "required": [
+            "range",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_body_2_p"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "speed"
+      ],
+      "additionalProperties": false
+    },
+    "body_ray_0": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "ray"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_0"
+        },
+        "range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "on_hit": {
+          "$ref": "#/$defs/actions_body_subject_0"
+        },
+        "direction": {
+          "enum": [
+            "up",
+            "down"
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "range",
+        "on_hit"
+      ],
+      "additionalProperties": false
+    },
+    "body_ray_1": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "ray"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_1"
+        },
+        "range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "on_hit": {
+          "$ref": "#/$defs/actions_body_subject_1"
+        },
+        "direction": {
+          "enum": [
+            "up",
+            "down"
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "range",
+        "on_hit"
+      ],
+      "additionalProperties": false
+    },
+    "body_ray_2": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "ray"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_2"
+        },
+        "range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "on_hit": {
+          "$ref": "#/$defs/actions_body_subject_2"
+        },
+        "direction": {
+          "enum": [
+            "up",
+            "down"
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "range",
+        "on_hit"
+      ],
+      "additionalProperties": false
+    },
+    "body_self_0": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "self"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_self_0"
+        }
+      },
+      "required": [
+        "type",
+        "on_start"
+      ],
+      "additionalProperties": false
+    },
+    "body_zone_0": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "zone"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_0"
+        },
+        "shape": {
+          "$ref": "#/$defs/shape"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 30
+        },
+        "falloff": {
+          "enum": [
+            "linear"
+          ]
+        },
+        "follows_anchor": {
+          "enum": [
+            true
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_zone_0"
+        },
+        "on_enter": {
+          "type": "object",
+          "properties": {
+            "do": {
+              "$ref": "#/$defs/actions_zone_subject_0"
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_every": {
+          "type": "object",
+          "properties": {
+            "interval": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "do": {
+              "$ref": "#/$defs/actions_zone_0"
+            }
+          },
+          "required": [
+            "interval",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_after": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_zone_0"
+            }
+          },
+          "required": [
+            "time",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_zone_0"
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_zone_0"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "shape",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "body_zone_1": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "zone"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_1"
+        },
+        "shape": {
+          "$ref": "#/$defs/shape"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 30
+        },
+        "falloff": {
+          "enum": [
+            "linear"
+          ]
+        },
+        "follows_anchor": {
+          "enum": [
+            true
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_zone_1"
+        },
+        "on_enter": {
+          "type": "object",
+          "properties": {
+            "do": {
+              "$ref": "#/$defs/actions_zone_subject_1"
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_every": {
+          "type": "object",
+          "properties": {
+            "interval": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "do": {
+              "$ref": "#/$defs/actions_zone_1"
+            }
+          },
+          "required": [
+            "interval",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_after": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_zone_1"
+            }
+          },
+          "required": [
+            "time",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_zone_1"
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_zone_1"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "shape",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "body_zone_2": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "zone"
+        },
+        "at": {
+          "$ref": "#/$defs/placement_2"
+        },
+        "shape": {
+          "$ref": "#/$defs/shape"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 30
+        },
+        "falloff": {
+          "enum": [
+            "linear"
+          ]
+        },
+        "follows_anchor": {
+          "enum": [
+            true
+          ]
+        },
+        "look": {
+          "enum": [
+            "sphere",
+            "ring",
+            "spear",
+            "shard",
+            "rock",
+            "bubble",
+            "string",
+            "blade",
+            "portal",
+            "beam",
+            "column",
+            "cloud"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/light"
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_zone_2"
+        },
+        "on_enter": {
+          "type": "object",
+          "properties": {
+            "do": {
+              "$ref": "#/$defs/actions_zone_subject_2"
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_every": {
+          "type": "object",
+          "properties": {
+            "interval": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "do": {
+              "$ref": "#/$defs/actions_zone_2"
+            }
+          },
+          "required": [
+            "interval",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_after": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 30
+            },
+            "do": {
+              "$ref": "#/$defs/actions_zone_2"
+            }
+          },
+          "required": [
+            "time",
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        "on_expire": {
+          "$ref": "#/$defs/actions_zone_2"
+        },
+        "on_recast": {
+          "$ref": "#/$defs/actions_zone_2"
+        }
+      },
+      "required": [
+        "type",
+        "at",
+        "shape",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_apply_state_body": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "apply_state"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep",
+            "rooted",
+            "invisible",
+            "poisoned"
+          ]
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_apply_state_body_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "apply_state"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body_subject"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep",
+            "rooted",
+            "invisible",
+            "poisoned"
+          ]
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_apply_state_self": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "apply_state"
+        },
+        "target": {
+          "$ref": "#/$defs/select_caster"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep",
+            "rooted",
+            "invisible",
+            "poisoned"
+          ]
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_apply_state_zone": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "apply_state"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep",
+            "rooted",
+            "invisible",
+            "poisoned"
+          ]
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_apply_state_zone_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "apply_state"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone_subject"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep",
+            "rooted",
+            "invisible",
+            "poisoned"
+          ]
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_carry_body": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "carry"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body"
+        },
+        "to": {
+          "enum": [
+            "caster",
+            "aim_point",
+            "this"
+          ]
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "lift": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "stop_distance": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 5
+        },
+        "wobble": {
+          "enum": [
+            "low",
+            "high"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "to",
+        "speed",
+        "lift",
+        "stop_distance"
+      ],
+      "additionalProperties": false
+    },
+    "effect_carry_body_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "carry"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body_subject"
+        },
+        "to": {
+          "enum": [
+            "caster",
+            "aim_point",
+            "this"
+          ]
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "lift": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "stop_distance": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 5
+        },
+        "wobble": {
+          "enum": [
+            "low",
+            "high"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "to",
+        "speed",
+        "lift",
+        "stop_distance"
+      ],
+      "additionalProperties": false
+    },
+    "effect_carry_zone": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "carry"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone"
+        },
+        "to": {
+          "enum": [
+            "caster",
+            "aim_point",
+            "this"
+          ]
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "lift": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "stop_distance": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 5
+        },
+        "wobble": {
+          "enum": [
+            "low",
+            "high"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "to",
+        "speed",
+        "lift",
+        "stop_distance"
+      ],
+      "additionalProperties": false
+    },
+    "effect_carry_zone_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "carry"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone_subject"
+        },
+        "to": {
+          "enum": [
+            "caster",
+            "aim_point",
+            "this"
+          ]
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "lift": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "stop_distance": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 5
+        },
+        "wobble": {
+          "enum": [
+            "low",
+            "high"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "to",
+        "speed",
+        "lift",
+        "stop_distance"
+      ],
+      "additionalProperties": false
+    },
+    "effect_damage_body": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "damage"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_damage_body_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "damage"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body_subject"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_damage_self": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "damage"
+        },
+        "target": {
+          "$ref": "#/$defs/select_caster"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_damage_zone": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "damage"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_damage_zone_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "damage"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone_subject"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_destroy_body": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "destroy"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body"
+        }
+      },
+      "required": [
+        "effect",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "effect_destroy_body_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "destroy"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body_subject"
+        }
+      },
+      "required": [
+        "effect",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "effect_destroy_zone": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "destroy"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone"
+        }
+      },
+      "required": [
+        "effect",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "effect_destroy_zone_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "destroy"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone_subject"
+        }
+      },
+      "required": [
+        "effect",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "effect_heal_body": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "heal"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_heal_body_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "heal"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body_subject"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_heal_self": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "heal"
+        },
+        "target": {
+          "$ref": "#/$defs/select_caster"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_heal_zone": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "heal"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_heal_zone_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "heal"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone_subject"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "effect_impulse_body": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "impulse"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body"
+        },
+        "direction": {
+          "enum": [
+            "view",
+            "toward_caster",
+            "away_from_caster",
+            "outward",
+            "inward",
+            "up",
+            "down"
+          ]
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "direction",
+        "strength"
+      ],
+      "additionalProperties": false
+    },
+    "effect_impulse_body_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "impulse"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body_subject"
+        },
+        "direction": {
+          "enum": [
+            "view",
+            "toward_caster",
+            "away_from_caster",
+            "outward",
+            "inward",
+            "up",
+            "down"
+          ]
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "direction",
+        "strength"
+      ],
+      "additionalProperties": false
+    },
+    "effect_impulse_self": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "impulse"
+        },
+        "target": {
+          "$ref": "#/$defs/select_caster"
+        },
+        "direction": {
+          "enum": [
+            "view",
+            "toward_caster",
+            "away_from_caster",
+            "outward",
+            "inward",
+            "up",
+            "down"
+          ]
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "direction",
+        "strength"
+      ],
+      "additionalProperties": false
+    },
+    "effect_impulse_zone": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "impulse"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone"
+        },
+        "direction": {
+          "enum": [
+            "view",
+            "toward_caster",
+            "away_from_caster",
+            "outward",
+            "inward",
+            "up",
+            "down"
+          ]
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "direction",
+        "strength"
+      ],
+      "additionalProperties": false
+    },
+    "effect_impulse_zone_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "impulse"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone_subject"
+        },
+        "direction": {
+          "enum": [
+            "view",
+            "toward_caster",
+            "away_from_caster",
+            "outward",
+            "inward",
+            "up",
+            "down"
+          ]
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "direction",
+        "strength"
+      ],
+      "additionalProperties": false
+    },
+    "effect_kill_body": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "kill"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body"
+        }
+      },
+      "required": [
+        "effect",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "effect_kill_body_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "kill"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body_subject"
+        }
+      },
+      "required": [
+        "effect",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "effect_kill_zone": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "kill"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone"
+        }
+      },
+      "required": [
+        "effect",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "effect_kill_zone_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "kill"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone_subject"
+        }
+      },
+      "required": [
+        "effect",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "effect_modify_property_body": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "modify_property"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body"
+        },
+        "property": {
+          "enum": [
+            "scale",
+            "mass",
+            "gravity",
+            "speed"
+          ]
+        },
+        "factor": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 4
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "property",
+        "factor",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_modify_property_body_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "modify_property"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body_subject"
+        },
+        "property": {
+          "enum": [
+            "scale",
+            "mass",
+            "gravity",
+            "speed"
+          ]
+        },
+        "factor": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 4
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "property",
+        "factor",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_modify_property_self": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "modify_property"
+        },
+        "target": {
+          "$ref": "#/$defs/select_caster"
+        },
+        "property": {
+          "enum": [
+            "scale",
+            "mass",
+            "gravity",
+            "speed"
+          ]
+        },
+        "factor": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 4
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "property",
+        "factor",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_modify_property_zone": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "modify_property"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone"
+        },
+        "property": {
+          "enum": [
+            "scale",
+            "mass",
+            "gravity",
+            "speed"
+          ]
+        },
+        "factor": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 4
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "property",
+        "factor",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_modify_property_zone_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "modify_property"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone_subject"
+        },
+        "property": {
+          "enum": [
+            "scale",
+            "mass",
+            "gravity",
+            "speed"
+          ]
+        },
+        "factor": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 4
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "property",
+        "factor",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "effect_remove_state_body": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "remove_state"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep",
+            "rooted",
+            "invisible",
+            "poisoned"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "effect_remove_state_body_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "remove_state"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body_subject"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep",
+            "rooted",
+            "invisible",
+            "poisoned"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "effect_remove_state_self": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "remove_state"
+        },
+        "target": {
+          "$ref": "#/$defs/select_caster"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep",
+            "rooted",
+            "invisible",
+            "poisoned"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "effect_remove_state_zone": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "remove_state"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep",
+            "rooted",
+            "invisible",
+            "poisoned"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "effect_remove_state_zone_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "remove_state"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone_subject"
+        },
+        "state": {
+          "enum": [
+            "burning",
+            "frozen",
+            "wet",
+            "petrified",
+            "slowed",
+            "levitating",
+            "asleep",
+            "rooted",
+            "invisible",
+            "poisoned"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "effect_teleport_body": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "teleport"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body"
+        },
+        "to": {
+          "enum": [
+            "aim_point",
+            "this",
+            "caster"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "effect_teleport_body_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "teleport"
+        },
+        "target": {
+          "$ref": "#/$defs/target_body_subject"
+        },
+        "to": {
+          "enum": [
+            "aim_point",
+            "this",
+            "caster"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "effect_teleport_self": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "teleport"
+        },
+        "target": {
+          "$ref": "#/$defs/select_caster"
+        },
+        "to": {
+          "enum": [
+            "aim_point",
+            "this",
+            "caster"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "effect_teleport_zone": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "teleport"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone"
+        },
+        "to": {
+          "enum": [
+            "aim_point",
+            "this",
+            "caster"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "effect_teleport_zone_subject": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "const": "teleport"
+        },
+        "target": {
+          "$ref": "#/$defs/target_zone_subject"
+        },
+        "to": {
+          "enum": [
+            "aim_point",
+            "this",
+            "caster"
+          ]
+        }
+      },
+      "required": [
+        "effect",
+        "target",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "filter": {
+      "type": "object",
+      "properties": {
+        "tags": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "Creature",
+              "Enemy",
+              "Ally",
+              "Movable",
+              "Destructible",
+              "Flammable",
+              "Conductive",
+              "Attack"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "burning",
+              "frozen",
+              "wet",
+              "petrified",
+              "slowed",
+              "levitating",
+              "asleep",
+              "rooted",
+              "invisible",
+              "poisoned"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true
+        },
+        "exclude_caster": {
+          "enum": [
+            true
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "formation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "ring"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 10
+            }
+          },
+          "required": [
+            "kind",
+            "count",
+            "radius"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "line"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "spacing": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 10
+            }
+          },
+          "required": [
+            "kind",
+            "count",
+            "spacing"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "fan"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "angle": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 360
+            }
+          },
+          "required": [
+            "kind",
+            "count",
+            "angle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "random"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 10
+            }
+          },
+          "required": [
+            "kind",
+            "count",
+            "radius"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "light": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "minLength": 7,
+          "maxLength": 7
+        },
+        "intensity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "color",
+        "intensity",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "motion": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "seek"
+            },
+            "range": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "turn_rate": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            }
+          },
+          "required": [
+            "kind",
+            "range",
+            "turn_rate"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "orbit"
+            },
+            "anchor": {
+              "enum": [
+                "caster",
+                "aim_point"
+              ]
+            },
+            "angular_speed": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 10
+            }
+          },
+          "required": [
+            "kind",
+            "anchor",
+            "angular_speed"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "return"
+            },
+            "after_distance": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 40
+            }
+          },
+          "required": [
+            "kind",
+            "after_distance"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "offset": {
+      "type": "object",
+      "properties": {
+        "forward": {
+          "type": "number",
+          "minimum": -50,
+          "maximum": 50
+        },
+        "up": {
+          "type": "number",
+          "minimum": -50,
+          "maximum": 50
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "placement_0": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "enum": [
+                "wand_tip",
+                "caster",
+                "aim_point"
+              ]
+            },
+            "offset": {
+              "$ref": "#/$defs/offset"
+            }
+          },
+          "required": [
+            "anchor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "const": "nearest"
+            },
+            "range": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            },
+            "offset": {
+              "$ref": "#/$defs/offset"
+            }
+          },
+          "required": [
+            "anchor",
+            "range"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "placement_1": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "enum": [
+                "wand_tip",
+                "caster",
+                "aim_point",
+                "this"
+              ]
+            },
+            "offset": {
+              "$ref": "#/$defs/offset"
+            }
+          },
+          "required": [
+            "anchor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "const": "nearest"
+            },
+            "range": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            },
+            "offset": {
+              "$ref": "#/$defs/offset"
+            }
+          },
+          "required": [
+            "anchor",
+            "range"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "placement_2": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "enum": [
+                "wand_tip",
+                "caster",
+                "aim_point",
+                "this"
+              ]
+            },
+            "offset": {
+              "$ref": "#/$defs/offset"
+            }
+          },
+          "required": [
+            "anchor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "const": "nearest"
+            },
+            "range": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "filter": {
+              "$ref": "#/$defs/filter"
+            },
+            "offset": {
+              "$ref": "#/$defs/offset"
+            }
+          },
+          "required": [
+            "anchor",
+            "range"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "select_area": {
+      "type": "object",
+      "properties": {
+        "select": {
+          "const": "area"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 10
+        },
+        "filter": {
+          "$ref": "#/$defs/filter"
+        }
+      },
+      "required": [
+        "select",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "select_caster": {
+      "type": "object",
+      "properties": {
+        "select": {
+          "const": "caster"
+        }
+      },
+      "required": [
+        "select"
+      ],
+      "additionalProperties": false
+    },
+    "select_nearest": {
+      "type": "object",
+      "properties": {
+        "select": {
+          "const": "nearest"
+        },
+        "range": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "filter": {
+          "$ref": "#/$defs/filter"
+        }
+      },
+      "required": [
+        "select",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "select_occupants": {
+      "type": "object",
+      "properties": {
+        "select": {
+          "const": "occupants"
+        },
+        "filter": {
+          "$ref": "#/$defs/filter"
+        }
+      },
+      "required": [
+        "select"
+      ],
+      "additionalProperties": false
+    },
+    "select_subject": {
+      "type": "object",
+      "properties": {
+        "select": {
+          "const": "subject"
+        },
+        "filter": {
+          "$ref": "#/$defs/filter"
+        }
+      },
+      "required": [
+        "select"
+      ],
+      "additionalProperties": false
+    },
+    "set_motion": {
+      "type": "object",
+      "properties": {
+        "set_motion": {
+          "$ref": "#/$defs/motion"
+        }
+      },
+      "required": [
+        "set_motion"
+      ],
+      "additionalProperties": false
+    },
+    "shape": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "sphere"
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 10
+            }
+          },
+          "required": [
+            "kind",
+            "radius"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "cone"
+            },
+            "angle": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 120
+            },
+            "length": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 15
+            }
+          },
+          "required": [
+            "kind",
+            "angle",
+            "length"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "box"
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 15
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 15
+            },
+            "depth": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 15
+            }
+          },
+          "required": [
+            "kind",
+            "width",
+            "height",
+            "depth"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "ring"
+            },
+            "inner": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 3
+            }
+          },
+          "required": [
+            "kind",
+            "inner",
+            "width"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "line"
+            },
+            "length": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 3
+            }
+          },
+          "required": [
+            "kind",
+            "length",
+            "width"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "disc"
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 10
+            }
+          },
+          "required": [
+            "kind",
+            "radius"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "spawn_1": {
+      "type": "object",
+      "properties": {
+        "spawn": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/body_projectile_1"
+            },
+            {
+              "$ref": "#/$defs/body_ray_1"
+            },
+            {
+              "$ref": "#/$defs/body_orb_1"
+            },
+            {
+              "$ref": "#/$defs/body_zone_1"
+            },
+            {
+              "$ref": "#/$defs/body_barrier_1"
+            }
+          ]
+        }
+      },
+      "required": [
+        "spawn"
+      ],
+      "additionalProperties": false
+    },
+    "spawn_2": {
+      "type": "object",
+      "properties": {
+        "spawn": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/body_projectile_2"
+            },
+            {
+              "$ref": "#/$defs/body_ray_2"
+            },
+            {
+              "$ref": "#/$defs/body_orb_2"
+            },
+            {
+              "$ref": "#/$defs/body_zone_2"
+            },
+            {
+              "$ref": "#/$defs/body_barrier_2"
+            }
+          ]
+        }
+      },
+      "required": [
+        "spawn"
+      ],
+      "additionalProperties": false
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "element": {
+          "enum": [
+            "neutral",
+            "fire",
+            "ice",
+            "lightning",
+            "water",
+            "arcane",
+            "light",
+            "dark",
+            "earth",
+            "poison",
+            "wind"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "minLength": 7,
+          "maxLength": 7
+        },
+        "vfx": {
+          "enum": [
+            "sparks",
+            "smoke",
+            "glow",
+            "swirl"
+          ]
+        }
+      },
+      "required": [
+        "element"
+      ],
+      "additionalProperties": false
+    },
+    "target_body": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/select_area"
+        },
+        {
+          "$ref": "#/$defs/select_nearest"
+        },
+        {
+          "$ref": "#/$defs/select_caster"
+        }
+      ]
+    },
+    "target_body_subject": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/select_subject"
+        },
+        {
+          "$ref": "#/$defs/select_area"
+        },
+        {
+          "$ref": "#/$defs/select_nearest"
+        },
+        {
+          "$ref": "#/$defs/select_caster"
+        }
+      ]
+    },
+    "target_zone": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/select_occupants"
+        },
+        {
+          "$ref": "#/$defs/select_nearest"
+        },
+        {
+          "$ref": "#/$defs/select_caster"
+        }
+      ]
+    },
+    "target_zone_subject": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/select_subject"
+        },
+        {
+          "$ref": "#/$defs/select_occupants"
+        },
+        {
+          "$ref": "#/$defs/select_nearest"
+        },
+        {
+          "$ref": "#/$defs/select_caster"
+        }
+      ]
+    }
+  }
+}

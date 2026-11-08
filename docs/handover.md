@@ -18,6 +18,9 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 | `CAVEATS.md` | Open points and limitations; resolved ones at the end. **C-29 lists the language questions to settle before the freeze** |
 | `docs/findings/iteration-0-first-run.md` | Everything noticed in the first run (Gemma 3 only) |
 | `docs/findings/iteration-0-model-comparison.md` | Four models compared; corrects several first-run conclusions |
+| `docs/findings/dsl-comparison-drake-dong.md` | Our DSL against Drake & Dong (2025), the threat to validity, options for refining it |
+| `docs/dsl-v0.3-draft.md` | Next version of the language, with Artem's decisions of 07.11. and a prototype in `drafts/dsl-v0.3/`. Not implemented yet |
+| `docs/findings/elden-ring-vocabulary-breakdown.md` | Artem's Elden Ring-style spells broken into vocabulary, and whether v0.3 holds |
 | `README.md` | Setup and commands |
 
 ## State
@@ -25,8 +28,9 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 - **Iteration 0 is done:** vocabulary, generated schema and prompt doc, validator L0–L3, canonical form, metrics, prompt builder, `run.py`, `reevaluate.py`. 245 tests pass.
 - **UE spell lab works:** all 17 fixtures can be cast from JSON files with `Spell.Cast <fixture>` in the editor's console. The fixture keys are gone.
 - **The in-game flow works (Iteration 2):** altar → text box → model builds while the game runs → loading bar → five slots on keys 1–5, also in a packaged build (`F:\AbilityLabPackaged`). See below. Artem played it on 05.11.: with Gemma 3 4B, 6 of 7 of his spells fizzled, half of them on `occupants_without_zone` (C-37, to look at after he has shown it to friends). With Gemma 4 12B, 5 of 7 were valid, and he was happy with the result. **Next, from his side (C-38):** expand the vocabulary and rethink the structure of the DSL, so that a local model gets spells right more reliably.
+- **DSL v0.3 is decided and only exists as a prototype (07.11.):** decisions and results in `docs/dsl-v0.3-draft.md`. Both steps have had their trials: step 1 for the structure with free numbers, step 2 for the new words. Numbers out of range are now capped instead of rejected (`drafts/dsl-v0.3/cap.py`). The few-shot examples are trimmed (`look` in two of six). Constrained decoding uses a grammar without whitespace (`drafts/dsl-v0.3/gbnf.py`, adopted 08.11.), which makes spells a third to half faster. The game still sends the schema until v0.3 is implemented. After that comes the real implementation: `vocab.py`, generators, both validators, fixtures, interpreter.
 - **Not verified:** a full cook with the fixes from C-36; the package in use came from `-SkipCook`. The editor's DLL is older than the game's code, so rebuild it before opening the editor.
-- **Git:** no remote yet, nothing pushed. Iteration 2 is committed on branch `iteration-2`, not merged into `main` yet.
+- **Git:** everything on `main`, no remote yet, nothing pushed. Each finished, working iteration or DSL version gets a tag; so far `iteration-2`.
 - **Not started:**
   - LaTeX thesis repo (the supervisor's template isn't cloned yet; it's meant to go in a private GitHub repo).
   - Thesis text, and an AI usage log (`ai-usage-log.md`, planned "from day 1" in the roadmap, doesn't exist yet).

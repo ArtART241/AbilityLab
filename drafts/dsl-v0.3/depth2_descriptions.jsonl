@@ -1,0 +1,24 @@
+{"id": "d2_artem_rain", "path": "projectile > projectile > zone", "description": "A fireball splits into many smaller raining down fireballs, placing fire wherever they hit"}
+{"id": "d2_meteor", "path": "projectile > projectile > zone", "description": "Call down a meteor at the spot I'm aiming at. When it lands it throws burning rocks in every direction, and each rock leaves a small fire on the ground."}
+{"id": "d2_cluster", "path": "projectile > projectile > zone", "description": "A grenade that breaks into five small bombs when it lands, and each bomb leaves a cloud that slows everyone inside for a few seconds."}
+{"id": "d2_storm", "path": "zone > projectile > zone", "description": "A storm cloud where I aim that drops a lightning bolt every second, and wherever a bolt strikes, a crackling puddle stays behind for a few seconds and hurts anyone who walks through it."}
+{"id": "d2_thorns", "path": "projectile > zone > projectile", "description": "Throw a seed that sprouts into a thorny patch where it lands. When someone walks into the patch it fires thorns at them, and each thorn bursts on impact and poisons everything around it."}
+{"id": "d2_icewalls", "path": "projectile > barrier > projectile", "description": "Fire an ice spear. When it hits, it raises a wall of ice around the target, and when the wall melts it explodes into shards that fly outward."}
+{"id": "d2_chain", "path": "projectile > projectile > projectile", "description": "A lightning ball that flies to the nearest enemy, releases a second ball that hunts another enemy, and that one releases a third."}
+{"id": "d2_mines", "path": "projectile > orb > projectile", "description": "Shoot a bouncing orb that drops a small mine every second. If an enemy comes near a mine, the mine fires a homing dart at it."}
+{"id": "d2_swords", "path": "projectile > projectile > zone", "description": "Five floating swords circle around me. Each sword that hits an enemy splits into two smaller swords, and those leave burning ground where they land."}
+{"id": "d2_collapse", "path": "projectile > zone > projectile", "description": "A slow black sphere that stops where it lands and pulls everything in for three seconds, then collapses and flings out dark shards that freeze whatever they hit."}
+{"id": "d2_spring", "path": "zone > projectile > zone", "description": "A healing spring where I aim. Every two seconds it sends out a bubble, and when a bubble pops it leaves a small mist that heals allies and removes burning from anyone inside."}
+{"id": "d2_rockets", "path": "projectile > projectile > zone", "description": "Throw a beacon that sticks to a wall. When I cast again it launches a swarm of four rockets that hunt enemies, and every rocket leaves a patch of flames when it lands."}
+{"id": "elden_ring_sorcery1", "path": "", "description": "transform the wand of the player into a magic sword, slashing left and right on attack"}
+{"id": "elden_ring_sorcery2", "path": "", "description": "target the closest enemy, then strike a magic bolt from behind into the enemy"}
+{"id": "elden_ring_sorcery3", "path": "", "description": "spawn spirit orbs from the player, flying outwards, then homing into enemies and dealing damage on impact"}
+{"id": "elden_ring_sorcery4", "path": "", "description": "spawn sharp rocks under and around an enemy from the floor, dealing heavy damage to the enemy and making him immovable for a moment"}
+{"id": "elden_ring_sorcery5", "path": "", "description": "throw a magic bomb in an arc"}
+{"id": "elden_ring_sorcery6", "path": "", "description": "form a magic portal in front of the player that dispels enemy attacks and turns them into orbs around the player that home toward the enemy"}
+{"id": "elden_ring_sorcery7", "path": "", "description": "fire a big magic stream forward, dealing heavy damage on enemy impact"}
+{"id": "elden_ring_sorcery8", "path": "", "description": "create a dark orb above (in front) of the player that draws in enemy attacks"}
+{"id": "elden_ring_incantation1", "path": "", "description": "create a ring that flies forward a pushes everything away that it touches"}
+{"id": "elden_ring_incantation2", "path": "", "description": "fire multiple boomerang rings forward that return to the player and deal damage to foes on touch"}
+{"id": "elden_ring_incantation3", "path": "", "description": "make a beam of light fall down in a circle in front of the player that deals heavy damage to enemies the lights hit"}
+{"id": "elden_ring_incantation4", "path": "", "description": "spawn many strings around the player that home toward the closest enemy"}

@@ -1,0 +1,46 @@
+{
+  "elden_ring_sorcery2": {
+    "today": {"name":"Piercing Bolt","style":{"element":"arcane","vfx":"glow"},"body":{"type":"projectile","at":{"anchor":"aim_point","offset":{"forward":3,"up":1}},"speed":60,"motion":{"kind":"seek","range":10,"turn_rate":"high","filter":{"tags":["Enemy"]}},"on_hit":[{"effect":"damage","target":{"select":"subject"},"amount":40}]}},
+    "extended": {"name":"Piercing Bolt","style":{"element":"arcane","vfx":"glow"},"body":{"type":"projectile","at":{"anchor":"nearest","range":30,"filter":{"tags":["Enemy"]},"offset":{"forward":-3,"up":1}},"speed":60,"motion":{"kind":"seek","range":10,"turn_rate":"high","filter":{"tags":["Enemy"]}},"on_hit":[{"effect":"damage","target":{"select":"subject"},"amount":40}]}}
+  },
+  "elden_ring_sorcery3": {
+    "today": {"name":"Spirit Orbs","style":{"element":"arcane","vfx":"glow"},"body":{"type":"projectile","at":{"anchor":"caster"},"speed":15,"formation":{"kind":"fan","count":6,"angle":360},"on_hit":[{"effect":"damage","target":{"select":"subject"},"amount":15}],"on_after":{"time":1,"do":[{"set_motion":{"kind":"seek","range":30,"turn_rate":"high","filter":{"tags":["Enemy"]}}}]}}},
+    "extended": {"name":"Spirit Orbs","style":{"element":"arcane","vfx":"glow"},"body":{"type":"projectile","at":{"anchor":"caster"},"speed":15,"formation":{"kind":"fan","count":6,"angle":360},"look":"sphere","on_hit":[{"effect":"damage","target":{"select":"subject"},"amount":15}],"on_after":{"time":1,"do":[{"set_motion":{"kind":"seek","range":30,"turn_rate":"high","filter":{"tags":["Enemy"]}}}]}}}
+  },
+  "elden_ring_sorcery4": {
+    "today": {"name":"Stone Spikes","style":{"element":"neutral","vfx":"smoke"},"body":{"type":"burst","at":{"anchor":"aim_point"},"shape":{"kind":"sphere","radius":2},"on_start":[{"effect":"damage","target":{"select":"occupants","filter":{"tags":["Enemy"]}},"amount":60},{"effect":"apply_state","target":{"select":"occupants","filter":{"tags":["Enemy"]}},"state":"petrified","duration":3}]}},
+    "extended": {"name":"Stone Spikes","style":{"element":"earth","vfx":"smoke"},"body":{"type":"burst","at":{"anchor":"nearest","range":20,"filter":{"tags":["Enemy"]}},"shape":{"kind":"sphere","radius":2},"on_start":[{"effect":"damage","target":{"select":"occupants","filter":{"tags":["Enemy"]}},"amount":60},{"effect":"apply_state","target":{"select":"occupants","filter":{"tags":["Enemy"]}},"state":"rooted","duration":3}],"look":"rock"}}
+  },
+  "elden_ring_sorcery5": {
+    "today": {"name":"Arc Bomb","style":{"element":"arcane","vfx":"sparks"},"body":{"type":"projectile","at":{"anchor":"wand_tip"},"speed":20,"gravity":1,"on_hit":[{"effect":"damage","target":{"select":"area","radius":3},"amount":40}]}},
+    "extended": {"name":"Arc Bomb","style":{"element":"arcane","vfx":"sparks"},"body":{"type":"projectile","at":{"anchor":"wand_tip"},"speed":20,"gravity":1,"look":"sphere","on_hit":[{"effect":"damage","target":{"select":"area","radius":3},"amount":40}]}}
+  },
+  "elden_ring_sorcery6": {
+    "today": {"name":"Warding Portal","style":{"element":"arcane","vfx":"swirl"},"body":{"type":"barrier","at":{"anchor":"caster","offset":{"forward":1.5}},"shape":{"kind":"disc","radius":2},"lifetime":5,"blocks":["projectiles","spells"],"follows_anchor":true}},
+    "extended": {"name":"Warding Portal","style":{"element":"arcane","vfx":"swirl"},"body":{"type":"zone","at":{"anchor":"caster","offset":{"forward":1.5}},"shape":{"kind":"disc","radius":2},"duration":5,"follows_anchor":true,"look":"portal","on_enter":{"filter":{"tags":["Attack"]},"do":[{"effect":"destroy","target":{"select":"subject"}},{"spawn":{"type":"projectile","at":{"anchor":"caster","offset":{"up":1}},"speed":10,"motion":{"kind":"orbit","anchor":"caster","angular_speed":3},"look":"sphere","on_hit":[{"effect":"damage","target":{"select":"subject"},"amount":20}],"on_after":{"time":2,"do":[{"set_motion":{"kind":"seek","range":30,"turn_rate":"high","filter":{"tags":["Enemy"]}}}]}}}]}}}
+  },
+  "elden_ring_sorcery7": {
+    "today": {"name":"Arcane Stream","style":{"element":"arcane","vfx":"glow"},"body":{"type":"zone","at":{"anchor":"wand_tip"},"shape":{"kind":"line","length":30,"width":3},"duration":3,"on_every":{"interval":0.25,"do":[{"effect":"damage","target":{"select":"occupants","filter":{"tags":["Enemy"]}},"amount":10}]}}},
+    "extended": {"name":"Arcane Stream","style":{"element":"arcane","vfx":"glow"},"body":{"type":"zone","at":{"anchor":"wand_tip"},"shape":{"kind":"line","length":30,"width":3},"duration":3,"follows_anchor":true,"look":"beam","on_every":{"interval":0.25,"do":[{"effect":"damage","target":{"select":"occupants","filter":{"tags":["Enemy"]}},"amount":10}]}}}
+  },
+  "elden_ring_sorcery8": {
+    "today": {"name":"Dark Lure","style":{"element":"arcane","vfx":"swirl"},"body":{"type":"orb","at":{"anchor":"caster","offset":{"forward":2,"up":2}},"lifetime":10,"on_every":{"interval":0.25,"do":[{"effect":"impulse","target":{"select":"area","radius":8},"direction":"inward","strength":10}]}}},
+    "extended": {"name":"Dark Lure","style":{"element":"dark","vfx":"swirl"},"body":{"type":"orb","at":{"anchor":"caster","offset":{"forward":2,"up":2}},"lifetime":10,"look":"sphere","on_every":{"interval":0.25,"do":[{"effect":"impulse","target":{"select":"area","radius":8,"filter":{"tags":["Attack"]}},"direction":"inward","strength":10}]},"on_near":{"range":1,"do":[{"effect":"destroy","target":{"select":"subject"}}],"filter":{"tags":["Attack"]}}}}
+  },
+  "elden_ring_incantation1": {
+    "today": {"name":"Repelling Ring","style":{"element":"light","vfx":"glow"},"body":{"type":"projectile","at":{"anchor":"wand_tip"},"speed":15,"max_range":30,"pierce":5,"on_hit":[{"effect":"impulse","target":{"select":"subject"},"direction":"away_from_caster","strength":15}]}},
+    "extended": {"name":"Repelling Ring","style":{"element":"light","vfx":"glow"},"body":{"type":"projectile","at":{"anchor":"wand_tip"},"speed":15,"max_range":30,"radius":3,"pierce":20,"look":"ring","on_hit":[{"effect":"impulse","target":{"select":"subject"},"direction":"away_from_caster","strength":15}]}}
+  },
+  "elden_ring_incantation2": {
+    "today": {"name":"Boomerang Rings","style":{"element":"light","vfx":"glow"},"body":{"type":"projectile","at":{"anchor":"wand_tip"},"speed":20,"formation":{"kind":"fan","count":3,"angle":30},"motion":{"kind":"return","after_distance":15},"pierce":5,"on_hit":[{"effect":"damage","target":{"select":"subject","filter":{"tags":["Enemy"]}},"amount":20}]}},
+    "extended": {"name":"Boomerang Rings","style":{"element":"light","vfx":"glow"},"body":{"type":"projectile","at":{"anchor":"wand_tip"},"speed":20,"formation":{"kind":"fan","count":3,"angle":30},"motion":{"kind":"return","after_distance":15},"radius":1,"pierce":5,"look":"ring","on_hit":[{"effect":"damage","target":{"select":"subject","filter":{"tags":["Enemy"]}},"amount":20}]}}
+  },
+  "elden_ring_incantation3": {
+    "today": {"name":"Falling Light","style":{"element":"light","vfx":"glow"},"body":{"type":"burst","at":{"anchor":"caster","offset":{"forward":5}},"shape":{"kind":"sphere","radius":3},"on_start":[{"effect":"damage","target":{"select":"occupants","filter":{"tags":["Enemy"]}},"amount":60}]}},
+    "extended": {"name":"Falling Light","style":{"element":"light","vfx":"glow"},"body":{"type":"burst","at":{"anchor":"caster","offset":{"forward":5}},"shape":{"kind":"sphere","radius":3},"on_start":[{"effect":"damage","target":{"select":"occupants","filter":{"tags":["Enemy"]}},"amount":60}],"look":"column"}}
+  },
+  "elden_ring_incantation4": {
+    "today": {"name":"Seeking Strings","style":{"element":"arcane","vfx":"glow"},"body":{"type":"projectile","at":{"anchor":"caster"},"speed":30,"formation":{"kind":"random","count":8,"radius":2},"motion":{"kind":"seek","range":30,"turn_rate":"high","filter":{"tags":["Enemy"]}},"on_hit":[{"effect":"damage","target":{"select":"subject"},"amount":10}]}},
+    "extended": {"name":"Seeking Strings","style":{"element":"arcane","vfx":"glow"},"body":{"type":"projectile","at":{"anchor":"caster"},"speed":30,"formation":{"kind":"random","count":8,"radius":2},"motion":{"kind":"seek","range":30,"turn_rate":"high","filter":{"tags":["Enemy"]}},"look":"string","on_hit":[{"effect":"damage","target":{"select":"subject"},"amount":10}]}}
+  }
+}
