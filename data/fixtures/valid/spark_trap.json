@@ -24,6 +24,11 @@
           },
           "duration": 10,
           "on_enter": {
+            "filter": {
+              "tags": [
+                "Creature"
+              ]
+            },
             "do": [
               {
                 "spawn": {
@@ -58,12 +63,7 @@
                   ]
                 }
               }
-            ],
-            "filter": {
-              "tags": [
-                "Creature"
-              ]
-            }
+            ]
           }
         }
       }

@@ -231,6 +231,7 @@ The DSL uses metres, seconds and m/s; Unreal uses centimetres. The interpreter h
 - **Rule:** under the grammar, an object's keys come out as required keys first, then optional keys, each group in schema order. `vocab.py` declares fields in exactly that order.
 - **Effect:** few-shot examples and fixtures should use the same order (the fixtures in `data/fixtures/valid` do). Otherwise the free and constrained modes see examples that the grammar itself could never produce.
 - **Comparison:** the canonical form sorts keys, so order never counts as a difference.
+- **Since v0.3.1 (11.11.2026) the order is ours:** the game and the harness send our own grammar (`grammar_gen.py`), which writes keys in the schema's order. So `on_near` and `on_enter` have their `filter` before `do`, and a `ray` or `burst` its optional fields before its event. `test_constrained_decoding_can_write_every_fixture` checks every fixture against the grammar with a small matcher (`harness/tests/gbnf_match.py`). It found that `elden_sorcery6`, written with `filter` first, could never have been produced under the old order.
 
 ### C-14 – The entity budget check is an estimate
 *Noted 01.11.2026 (step 2)*

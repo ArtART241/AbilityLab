@@ -16,6 +16,7 @@
       "kind": "sphere",
       "radius": 3
     },
+    "look": "column",
     "on_start": [
       {
         "effect": "damage",
@@ -29,7 +30,6 @@
         },
         "amount": 60
       }
-    ],
-    "look": "column"
+    ]
   }
 }

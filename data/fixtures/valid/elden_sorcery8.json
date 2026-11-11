@@ -36,6 +36,11 @@
     },
     "on_near": {
       "range": 1,
+      "filter": {
+        "tags": [
+          "Attack"
+        ]
+      },
       "do": [
         {
           "effect": "destroy",
@@ -43,12 +48,7 @@
             "select": "subject"
           }
         }
-      ],
-      "filter": {
-        "tags": [
-          "Attack"
-        ]
-      }
+      ]
     }
   }
 }

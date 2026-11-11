@@ -19,6 +19,7 @@
       "kind": "sphere",
       "radius": 2
     },
+    "look": "rock",
     "on_start": [
       {
         "effect": "damage",
@@ -45,7 +46,6 @@
         "state": "rooted",
         "duration": 3
       }
-    ],
-    "look": "rock"
+    ]
   }
 }

@@ -4,8 +4,8 @@ Why: given a JSON schema, llama.cpp builds a grammar whose `space` rule allows s
 between tokens, and models use them: without few-shot examples, about half of what they write is
 indentation. With `compact=True`, `space` is empty, so the only possible output is one line of compact JSON.
 
-Covers the subset the draft schema uses: objects with fixed keys (required first, then optional, in
-order, as llama.cpp emits them), arrays, enum, const, oneOf, $ref, strings (the name, hex colours),
+Covers the subset the schema uses: objects with fixed keys, written in the schema's order, where any
+key may be optional (since v0.3.1 an optional key can come before a required one), arrays, enum, const, oneOf, $ref, strings (the name, hex colours),
 numbers and integer ranges. Like llama.cpp, it doesn't enforce decimal ranges or uniqueItems.
 The output is still validated against the schema afterwards.
 
@@ -78,22 +78,23 @@ class Grammar:
 
     def object(self, schema, hint):
         props = schema["properties"]
-        required = [k for k in props if k in schema.get("required", [])]
-        optional = [k for k in props if k not in required]
+        required = set(schema.get("required", []))
+        keys = list(props)  # the schema's order, which is the order the model writes
         pair = {k: f'{literal(json.dumps(k))} space ":" space ({self.value(props[k], f"{hint}-{k}")})' for k in props}
-        parts = [pair[k] for k in required]
-        body = ' "," space '.join(parts)
-        if optional:
-            # optional keys in order, each may be left out; after a required key each needs a comma
-            if required:
-                body += "".join(f' ("," space {pair[k]})?' for k in optional)
-            else:
-                # no required key: the first key written has no comma before it
-                tails = []
-                for i, k in enumerate(optional):
-                    rest = "".join(f' ("," space {pair[j]})?' for j in optional[i + 1:])
-                    tails.append(f"({pair[k]}{rest})")
-                body = "(" + " | ".join(tails) + ")?"
+        if not required:
+            # every key optional: the first key written has no comma before it
+            tails = []
+            for i, k in enumerate(keys):
+                rest = "".join(f' ("," space {pair[j]})?' for j in keys[i + 1:])
+                tails.append(f"({pair[k]}{rest})")
+            body = "(" + " | ".join(tails) + ")?"
+        else:
+            # optional keys before the first required one carry their comma after them, all others before
+            first = next(i for i, k in enumerate(keys) if k in required)
+            parts = [f'({pair[k]} "," space)?' for k in keys[:first]] + [pair[keys[first]]]
+            for k in keys[first + 1:]:
+                parts.append(f'"," space {pair[k]}' if k in required else f'("," space {pair[k]})?')
+            body = " ".join(parts)
         return f'"{{" space {body} "}}" space'
 
     def build(self):

@@ -34,6 +34,11 @@
     ],
     "on_near": {
       "range": 15,
+      "filter": {
+        "tags": [
+          "Enemy"
+        ]
+      },
       "do": [
         {
           "set_motion": {
@@ -47,12 +52,7 @@
             }
           }
         }
-      ],
-      "filter": {
-        "tags": [
-          "Enemy"
-        ]
-      }
+      ]
     }
   }
 }

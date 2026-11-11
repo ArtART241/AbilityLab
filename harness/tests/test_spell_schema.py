@@ -141,3 +141,26 @@ def test_prompt_doc_names_every_word():
     for words in (vocab.ELEMENTS, vocab.TAGS, vocab.STATES, vocab.LOOKS, vocab.EFFECTS):
         for word in words:
             assert word in doc, word
+
+
+@pytest.fixture(scope="module")
+def grammar():
+    from harness.tests.gbnf_match import Grammar
+    return Grammar(build_grammar())
+
+
+@pytest.mark.parametrize("path", VALID, ids=lambda p: p.stem)
+def test_constrained_decoding_can_write_every_fixture(grammar, path):
+    # key order included: the few-shot answers show the model what the grammar lets it write (v0.3.1)
+    from harness.prompt import compact_json
+    assert grammar.accepts(compact_json(json.loads(path.read_text(encoding="utf-8"))))
+
+
+def test_grammar_rejects_what_it_should(grammar):
+    from harness.prompt import compact_json
+    program = json.loads((FIXTURES / "valid" / "spark_trap.json").read_text(encoding="utf-8"))
+    assert not grammar.accepts(compact_json(program) + " ")  # no whitespace
+    assert not grammar.accepts(json.dumps(program))
+    enter = program["body"]["on_hit"][0]["spawn"]["on_enter"]
+    program["body"]["on_hit"][0]["spawn"]["on_enter"] = {"do": enter["do"], "filter": enter["filter"]}
+    assert not grammar.accepts(compact_json(program))  # v0.3.1: the filter comes before `do`

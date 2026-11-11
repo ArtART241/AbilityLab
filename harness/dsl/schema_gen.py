@@ -7,8 +7,11 @@ bodies that can hit, `subject` only in events that have one, `occupants` only on
 bursts. The depth limit works the same way: the deepest level's actions have no spawn, so the
 schema has no recursive $ref.
 
-Keys are listed required first, then optional, because llama.cpp's grammar emits them in that
-order; fixtures and few-shot examples follow it too.
+Keys are listed required first, then optional, as llama.cpp's grammar used to emit them. Since
+v0.3.1 the grammar is our own (grammar_gen.py), which writes keys in the schema's order, so a few
+objects list an optional key earlier: a trigger's `filter` before its `do`, and a ray's or burst's
+optional fields before its event. A model then says what reacts, and what a body is, before what
+it does. Fixtures and few-shot examples follow the schema's order (test_spell_schema.py).
 
 Usage:
     python -m harness.dsl.schema_gen           write schema/spell.schema.json
@@ -68,11 +71,16 @@ def list_of(item: dict, max_items: int, unique: bool = False) -> dict:
     return schema
 
 
-def obj(required: dict, optional: dict | None = None) -> dict:
-    """Required keys first, because llama.cpp's grammar emits them in that order."""
+def obj(required: dict, optional: dict | None = None, order: list[str] | None = None) -> dict:
+    """Required keys first, then optional, unless `order` lists all keys in another order.
+    The grammar writes keys in this order (grammar_gen.py)."""
+    properties = {**required, **(optional or {})}
+    if order is not None:
+        assert sorted(order) == sorted(properties), order
+        properties = {key: properties[key] for key in order}
     return {
         "type": "object",
-        "properties": {**required, **(optional or {})},
+        "properties": properties,
         "required": list(required),
         "additionalProperties": False,
     }
@@ -211,11 +219,13 @@ class _Generator:
                 {"type": const("ray"), "at": at, "range": number("ray_range"),
                  "on_hit": self.actions("body_subject", level)},
                 {"direction": enum(vocab.BODY_DIRECTIONS), "look": look},
+                order=["type", "at", "range", "direction", "look", "on_hit"],  # v0.3.1: what it is before what it does
             )
         if kind == "burst":
             return obj(
                 {"type": const("burst"), "at": at, "shape": self.shape(), "on_start": self.actions("zone", level)},
                 {"falloff": enum(["linear"]), "look": look},
+                order=["type", "at", "shape", "falloff", "look", "on_start"],
             )
         if kind == "projectile":
             plain = self.actions("body", level, projectile=True)
@@ -242,7 +252,8 @@ class _Generator:
                     "on_expire": plain,
                     "on_after": self.timed("time", number("time"), "body", level, True),
                     "on_every": self.timed("interval", number("interval"), "body", level, True),
-                    "on_near": obj({"range": number("near_range"), "do": subject}, {"filter": self.filter()}),
+                    "on_near": obj({"range": number("near_range"), "do": subject}, {"filter": self.filter()},
+                                   order=["range", "filter", "do"]),  # v0.3.1: what it reacts to before what it does
                     "on_recast": plain,
                 },
             )
@@ -259,7 +270,7 @@ class _Generator:
                     "on_after": self.timed("time", number("time"), "body", level, False),
                     "on_every": self.timed("interval", number("interval"), "body", level, False),
                     "on_near": obj({"range": number("near_range"), "do": self.actions("body_subject", level)},
-                                   {"filter": self.filter()}),
+                                   {"filter": self.filter()}, order=["range", "filter", "do"]),
                     "on_recast": plain,
                 },
             )
@@ -273,7 +284,8 @@ class _Generator:
                     "look": look,
                     "light": light,
                     "on_start": plain,
-                    "on_enter": obj({"do": self.actions("zone_subject", level)}, {"filter": self.filter()}),
+                    "on_enter": obj({"do": self.actions("zone_subject", level)}, {"filter": self.filter()},
+                                    order=["filter", "do"]),
                     "on_every": self.timed("interval", number("interval"), "zone", level, False),
                     "on_after": self.timed("time", number("time"), "zone", level, False),
                     "on_expire": plain,

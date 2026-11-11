@@ -1065,9 +1065,6 @@
         "shape": {
           "$ref": "#/$defs/shape"
         },
-        "on_start": {
-          "$ref": "#/$defs/actions_zone_0"
-        },
         "falloff": {
           "enum": [
             "linear"
@@ -1088,6 +1085,9 @@
             "column",
             "cloud"
           ]
+        },
+        "on_start": {
+          "$ref": "#/$defs/actions_zone_0"
         }
       },
       "required": [
@@ -1186,11 +1186,11 @@
               "minimum": 1,
               "maximum": 30
             },
-            "do": {
-              "$ref": "#/$defs/actions_body_subject_0"
-            },
             "filter": {
               "$ref": "#/$defs/filter"
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_0"
             }
           },
           "required": [
@@ -1298,11 +1298,11 @@
               "minimum": 1,
               "maximum": 30
             },
-            "do": {
-              "$ref": "#/$defs/actions_body_subject_1"
-            },
             "filter": {
               "$ref": "#/$defs/filter"
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_1"
             }
           },
           "required": [
@@ -1410,11 +1410,11 @@
               "minimum": 1,
               "maximum": 30
             },
-            "do": {
-              "$ref": "#/$defs/actions_body_subject_2"
-            },
             "filter": {
               "$ref": "#/$defs/filter"
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_2"
             }
           },
           "required": [
@@ -1598,11 +1598,11 @@
               "minimum": 1,
               "maximum": 30
             },
-            "do": {
-              "$ref": "#/$defs/actions_body_subject_0_p"
-            },
             "filter": {
               "$ref": "#/$defs/filter"
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_0_p"
             }
           },
           "required": [
@@ -1786,11 +1786,11 @@
               "minimum": 1,
               "maximum": 30
             },
-            "do": {
-              "$ref": "#/$defs/actions_body_subject_1_p"
-            },
             "filter": {
               "$ref": "#/$defs/filter"
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_1_p"
             }
           },
           "required": [
@@ -1974,11 +1974,11 @@
               "minimum": 1,
               "maximum": 30
             },
-            "do": {
-              "$ref": "#/$defs/actions_body_subject_2_p"
-            },
             "filter": {
               "$ref": "#/$defs/filter"
+            },
+            "do": {
+              "$ref": "#/$defs/actions_body_subject_2_p"
             }
           },
           "required": [
@@ -2012,9 +2012,6 @@
           "minimum": 1,
           "maximum": 40
         },
-        "on_hit": {
-          "$ref": "#/$defs/actions_body_subject_0"
-        },
         "direction": {
           "enum": [
             "forward",
@@ -2037,6 +2034,9 @@
             "column",
             "cloud"
           ]
+        },
+        "on_hit": {
+          "$ref": "#/$defs/actions_body_subject_0"
         }
       },
       "required": [
@@ -2061,9 +2061,6 @@
           "minimum": 1,
           "maximum": 40
         },
-        "on_hit": {
-          "$ref": "#/$defs/actions_body_subject_1"
-        },
         "direction": {
           "enum": [
             "forward",
@@ -2086,6 +2083,9 @@
             "column",
             "cloud"
           ]
+        },
+        "on_hit": {
+          "$ref": "#/$defs/actions_body_subject_1"
         }
       },
       "required": [
@@ -2110,9 +2110,6 @@
           "minimum": 1,
           "maximum": 40
         },
-        "on_hit": {
-          "$ref": "#/$defs/actions_body_subject_2"
-        },
         "direction": {
           "enum": [
             "forward",
@@ -2135,6 +2132,9 @@
             "column",
             "cloud"
           ]
+        },
+        "on_hit": {
+          "$ref": "#/$defs/actions_body_subject_2"
         }
       },
       "required": [
@@ -2213,11 +2213,11 @@
         "on_enter": {
           "type": "object",
           "properties": {
-            "do": {
-              "$ref": "#/$defs/actions_zone_subject_0"
-            },
             "filter": {
               "$ref": "#/$defs/filter"
+            },
+            "do": {
+              "$ref": "#/$defs/actions_zone_subject_0"
             }
           },
           "required": [
@@ -2328,11 +2328,11 @@
         "on_enter": {
           "type": "object",
           "properties": {
-            "do": {
-              "$ref": "#/$defs/actions_zone_subject_1"
-            },
             "filter": {
               "$ref": "#/$defs/filter"
+            },
+            "do": {
+              "$ref": "#/$defs/actions_zone_subject_1"
             }
           },
           "required": [
@@ -2443,11 +2443,11 @@
         "on_enter": {
           "type": "object",
           "properties": {
-            "do": {
-              "$ref": "#/$defs/actions_zone_subject_2"
-            },
             "filter": {
               "$ref": "#/$defs/filter"
+            },
+            "do": {
+              "$ref": "#/$defs/actions_zone_subject_2"
             }
           },
           "required": [
