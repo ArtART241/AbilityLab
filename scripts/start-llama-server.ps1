@@ -1,10 +1,13 @@
 # Starts llama-server with fixed settings (all layers on the GPU, one slot).
-# Usage: .\scripts\start-llama-server.ps1 [-Model <file in models\>] [-Port 8080] [-Context 4096]
+# Usage: .\scripts\start-llama-server.ps1 [-Model <file in models\>] [-Port 8080] [-Context 4096] [-Reasoning off|on]
+# -Reasoning on lets the model think before answering; pair it with harness.run --thinking on.
+# off is the study's setting (CAVEATS C-31).
 param(
     [string]$Model = "gemma-3-4b-it-Q4_K_M.gguf",
     [int]$Port = 8080,
     [int]$Context = 8192,
-    [string]$Build = "b11669"
+    [string]$Build = "b11669",
+    [ValidateSet("off", "on")][string]$Reasoning = "off"
 )
 
 $root = Split-Path $PSScriptRoot -Parent
@@ -14,6 +17,6 @@ $root = Split-Path $PSScriptRoot -Parent
     --ctx-size $Context `
     --parallel 1 `
     --jinja `
-    --reasoning off `
+    --reasoning $Reasoning `
     --host 127.0.0.1 `
     --port $Port

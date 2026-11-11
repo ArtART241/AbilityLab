@@ -164,3 +164,16 @@ def test_grammar_rejects_what_it_should(grammar):
     enter = program["body"]["on_hit"][0]["spawn"]["on_enter"]
     program["body"]["on_hit"][0]["spawn"]["on_enter"] = {"do": enter["do"], "filter": enter["filter"]}
     assert not grammar.accepts(compact_json(program))  # v0.3.1: the filter comes before `do`
+
+
+def test_thinking_grammar_lets_the_model_think_then_write_the_spell():
+    from harness.dsl.grammar_gen import with_thinking
+    from harness.prompt import compact_json
+    from harness.tests.gbnf_match import Grammar
+    thinking = Grammar(with_thinking(build_grammar()))
+    spell = compact_json(json.loads((FIXTURES / "valid" / "spark_trap.json").read_text(encoding="utf-8")))
+    assert thinking.accepts("A trap that <fires> sparks: a projectile, then a zone.</think>\n\n" + spell)
+    assert thinking.accepts("</think>" + spell)  # no thinking at all is allowed too
+    assert not thinking.accepts("thinking about </b> tags</think>" + spell)  # "</" closes the thinking only as "</think>"
+    assert not thinking.accepts("no end tag " + spell)
+    assert not thinking.accepts("done</think>\n\nHere it is: " + spell)  # after the thinking only the spell

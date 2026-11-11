@@ -16,4 +16,6 @@ class Completion:
     output_tokens: int | None
     tokens_per_s: float | None
     prompt_ms: float | None
-    reasoning_chars: int = 0  # hidden thinking the model did before answering; should stay 0 (spec: reasoning off)
+    reasoning_chars: int = 0  # thinking the model did before answering; 0 unless a run asks for thinking
+    reasoning: str = ""  # that thinking as text, kept for reading, never validated
+    reasoning_tokens: int | None = None  # hosted models report how much they thought without the text

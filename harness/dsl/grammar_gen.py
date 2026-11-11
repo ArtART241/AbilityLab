@@ -111,6 +111,30 @@ def build_grammar(schema: dict | None = None, compact: bool = True) -> str:
     return Grammar(schema, compact).build()
 
 
+THINKING_END = "</think>"  # how Qwen, Nemotron and DeepSeek-style templates close their thinking
+
+
+def with_thinking(grammar: str, end: str = THINKING_END) -> str:
+    """The grammar for a model that thinks first: free text up to `end`, then the spell as before.
+
+    Why: with thinking on, the chat template opens the thinking block itself, and a grammar applies
+    from the first token on. With the plain grammar, the model writes the spell inside its thinking
+    and the answer stays empty (tried with Qwen3.5-9B on 11.11.2026). llama.cpp's own grammar from
+    the schema handles thinking, but it puts required keys first and allows whitespace, so thinking
+    runs would differ from the others in two ways. A lazy grammar that starts at `end` made the model
+    close its thinking at once.
+
+    The thinking may contain anything except the first two characters of `end` in a row, so for
+    "</think>" it can't write "</" before it's done. llama.cpp then splits the thinking from the
+    answer as usual (reasoning_content). The tag depends on the model's chat template.
+    """
+    assert len(end) >= 2, end
+    first, second = (c.replace("\\", "\\\\").replace("]", "\\]").replace("^", "\\^").replace("-", "\\-") for c in end[:2])
+    spell = grammar.replace("root ::= ", "spell ::= ", 1)
+    return (f"root ::= thought {literal(end)} [ \\n]* spell\n"
+            f"thought ::= ([^{first}] | {literal(end[0])} [^{second}])*\n" + spell)
+
+
 def main(argv: list[str]) -> int:
     text = build_grammar()
     if argv == ["--check"]:

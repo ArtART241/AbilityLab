@@ -26,7 +26,7 @@ def parse_stream(lines: Iterable[bytes], started: float, clock=time.perf_counter
     text: list[str] = []
     ttft = None
     finish_reason = None
-    reasoning_chars = 0
+    reasoning: list[str] = []
     timings: dict = {}
 
     for raw in lines:
@@ -38,7 +38,7 @@ def parse_stream(lines: Iterable[bytes], started: float, clock=time.perf_counter
         chunk = json.loads(payload)
         timings = chunk.get("timings", timings)
         for choice in chunk.get("choices", []):
-            reasoning_chars += len(choice.get("delta", {}).get("reasoning_content") or "")
+            reasoning.append(choice.get("delta", {}).get("reasoning_content") or "")
             content = choice.get("delta", {}).get("content")
             if content:
                 if ttft is None:
@@ -56,7 +56,8 @@ def parse_stream(lines: Iterable[bytes], started: float, clock=time.perf_counter
         output_tokens=timings.get("predicted_n"),
         tokens_per_s=timings.get("predicted_per_second"),
         prompt_ms=timings.get("prompt_ms"),
-        reasoning_chars=reasoning_chars,
+        reasoning_chars=len("".join(reasoning)),
+        reasoning="".join(reasoning),
     )
 
 
@@ -85,6 +86,7 @@ def file_hash(path: Path) -> str:
 class LlamaServerBackend:
     url: str = "http://127.0.0.1:8080"
     name: str = "llama-server"
+    uses_grammar = True  # constrained decoding sends our GBNF (grammar_gen.py)
     timeout_s: float = 600.0
     _info: dict = field(default_factory=dict)
 
@@ -103,14 +105,20 @@ class LlamaServerBackend:
             }
         return self._info
 
-    def generate(self, messages: list[dict], schema: dict | None, sampling: dict, grammar: str | None = None) -> Completion:
+    def generate(self, messages: list[dict], schema: dict | None, sampling: dict, grammar: str | None = None,
+                 thinking: bool = False) -> Completion:
         """Free decoding without schema and grammar. With a grammar (grammar_gen.py), it constrains
         the output and the schema isn't sent; with only a schema, llama.cpp builds its own grammar
-        from it, which allows whitespace."""
+        from it, which allows whitespace.
+
+        thinking: asks the chat template to let the model think before answering (enable_thinking).
+        The server's own --reasoning setting may still override it, so the log records what the
+        model actually did (reasoning_chars), not only what was asked (CAVEATS C-31)."""
         body = {
             "messages": messages,
             "stream": True,
             "cache_prompt": True,
+            "chat_template_kwargs": {"enable_thinking": thinking},
             **sampling,
         }
         if grammar is not None:

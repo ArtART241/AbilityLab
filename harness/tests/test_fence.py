@@ -73,7 +73,7 @@ class FencedBackend:
     def info(self):
         return {"model_file": "fake.gguf"}
 
-    def generate(self, messages, schema, sampling, grammar=None):
+    def generate(self, messages, schema, sampling, grammar=None, thinking=False):
         return Completion(f"```json\n{GLACIUS}```", "stop", 0.1, 1.0, 20, 2000, 50, 40.0, 5.0)
 
 

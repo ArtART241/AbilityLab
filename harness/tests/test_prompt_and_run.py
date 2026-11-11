@@ -85,6 +85,7 @@ def test_parse_stream_counts_hidden_reasoning_and_keeps_it_out_of_the_text():
     completion = parse_stream(lines, started=0.0, clock=lambda: 1.0)
     assert completion.text == "{}"
     assert completion.reasoning_chars == len("let me think")
+    assert completion.reasoning == "let me think"
 
 
 @pytest.mark.parametrize("name, expected", [
@@ -100,19 +101,23 @@ def test_quantisation_from_file_name(name, expected):
 class FakeBackend:
     """Answers from a list, so run.py can be tested without a model."""
     name = "fake"
+    uses_grammar = True  # like llama-server
 
     def __init__(self, answers):
         self.answers = iter(answers)
         self.schemas = []
         self.grammars = []
+        self.thinking = []
 
     def info(self):
         return {"model_file": "fake.gguf", "model_sha256": "abc", "quantisation": None, "context_size": 8192, "server_build": "x"}
 
-    def generate(self, messages, schema, sampling, grammar=None):
+    def generate(self, messages, schema, sampling, grammar=None, thinking=False):
         self.schemas.append(schema)
         self.grammars.append(grammar)
-        return Completion(next(self.answers), "stop", 0.1, 1.0, 20, 2000, 50, 40.0, 5.0)
+        self.thinking.append(thinking)
+        reasoning = "hmm" if thinking else ""
+        return Completion(next(self.answers), "stop", 0.1, 1.0, 20, 2000, 50, 40.0, 5.0, len(reasoning), reasoning)
 
 
 def test_run_logs_one_line_per_call_with_all_levels_and_forms():
@@ -152,3 +157,60 @@ def test_summary_reports_validity_and_identity():
     records = run(FakeBackend([program, program]), DEV[:1], [FREE], 2, {}, 1, "test", io.StringIO())
     text = summarize(records)
     assert "L2 100%" in text and "identity (stripped): mean 100%" in text
+
+
+def test_thinking_is_asked_for_and_logged():
+    program = compact_json(json.loads((ROOT / "data/fixtures/valid/glacius.json").read_text(encoding="utf-8")))
+    backend = FakeBackend([program, program])
+    off = run(backend, DEV[:1], [FREE], 1, {}, 1, "test", io.StringIO())
+    on = run(backend, DEV[:1], [FREE], 1, {}, 1, "test", io.StringIO(), thinking=True)
+    assert backend.thinking == [False, True]
+    assert off[0]["thinking"] is False and off[0]["reasoning_chars"] == 0
+    assert on[0]["thinking"] is True and on[0]["reasoning"] == "hmm"
+    assert "thinking on: 1 of 1 calls thought" in summarize(on)
+    assert "thinking" not in summarize(off)
+
+
+def test_a_model_that_thinks_without_being_asked_is_flagged():
+    record = run(FakeBackend(["{}"]), DEV[:1], [FREE], 1, {}, 1, "test", io.StringIO(), thinking=True)[0]
+    record["thinking"] = False  # as if the server thought although the run said off
+    assert "check the server" in summarize([record])
+
+
+def test_llama_server_request_carries_the_thinking_switch(monkeypatch):
+    from harness.backends import llama_server
+    sent = {}
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def raise_for_status(self): pass
+        def iter_lines(self): return sse({"choices": [{"delta": {"content": "{}"}, "finish_reason": "stop"}]})
+
+    def post(url, json, stream, timeout):
+        sent.update(json)
+        return Response()
+
+    monkeypatch.setattr(llama_server.requests, "post", post)
+    backend = llama_server.LlamaServerBackend()
+    backend.generate([{"role": "user", "content": "x"}], None, {"temperature": 0.7}, thinking=True)
+    assert sent["chat_template_kwargs"] == {"enable_thinking": True}
+    backend.generate([{"role": "user", "content": "x"}], None, {})
+    assert sent["chat_template_kwargs"] == {"enable_thinking": False}
+
+
+def test_thinking_runs_get_the_grammar_with_room_to_think():
+    program = compact_json(json.loads((ROOT / "data/fixtures/valid/glacius.json").read_text(encoding="utf-8")))
+    backend = FakeBackend([program, program])
+    off = run(backend, DEV[:1], [CONSTRAINED], 1, {}, 1, "test", io.StringIO())
+    on = run(backend, DEV[:1], [CONSTRAINED], 1, {}, 1, "test", io.StringIO(), thinking=True)
+    assert backend.grammars[0].startswith("root ::= ") and "thought" not in backend.grammars[0]
+    assert backend.grammars[1].startswith('root ::= thought "</think>"')
+    assert off[0]["thinking_end"] is None and on[0]["thinking_end"] == "</think>"
+    assert off[0]["grammar_hash"] != on[0]["grammar_hash"]
+
+
+def test_summary_survives_calls_with_no_visible_answer():
+    record = run(FakeBackend([""]), DEV[:1], [CONSTRAINED], 1, {}, 1, "test", io.StringIO())[0]
+    record["ttft_s"] = None
+    assert "L0 0%" in summarize([record])
