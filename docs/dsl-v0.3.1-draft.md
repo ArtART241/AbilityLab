@@ -1,6 +1,6 @@
 # Spell DSL v0.3.1: small fixes before the freeze (draft for review)
 
-*10.11.2026. **Nothing here is implemented.** Five small changes for Artem to decide, one by one; the table at the end collects the decisions. Compared to: v0.3 as on `main` (tag `iteration-3`).*
+*10.11.2026. **Decided by Artem on 11.11.: all five as recommended, with one change to item 4b** (see "Decisions" at the end). Compared to: v0.3 as on `main` (tag `iteration-3`).*
 
 The aim is to remove a few places where the language or the engine pushes a model into a wrong spell, without adding concepts. Only item 1 adds a word. Items 3, 4a and 5 change what the engine does, not what can be written.
 
@@ -203,14 +203,31 @@ None of the C++ changes touches `SpellComponents.h`, so the builds should be the
 
 | # | Question | My recommendation | Artem |
 |---|---|---|---|
-| 1 | `forward` as a writable direction, dropped by the canonical form? | Yes, with the word `forward` | |
-| 2a | `filter` before `do` on `on_near` and `on_enter`? | Yes | |
-| 2b | Optional fields before the event on `ray` and `burst`? | Yes | |
-| 3a | A cap on live bodies in the engine? Skip the new body or remove the oldest? Per caster or per cast? | Yes; skip; per caster | |
-| 3b | `entity_budget` stops rejecting and is reported as a number? | Yes | |
-| 4a | `max_range` counts the path flown, or a default lifetime for orbits? | Path flown | |
-| 4b | `orbiting_blades` as a seventh example? What happens to `dev_daggers`? | Add; keep `dev_daggers` and say what it tests | |
-| 4c | The prompt line about `speed` in an orbit? | Yes | |
-| 5a | Bodies at `aim_point` don't follow? | Yes | |
-| 5b | The canonical form drops a `follows_anchor` that does nothing? | Yes | |
-| 6 | One more word for a body that ends itself? | Leave it out | |
+| 1 | `forward` as a writable direction, dropped by the canonical form? | Yes, with the word `forward` | Yes |
+| 2a | `filter` before `do` on `on_near` and `on_enter`? | Yes | Yes |
+| 2b | Optional fields before the event on `ray` and `burst`? | Yes | Yes |
+| 3a | A cap on live bodies in the engine? Skip the new body or remove the oldest? Per caster or per cast? | Yes; skip; per caster | Yes; skip; per caster |
+| 3b | `entity_budget` stops rejecting and is reported as a number? | Yes | Yes |
+| 4a | `max_range` counts the path flown, or a default lifetime for orbits? | Path flown | Path flown |
+| 4b | `orbiting_blades` as a seventh example? What happens to `dev_daggers`? | Add; keep `dev_daggers` and say what it tests | **A seventh example, but not `orbiting_blades`:** one as distant as possible from the test spells, so `dev_daggers` tests composing, not recalling. See below |
+| 4c | The prompt line about `speed` in an orbit? | Yes | Yes |
+| 5a | Bodies at `aim_point` don't follow? | Yes | Yes |
+| 5b | The canonical form drops a `follows_anchor` that does nothing? | Yes | Yes |
+| 6 | One more word for a body that ends itself? | Leave it out | Left out |
+
+### The seventh example (decision 4b)
+
+Artem, 11.11.: add an example, but as distant as possible from the spells it should help with, so that a model has to compose rather than recall. The fixture is `firefly_lullaby`:
+
+> *"Three fireflies circle the spot I point at for fifteen seconds. When a creature wanders close, they dart at it and put it to sleep."*
+
+It teaches the same structure as `orbiting_blades`: a `ring` formation, an `orbit` motion with a `lifetime`, `on_near` with its `filter` before `do`, and `set_motion` to `seek`. Everything around that structure is chosen to differ from the test spells:
+
+| | `firefly_lullaby` | The spells it should help with |
+|---|---|---|
+| Circles | The aim point | The caster (`dev_daggers`, `d2_swords`, `elden_sorcery6`, `elden_incantation4`, "defensive fireorbs" in play) |
+| Reacts to | Any `Creature` | `Enemy` |
+| Does | `apply_state` `asleep` | `damage` |
+| Things | Fireflies, element `light`, no `look` | Daggers, swords, blades, orbs, strings |
+
+**What remains:** the structure itself is what these spells need, so a model that copies the structure still benefits from the example. That's the point of an example. What the run can now tell apart is whether a model moves the orbit to the caster, switches to `Enemy` and `damage` on its own, which is composing.

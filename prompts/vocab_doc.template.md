@@ -57,5 +57,5 @@ Besides effects, `actions` can hold:
 - at: { anchor: <<ANCHORS>>, offset?: { forward?, up?: <<offset>> } }, or at the closest thing found when the body appears: { anchor: nearest, range: <<nearest_range>>, filter?, offset? }
 - shape, by `kind`: `sphere` { radius: <<shape_radius>> }, `disc` { radius: <<shape_radius>> }, `cone` { angle: <<cone_angle>>, length: <<cone_length>> }, `box` { width, height, depth: <<box_size>> }, `ring` { inner: <<ring_inner>>, width: <<thin>> }, `line` { length: <<line_length>>, width: <<thin>> }
 - formation, several projectiles, by `kind`: `ring` { count: <<count>>, radius: <<formation_radius>> }, `line` { count, spacing: <<spacing>> }, `fan` { count, angle: <<fan_angle>> }, `random` { count, radius: <<formation_radius>> }
-- motion, by `kind`: `seek` { range: <<seek_range>>, turn_rate: <<LEVELS>>, filter? }, `orbit` { anchor: <<MOTION_ANCHORS>>, angular_speed: <<angular_speed>> }, `return` { after_distance: <<after_distance>> }
+- motion, by `kind`: `seek` { range: <<seek_range>>, turn_rate: <<LEVELS>>, filter? }, `orbit` { anchor: <<MOTION_ANCHORS>>, angular_speed: <<angular_speed>> } (it circles at the distance it starts at; the projectile's `speed` is how fast it flies once `set_motion` sends it off), `return` { after_distance: <<after_distance>> }
 - light: { color: hex, intensity: <<LEVELS>>, radius: <<light_radius>> }

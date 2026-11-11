@@ -12,6 +12,10 @@
     "fixture": "protego"
   },
   {
+    "description": "Three fireflies circle the spot I point at for fifteen seconds. When a creature wanders close, they dart at it and put it to sleep.",
+    "fixture": "firefly_lullaby"
+  },
+  {
     "description": "Breathe a short cone of fire that sets everything in front of me ablaze.",
     "fixture": "incendio"
   },

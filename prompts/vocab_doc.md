@@ -57,5 +57,5 @@ Besides effects, `actions` can hold:
 - at: { anchor: wand_tip|caster|aim_point, offset?: { forward?, up?: -50..50 } }, or at the closest thing found when the body appears: { anchor: nearest, range: 1..30, filter?, offset? }
 - shape, by `kind`: `sphere` { radius: 0.5..10 }, `disc` { radius: 0.5..10 }, `cone` { angle: whole 10..120, length: 1..15 }, `box` { width, height, depth: 0.2..15 }, `ring` { inner: 0..10, width: 0.2..3 }, `line` { length: 1..30, width: 0.2..3 }
 - formation, several projectiles, by `kind`: `ring` { count: whole 2..8, radius: 0.5..10 }, `line` { count, spacing: 0.2..10 }, `fan` { count, angle: whole 10..360 }, `random` { count, radius: 0.5..10 }
-- motion, by `kind`: `seek` { range: 1..30, turn_rate: low|medium|high, filter? }, `orbit` { anchor: caster|aim_point, angular_speed: 0.5..10 }, `return` { after_distance: 1..40 }
+- motion, by `kind`: `seek` { range: 1..30, turn_rate: low|medium|high, filter? }, `orbit` { anchor: caster|aim_point, angular_speed: 0.5..10 } (it circles at the distance it starts at; the projectile's `speed` is how fast it flies once `set_motion` sends it off), `return` { after_distance: 1..40 }
 - light: { color: hex, intensity: low|medium|high, radius: 1..30 }

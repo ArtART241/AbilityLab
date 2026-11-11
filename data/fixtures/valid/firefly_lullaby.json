@@ -1,0 +1,61 @@
+{
+  "name": "Firefly Lullaby",
+  "style": {
+    "element": "light",
+    "color": "#FFE680",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "aim_point",
+      "offset": {
+        "up": 1
+      }
+    },
+    "speed": 12,
+    "lifetime": 15,
+    "formation": {
+      "kind": "ring",
+      "count": 3,
+      "radius": 2
+    },
+    "motion": {
+      "kind": "orbit",
+      "anchor": "aim_point",
+      "angular_speed": 2
+    },
+    "on_hit": [
+      {
+        "effect": "apply_state",
+        "target": {
+          "select": "subject"
+        },
+        "state": "asleep",
+        "duration": 8
+      }
+    ],
+    "on_near": {
+      "range": 6,
+      "filter": {
+        "tags": [
+          "Creature"
+        ]
+      },
+      "do": [
+        {
+          "set_motion": {
+            "kind": "seek",
+            "range": 6,
+            "turn_rate": "high",
+            "filter": {
+              "tags": [
+                "Creature"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}
