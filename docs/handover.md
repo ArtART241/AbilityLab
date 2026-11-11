@@ -13,7 +13,7 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 
 | Document | Content |
 |---|---|
-| `spell-dsl-v0-handover.md` | Spec of the language: its body still describes v0.2, its header says where v0.3 and v0.3.1 are defined (C-39) |
+| `docs/spell-dsl-spec.md` | Specification of the language, v0.3.1 (rewritten for the freeze on 11.11.; the v0.2 version is under the tag `iteration-2`) |
 | `CHANGELOG.md` | What changed per iteration, and why |
 | `CAVEATS.md` | Open points and limitations; resolved ones at the end. **C-43 lists what the experiments still need** |
 | `docs/findings/iteration-0-first-run.md` | Everything noticed in the first run (Gemma 3 only) |
@@ -74,7 +74,7 @@ Good pieces for Artem to write himself (C++, small): step 4, step 8, and one of 
 Player's text → local LLM → validator → inventory → interpreter. Choices made for it: `CAVEATS.md` C-35.
 
 **On the UE side** (`AbilityLab/Source/AbilityLab/Spells/`):
-- `SpellForgeSubsystem` connects everything: altar, HUD, keys 1–5, the frame cap, and the test modes `-SpellForgeTest` and `-SpellUiTest`.
+- `SpellForgeSubsystem` connects everything: altar, HUD, keys 1–5, the frame cap, and the test modes `-SpellForgeTest` and `-SpellUiTest`. For FF1 it writes one row per spell to `Saved/SpellMeasurements.csv` (model, timings, verdict, frame cap, frame times from `SpellFrameStats`); `scripts/log-gpu.ps1` logs the GPU next to it.
 - `SpellLlmClient`: asynchronous HTTP to llama-server, streaming, constrained decoding. Address: `-SpellLlmUrl=`, default `http://127.0.0.1:8080`.
 - `SpellValidator*`, `SpellJson`: L0–L3 in C++, a port of `harness/dsl` that reads the generated schema. **Any rule change has to go into both** (C-33). `SpellJson` exists because `FJsonObject` keys are case-insensitive.
 - `SpellInventory`: five slots; a new spell takes the oldest's slot. `SpellAltar`, `SSpellHud` (plain Slate).

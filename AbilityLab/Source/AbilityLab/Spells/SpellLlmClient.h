@@ -19,6 +19,9 @@ struct FSpellLlmResult
 	int32 OutputTokens = 0;
 	double TokensPerSecond = 0.0;
 	int32 ReasoningChars = 0;
+	/** The model file the server answered with, and its build: every streamed chunk names them. */
+	FString Model;
+	FString ServerBuild;
 };
 
 /**

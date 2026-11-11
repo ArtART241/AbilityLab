@@ -6,7 +6,7 @@ Status: **Spell DSL v0.3.1, Iteration 4** (tag `iteration-4`, 11.11.2026). Vocab
 
 | Document | Content |
 |---|---|
-| `spell-dsl-v0-handover.md` | The spec of the language; its body still describes v0.2, the header says what replaced what |
+| `docs/spell-dsl-spec.md` | The specification of the language (v0.3.1) |
 | `docs/dsl-v0.3-draft.md`, `docs/dsl-v0.3.1-draft.md` | Why v0.3 and v0.3.1 changed the language, Artem's decisions, and the trial runs |
 | `CHANGELOG.md` | What changed per iteration, and why |
 | `docs/handover.md` | State of the project, and how to build and test it on the development machine |
@@ -29,6 +29,7 @@ Status: **Spell DSL v0.3.1, Iteration 4** (tag `iteration-4`, 11.11.2026). Vocab
 | `harness/export_game.py` | Writes schema, grammar and prompt into `AbilityLab/Content/SpellData` for the game |
 | `scripts/start-llama-server.ps1` | Starts llama-server with the fixed settings |
 | `scripts/package-game.ps1` | Packages the game to run without the editor |
+| `scripts/log-gpu.ps1` | Logs GPU memory, load, clock and power to a CSV file while you play (FF1) |
 | `AbilityLab/` | Unreal project; validator, interpreter and the in-game flow are in `Source/AbilityLab/Spells/` |
 
 ## Setup (Windows, NVIDIA GPU)
@@ -87,7 +88,7 @@ Compare logs: `python scripts/compare_runs.py "20261105*"`. Run several models: 
 
 Spell effects come from Epic's free Niagara Examples Pack, which is not in git: add it to `AbilityLab/Content/NiagaraExamples` through the editor's Fab panel. `spell.Fx 0` turns effects off, `spell.DebugDraw 1` shows the debug shapes.
 
-Whether a spell was valid, repaired or fizzled, and why, is in `Saved/Logs/AbilityLab.log` (lines with `[Forge]`). The server is expected at `http://127.0.0.1:8080`; another address: `-SpellLlmUrl=<address>`. In the editor, `Spell.Cast <fixture>` in the console still casts a fixture.
+Whether a spell was valid, repaired or fizzled, and why, is in `Saved/Logs/AbilityLab.log` (lines with `[Forge]`). Each spell also adds a row to `Saved/SpellMeasurements.csv`: which model answered, how long it took, the verdict, the frame cap and window, and the frame times while it was built and just before. For VRAM and GPU load, run `.\scripts\log-gpu.ps1` next to the game; both files are stamped in local time, so they line up. The server is expected at `http://127.0.0.1:8080`; another address: `-SpellLlmUrl=<address>`. In the editor, `Spell.Cast <fixture>` in the console still casts a fixture.
 
 ### Packaging
 

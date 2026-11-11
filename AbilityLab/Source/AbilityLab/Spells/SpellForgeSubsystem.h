@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "SpellFrameStats.h"
 #include "SpellInventory.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "SpellForgeSubsystem.generated.h"
@@ -63,6 +64,13 @@ private:
 	void BeginBuilding(const FString& Description);
 	void HandleBuilt(const FSpellLlmResult& Result, FString Description);
 
+	/**
+	 *  FF1: one line per spell in the log and in Saved/SpellMeasurements.csv: the model that
+	 *  answered, the timings, the verdict, the frame cap and window, and the frame times while the
+	 *  spell was built and in the same stretch of time just before.
+	 */
+	void RecordMeasurement(const FSpellLlmResult& Result, const FString& Description, const FString& Verdict) const;
+
 	void CastSlot(int32 Slot, APawn* Caster);
 	void SetStatus(const FString& Text, const FLinearColor& Color);
 	void UpdateHud(bool bLookingAtAltar);
@@ -79,6 +87,8 @@ private:
 	FSpellInventory Inventory;
 
 	FString BuildingDescription;
+	FSpellFrameRecorder FrameTimes;
+	double BuildStartSeconds = 0.0;
 	FString Status;
 	FLinearColor StatusColor = FLinearColor::White;
 	double StatusUntil = 0.0;

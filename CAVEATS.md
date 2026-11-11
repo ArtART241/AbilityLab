@@ -20,7 +20,7 @@ Not about the language, so they don't block the DSL freeze, but each has to be s
 - **Freeze the prompt** (system text, language section, seven few-shot examples) together with the DSL: one changed line moved results by several points (C-29). Also the sampling settings and the token limit.
 - **Which complexity level real players type** hasn't been checked; it matters for how the corpus's three levels are weighted (C-37).
 - **Failure statistics** must count every issue of a program, not just the first (C-29).
-- **The game should log which model answered** (C-37); for FF1 the frame cap is part of every measurement (C-32).
+- ~~**The game should log which model answered**~~ *Done 11.11.:* every spell adds a row to `Saved/SpellMeasurements.csv` (model, server build, timings, verdict, frame cap, window, frame times while building and just before), and `scripts/log-gpu.ps1` logs VRAM and load. For FF1 the frame cap is part of every measurement (C-32). **Mind the "before" columns:** they cover the same length of time just before the spell, so they only show an idle game if nothing was built just before; in `-SpellForgeTest`, which builds back to back, they show the previous build.
 
 ### C-42 – The API baseline is built but untried against a real provider
 *Noted 11.11.2026*
@@ -39,11 +39,6 @@ Not about the language, so they don't block the DSL freeze, but each has to be s
 - **`on_near` fires once per body** (interpreter DECISION). An orb meant to "suck in all attacks" absorbed one attack per cast, and twice the trigger went to a dummy, because the model put the `Attack` filter on the effect instead of the trigger. **Decided for the freeze (Artem, 11.11.):** it stays once per body, and the prompt now says so ("`on_near` once, when the first thing comes within `range`"). Firing for every new thing would change the meaning and need new engine code. The filter slip is addressed by v0.3.1's key order.
 - **Effects ignore `look`.** Every projectile, orb and attack uses the same glowing core (`NS_Pickup_Idle`), so everything looks like an orb. Walls and zones are glowing boundary shapes in the spell's color, times 4–6. Brown rock becomes a reddish see-through wall and poison mist a shining green sphere.
 - **Model slips (development data, not a measurement):** 16 of 31 matched the description, 12 partly, 2 were wrong (a wave of fire flying `up`, a rain of fire starting at the caster's feet), and 1 was rejected by the entity budget. Common partial slips were "from the sky" without `direction: down`, "then" without `on_after`, and "once enemies appear" written as `on_every` instead of `on_near`.
-
-### C-39 – The spec file still describes v0.2
-*Noted 08.11.2026*
-
-`spell-dsl-v0-handover.md` has a v0.3 header that says what superseded what, but its sections 3, 4 and 7 still describe v0.2. Rewrite it at the DSL freeze, so the thesis can cite one document for the language.
 
 ### C-36 – Packaging on the development machine
 *Found 05.11.2026*
@@ -252,6 +247,11 @@ Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfigu
 ---
 
 ## Resolved
+
+### C-39 – The spec file still describes v0.2
+*Noted 08.11.2026 · Resolved 11.11.2026: rewritten as `docs/spell-dsl-spec.md` for v0.3.1, with the old section numbers, so references such as "spec §4.3" in the code still fit.*
+
+`spell-dsl-v0-handover.md` has a v0.3 header that says what superseded what, but its sections 3, 4 and 7 still describe v0.2. Rewrite it at the DSL freeze, so the thesis can cite one document for the language.
 
 ### C-38 – Next: the vocabulary and the structure of the DSL
 *Raised by Artem, 05.11.2026 · Resolved 11.11.2026: DSL v0.3 (Iteration 3) and v0.3.1 (Iteration 4), see `CHANGELOG.md`. The temperature point moved to C-43.*

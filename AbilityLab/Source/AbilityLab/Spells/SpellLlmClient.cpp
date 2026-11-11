@@ -4,6 +4,7 @@
 #include "Interfaces/IHttpResponse.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
 #include "SpellValidator.h"
 
 namespace
@@ -204,6 +205,17 @@ FSpellLlmResult FSpellLlmClient::ParseStream(const FString& Stream)
 		if (Chunk->Has(TEXT("error")))
 		{
 			ServerError = Payload;
+		}
+		// llama-server names the model as it was started (a path) and its build in every chunk
+		const FString Model = Chunk->StringOf(TEXT("model"));
+		if (!Model.IsEmpty())
+		{
+			Result.Model = FPaths::GetCleanFilename(Model);
+		}
+		const FString Build = Chunk->StringOf(TEXT("system_fingerprint"));
+		if (!Build.IsEmpty())
+		{
+			Result.ServerBuild = Build;
 		}
 		if (const FSpellJson* Timings = Chunk->Find(TEXT("timings")))
 		{

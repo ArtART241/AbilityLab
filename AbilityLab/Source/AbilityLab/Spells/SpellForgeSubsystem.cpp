@@ -14,7 +14,12 @@
 #include "Input/Events.h"
 #include "InputCoreTypes.h"
 #include "InputKeyEventArgs.h"
+#include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
+#include "Misc/DateTime.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "SpellAltar.h"
@@ -169,6 +174,8 @@ void USpellForgeSubsystem::CreateHud(UWorld& World)
 void USpellForgeSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	// real time between frames, not game time, which a slowed-down game would stretch
+	FrameTimes.Add(FPlatformTime::Seconds(), FApp::GetDeltaTime());
 
 	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
 	APawn* Caster = Controller ? Controller->GetPawn() : nullptr;
@@ -273,6 +280,7 @@ void USpellForgeSubsystem::HandlePromptCancelled()
 void USpellForgeSubsystem::BeginBuilding(const FString& Description)
 {
 	BuildingDescription = Description;
+	BuildStartSeconds = FPlatformTime::Seconds();
 	UE_LOG(LogAbilityLab, Display, TEXT("[Forge] building: %s"), *Description);
 
 	const bool bStarted = Client->Start(Description, FSpellLlmClient::FOnFinished::CreateUObject(this, &USpellForgeSubsystem::HandleBuilt, Description));
@@ -289,11 +297,12 @@ void USpellForgeSubsystem::HandleBuilt(const FSpellLlmResult& Result, FString De
 	if (!Result.bOk)
 	{
 		UE_LOG(LogAbilityLab, Warning, TEXT("[Forge] call failed after %.1f s: %s"), Result.TotalSeconds, *Result.Error);
+		RecordMeasurement(Result, Description, TEXT("error"));
 		SetStatus(Result.Error, BadColor);
 		return;
 	}
-	UE_LOG(LogAbilityLab, Display, TEXT("[Forge] answer in %.2f s (first bytes %.2f s): %d tokens, %.0f tokens/s, prompt %d + %d cached, finish %s, reasoning %d chars"),
-		Result.TotalSeconds, Result.FirstBytesSeconds, Result.OutputTokens, Result.TokensPerSecond, Result.PromptTokens, Result.CachedTokens, *Result.FinishReason, Result.ReasoningChars);
+	UE_LOG(LogAbilityLab, Display, TEXT("[Forge] answer from %s (server %s) in %.2f s (first bytes %.2f s): %d tokens, %.0f tokens/s, prompt %d + %d cached, finish %s, reasoning %d chars"),
+		*Result.Model, *Result.ServerBuild, Result.TotalSeconds, Result.FirstBytesSeconds, Result.OutputTokens, Result.TokensPerSecond, Result.PromptTokens, Result.CachedTokens, *Result.FinishReason, Result.ReasoningChars);
 	UE_LOG(LogAbilityLab, Display, TEXT("[Forge] raw output: %s"), *Result.Text);
 
 	// The game's policy for bad output (spec §7.1): use it if it is valid, else what salvage makes
@@ -312,12 +321,15 @@ void USpellForgeSubsystem::HandleBuilt(const FSpellLlmResult& Result, FString De
 		{
 			UE_LOG(LogAbilityLab, Display, TEXT("[Forge] fizzled at L3: %s"), *SummaryOf(Salvaged.Issues));
 			const FString Rule = Validation.Issues.IsEmpty() ? TEXT("unknown") : Validation.Issues[0].Rule;
+			RecordMeasurement(Result, Description, FString::Printf(TEXT("fizzled %s %s"), *Validation.FailedLevel, *Rule));
 			SetStatus(FString::Printf(TEXT("The spell fizzled (%s: %s)"), *Validation.FailedLevel, *Rule), BadColor);
 			return;
 		}
 		UE_LOG(LogAbilityLab, Display, TEXT("[Forge] saved by L3 with %d repairs"), Salvaged.Repairs.Num());
 		Program = Salvaged.Program;
 	}
+
+	RecordMeasurement(Result, Description, Validation.bValid ? TEXT("valid") : TEXT("salvaged"));
 
 	const FString Name = Program->StringOf(TEXT("name"));
 	FString Replaced;
@@ -327,6 +339,50 @@ void USpellForgeSubsystem::HandleBuilt(const FSpellLlmResult& Result, FString De
 	SetStatus(Replaced.IsEmpty()
 		? FString::Printf(TEXT("%s is ready. Press %d to cast it."), *Name, Slot + 1)
 		: FString::Printf(TEXT("%s is ready. Press %d to cast it. It replaces %s, the oldest spell."), *Name, Slot + 1, *Replaced), GoodColor);
+}
+
+void USpellForgeSubsystem::RecordMeasurement(const FSpellLlmResult& Result, const FString& Description, const FString& Verdict) const
+{
+	const double End = FPlatformTime::Seconds();
+	const double Length = End - BuildStartSeconds;
+	const FSpellFrameSummary During = FrameTimes.Summarize(BuildStartSeconds, End);
+	// the same stretch of time just before, as far as it was recorded: what the game did without the model
+	const FSpellFrameSummary Before = FrameTimes.Summarize(BuildStartSeconds - Length, BuildStartSeconds);
+
+	const IConsoleVariable* MaxFps = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"));
+	const float FrameCap = MaxFps ? MaxFps->GetFloat() : -1.f;
+	FIntPoint Window(0, 0);
+	if (GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport)
+	{
+		Window = GEngine->GameViewport->Viewport->GetSizeXY();
+	}
+	const bool bRenders = FApp::CanEverRender();
+
+	UE_LOG(LogAbilityLab, Display, TEXT("[Forge] frames while building: %s"), *During.ToString());
+	UE_LOG(LogAbilityLab, Display, TEXT("[Forge] frames just before: %s (frame cap %.0f, window %dx%d%s)"),
+		*Before.ToString(), FrameCap, Window.X, Window.Y, bRenders ? TEXT("") : TEXT(", not rendering"));
+
+	// DECISION: one CSV row per spell next to the logs, so FF1 numbers can be read without parsing log lines.
+	// Local time, to line up with scripts/log-gpu.ps1, which nvidia-smi stamps in local time too.
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("SpellMeasurements.csv");
+	const auto Quote = [](FString Text) { return TEXT("\"") + Text.Replace(TEXT("\""), TEXT("\"\"")) + TEXT("\""); };
+	const auto Frames = [](const FSpellFrameSummary& S)
+	{
+		return FString::Printf(TEXT("%d,%.2f,%.2f,%.2f,%.2f,%.2f,%d"), S.Frames, S.MeanFps, S.P50Ms, S.P95Ms, S.P99Ms, S.MaxMs, S.SlowFrames);
+	};
+	FString Row;
+	if (!FPaths::FileExists(Path))
+	{
+		Row += TEXT("local_time,model,server_build,description,verdict,total_s,first_bytes_s,output_tokens,tokens_per_s,prompt_tokens,cached_tokens,finish,")
+			TEXT("frame_cap,window_x,window_y,renders,")
+			TEXT("frames,fps,p50_ms,p95_ms,p99_ms,max_ms,slow_frames,")
+			TEXT("before_frames,before_fps,before_p50_ms,before_p95_ms,before_p99_ms,before_max_ms,before_slow_frames\n");
+	}
+	Row += FString::Printf(TEXT("%s,%s,%s,%s,%s,%.3f,%.3f,%d,%.2f,%d,%d,%s,%.0f,%d,%d,%d,%s,%s\n"),
+		*FDateTime::Now().ToString(TEXT("%Y-%m-%d %H:%M:%S.%s")), *Quote(Result.Model), *Quote(Result.ServerBuild), *Quote(Description), *Quote(Verdict),
+		Result.TotalSeconds, Result.FirstBytesSeconds, Result.OutputTokens, Result.TokensPerSecond, Result.PromptTokens, Result.CachedTokens, *Quote(Result.FinishReason),
+		FrameCap, Window.X, Window.Y, bRenders ? 1 : 0, *Frames(During), *Frames(Before));
+	FFileHelper::SaveStringToFile(Row, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
 }
 
 void USpellForgeSubsystem::CastSlot(int32 Slot, APawn* Caster)
