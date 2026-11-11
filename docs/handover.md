@@ -31,7 +31,7 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 - **The in-game flow works (Iteration 2):** altar → text box → model builds while the game runs → loading bar → five slots on keys 1–5, also in a packaged build (`F:\AbilityLabPackaged`). See below. Artem played it on 05.11.: with Gemma 3 4B, 6 of 7 of his spells fizzled, half of them on `occupants_without_zone` (C-37, to look at after he has shown it to friends). With Gemma 4 12B, 5 of 7 were valid, and he was happy with the result. **Next, from his side (C-38):** expand the vocabulary and rethink the structure of the DSL, so that a local model gets spells right more reliably.
 - **DSL v0.3.1 is the current language (11.11.):** v0.3 was implemented in Iteration 3 (tag `iteration-3`); v0.3.1 adds five small fixes decided by Artem on 11.11. (`docs/dsl-v0.3.1-draft.md`): `forward` as a direction, `filter` before `do`, the entity budget as an engine cap instead of an L2 rule, a range that counts the path flown, bodies at `aim_point` that don't follow, and a seventh few-shot example (`firefly_lullaby`). **Next, Artem's call:** the DSL freeze (tag, rewrite the spec file, C-39), then the evaluation corpus.
 - **Packaged game:** a full cook works since 08.11. (C-36). `F:\AbilityLabPackaged` holds v0.3.1 since 11.11. (`-SkipCook`; spell data checked against the repository; training test with 0 failures in the package). Not played yet.
-- **Git:** everything on `main`, no remote yet, nothing pushed. Each finished, working iteration or DSL version gets a tag; so far `iteration-2` and `iteration-3`.
+- **Git:** everything on `main`. Remote `origin` is `github.com/ArtART241/AbilityLab`, pushed up to `03c3823` (Iteration 4, 08.11.); the v0.3.1 commits are local. Each finished, working iteration or DSL version gets a tag; so far `iteration-2` and `iteration-3`.
 - **Not started:**
   - LaTeX thesis repo (the supervisor's template isn't cloned yet; it's meant to go in a private GitHub repo).
   - Thesis text, and an AI usage log (`ai-usage-log.md`, planned "from day 1" in the roadmap, doesn't exist yet).
@@ -144,4 +144,4 @@ Player's text → local LLM → validator → inventory → interpreter. Choices
 - **Keep `CAVEATS.md` current:** new limitations go in, resolved ones move to "Resolved" with date and outcome.
 - **Be honest about data.** Development runs aren't measurements. Say what wasn't tested, and check numbers against the data before stating them. Several of my predictions turned out wrong, and the findings documents record that.
 - **Protect C:** large files and caches go on F:.
-- **Git:** commit when he asks or has said to commit regularly for a task; don't push. There is no remote yet.
+- **Git:** commit when he asks or has said to commit regularly for a task; push only when Artem asks; the remote is `origin` on GitHub.
