@@ -1,6 +1,6 @@
 # Spell DSL v0.3.1: specification
 
-*Status: **draft for the DSL freeze**, 11.11.2026. Frozen with the tag `dsl-v0.3.1`; after that, the language, the prompt and the sampling settings don't change for the experiments. The development history is in `CHANGELOG.md`, the reasons for v0.3 and v0.3.1 in `docs/dsl-v0.3-draft.md` and `docs/dsl-v0.3.1-draft.md`, and the v0.2 version of this document in git (tag `iteration-2`).*
+*Status: **frozen** on 11.11.2026, tag `dsl-v0.3.1`. The language, the prompt and the sampling settings don't change for the experiments. The development history is in `CHANGELOG.md`, the reasons for v0.3 and v0.3.1 in `docs/dsl-v0.3-draft.md` and `docs/dsl-v0.3.1-draft.md`, and the v0.2 version of this document in git (tag `iteration-2`).*
 
 **What defines the language:** `harness/dsl/vocab.py` holds every word, number range and limit; `harness/dsl/schema_gen.py` holds the structure. Both generate the JSON Schema (`schema/spell.schema.json`), the grammar for constrained decoding (`schema/spell.gbnf`) and the language section of the prompt (`prompts/vocab_doc.md`). This document explains them; where it and the generated files disagree, the generated files are right.
 

@@ -154,3 +154,7 @@ Details: `docs/findings/qwen3.5-and-thinking.md`.
 - **Qwen3.5-9B without thinking** is among the best of the five: 104 of 105 valid, the most triggers with their own filter, the orbiting daggers as intended, 2.8 s median, 6.4 GB of VRAM.
 - **With thinking it got worse:** 8 of 69 harder spells were still thinking when the 4096-token limit ended the call, and the median rose to 12.5 s (longest 84 s).
 - **A grammar that starts at the first token leaves no room for thinking:** the model wrote the spell inside its thinking. The grammar now allows the thinking first.
+
+## DSL freeze (11.11.2026, tag `dsl-v0.3.1`)
+
+The language, the prompt (seven few-shot examples) and the sampling settings are fixed for the experiments. Last changes before the freeze, decided by Artem: the prompt says that `on_near` fires once; `burst` stays; barriers keep `blocks: spells` and `zones` as a reported limitation. The spec was rewritten for v0.3.1 as `docs/spell-dsl-spec.md`. For FF1, the game now logs the model, timings and frame times per spell (`Saved/SpellMeasurements.csv`), and `scripts/log-gpu.ps1` logs the GPU.
