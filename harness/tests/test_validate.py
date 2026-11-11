@@ -128,4 +128,14 @@ def test_to_dict_is_json_ready():
         "issues": [{"level": "L0", "rule": "json_syntax", "path": "$",
                     "message": "Expecting value (line 1, column 1)"}],
         "capped": [],
+        "bodies": None,
     }
+
+
+def test_too_many_bodies_is_reported_not_rejected():
+    # v0.3.1: the engine caps live bodies; the validator only says how many the spell could create
+    text = (Path(__file__).resolve().parents[2] / "data" / "fixtures" / "valid" / "endless_sparks.json").read_text(encoding="utf-8")
+    result = validate(text)
+    assert result.valid, result.issues
+    assert result.bodies == 61  # the orb, plus one spark every 0.5 s for 30 s
+    assert result.to_dict()["bodies"] == 61

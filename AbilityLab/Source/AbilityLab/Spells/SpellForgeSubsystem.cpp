@@ -302,7 +302,7 @@ void USpellForgeSubsystem::HandleBuilt(const FSpellLlmResult& Result, FString De
 	TSharedPtr<FSpellJson> Program = Validation.Program;
 	if (Validation.bValid)
 	{
-		UE_LOG(LogAbilityLab, Display, TEXT("[Forge] valid at L0-L2"));
+		UE_LOG(LogAbilityLab, Display, TEXT("[Forge] valid at L0-L2, can create up to %lld bodies"), Validation.PotentialBodies);
 	}
 	else
 	{

@@ -159,6 +159,9 @@ bool FSpellValidatorParityTest::RunTest(const FString& Parameters)
 		Differs(Index, TEXT("level"), Record->StringOf(TEXT("level")), Result.FailedLevel, Text);
 		Differs(Index, TEXT("issues"), PairList(*Record, TEXT("issues")), IssueList(Result.Issues), Text);
 		Differs(Index, TEXT("capped"), CappedPairList(*Record), CappedList(Result.Capped), Text);
+		const FSpellJson* Bodies = Record->Find(TEXT("bodies"));
+		Differs(Index, TEXT("bodies"), Bodies && Bodies->IsNumber() ? FString::Printf(TEXT("%lld"), static_cast<int64>(Bodies->Number)) : TEXT("-1"),
+			FString::Printf(TEXT("%lld"), Result.PotentialBodies), Text);
 		Differs(Index, TEXT("l3"), Record->Find(TEXT("l3"))->Bool ? TEXT("valid") : TEXT("fizzle"), Salvaged.bValid ? TEXT("valid") : TEXT("fizzle"), Text);
 		Differs(Index, TEXT("l3 issues"), PairList(*Record, TEXT("l3_issues")), IssueList(Salvaged.Issues), Text);
 		Differs(Index, TEXT("repairs"), PairList(*Record, TEXT("repairs")), RepairList(Salvaged.Repairs), Text);

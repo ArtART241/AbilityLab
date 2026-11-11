@@ -1,15 +1,20 @@
 """L2: rules the schema can't express (docs/dsl-v0.3-draft.md).
 
-In v0.3 almost every rule is part of the schema, so constrained decoding guarantees it. Two
-remain, and both need the whole program at once:
+In v0.3 almost every rule is part of the schema, so constrained decoding guarantees it. One
+remains, because it needs the whole body at once:
 
     no_effect      the cast body does nothing and shows nothing: a projectile, orb or zone
                    with no event and no light (a ray and a self body always have their event,
                    a barrier always blocks, a burst always has on_start)
-    entity_budget  the spell can create more bodies than the engine allows (vocab.ENTITY_BUDGET)
+
+v0.3.1 (item 3, Artem 11.11.2026): `entity_budget` is no longer a rule. It counted every body a
+spell could ever create, while the limit is meant for live bodies, so it rejected spells such as
+a storm that drops a bolt every second. The engine now caps live bodies per caster, and
+potential_bodies() is still reported with every validation, so the thesis can say how many
+programs could reach the cap.
 
 Runs only on schema-valid programs, so the structure can be relied on. The C++ validator in
-the game implements the same rules (CAVEATS C-33).
+the game implements the same (CAVEATS C-33).
 """
 
 from __future__ import annotations
@@ -17,7 +22,6 @@ from __future__ import annotations
 import math
 from typing import Iterator
 
-from harness.dsl import vocab
 from harness.dsl.issues import L2, Issue
 
 DEFAULT_MAX_RANGE = 100  # a projectile without max_range or lifetime ends after this many metres
@@ -28,10 +32,6 @@ def semantic_issues(program: dict) -> Iterator[Issue]:
     if not has_effect(body):
         yield Issue(L2, "no_effect", "$.body",
                     f"this {body['type']} has no event and no light, so it does nothing")
-    bodies = potential_bodies(body)
-    if bodies > vocab.ENTITY_BUDGET:
-        yield Issue(L2, "entity_budget", "$",
-                    f"this spell can create up to {bodies} bodies, the budget is {vocab.ENTITY_BUDGET}")
 
 
 def events(body: dict) -> Iterator[tuple[str, object, list]]:

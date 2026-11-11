@@ -125,4 +125,4 @@ INCLUDES_CASTER = ("damage", "heal", "remove_state")
 
 MAX_DEPTH = 2  # trigger-to-spawn hops (AD-01); decided to stay at 2 (Artem, 07.11.2026)
 MAX_ACTIONS = 6  # per event
-ENTITY_BUDGET = 32  # max. spell bodies one cast may create in total (L2)
+ENTITY_BUDGET = 32  # max. live spell bodies per caster, an engine limit since v0.3.1 (no longer an L2 rule)

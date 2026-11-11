@@ -58,6 +58,7 @@ def record(text: str) -> dict:
         "level": result.level,
         "issues": sorted([i.rule, i.path] for i in result.issues),
         "capped": sorted([c.path, c.capped] for c in result.capped),
+        "bodies": result.bodies,
         "l3": salvaged.valid,
         "l3_issues": sorted([i.rule, i.path] for i in salvaged.issues),
         "repairs": sorted([r.kind, r.path] for r in salvaged.repairs),

@@ -5,7 +5,8 @@ Checks a program level by level and stops at the first level that fails:
 L0  parse    - is the text valid JSON? (nothing is stripped; salvage is L3, salvage.py)
      capping - numbers outside their range are set to the nearest limit and reported (cap.py)
 L1  schema   - does it conform to schema/spell.schema.json?
-L2  semantic - the two rules the schema cannot express (see semantic.py)
+L2  semantic - the rule the schema cannot express (see semantic.py); the number of bodies the
+               spell can create is reported, not judged (v0.3.1)
 
 Every issue names its level and a rule id, because which rule a model breaks
 is itself a measurement (FF2). The result records each level as passed
@@ -33,7 +34,7 @@ from harness.dsl.cap import Capped, cap_numbers
 from harness.dsl.issues import L0, L1, L2, LEVELS, Issue
 from harness.dsl.schema_walk import discriminators, means
 from harness.dsl.schema_gen import SCHEMA_PATH
-from harness.dsl.semantic import semantic_issues
+from harness.dsl.semantic import potential_bodies, semantic_issues
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,7 @@ class ValidationResult:
     issues: tuple[Issue, ...] = ()
     program: Any = field(default=None, compare=False)  # parsed JSON, if L0 passed; numbers capped
     capped: tuple[Capped, ...] = ()  # numbers that were out of range, before L1
+    bodies: int | None = None  # upper bound of the bodies the spell can create, if L1 passed (semantic.py)
 
     def to_dict(self) -> dict:
         return {
@@ -52,11 +54,12 @@ class ValidationResult:
             "levels": self.levels,
             "issues": [vars(i) for i in self.issues],
             "capped": [vars(c) for c in self.capped],
+            "bodies": self.bodies,
         }
 
 
 def _result(failed_at: str | None, issues: tuple[Issue, ...] = (), program: Any = None,
-            capped: tuple[Capped, ...] = ()) -> ValidationResult:
+            capped: tuple[Capped, ...] = (), bodies: int | None = None) -> ValidationResult:
     levels: dict[str, bool | None] = {}
     for level in LEVELS:
         if failed_at is None or LEVELS.index(level) < LEVELS.index(failed_at):
@@ -65,7 +68,7 @@ def _result(failed_at: str | None, issues: tuple[Issue, ...] = (), program: Any 
             levels[level] = False
         else:
             levels[level] = None
-    return ValidationResult(failed_at is None, failed_at, levels, issues, program, capped)
+    return ValidationResult(failed_at is None, failed_at, levels, issues, program, capped, bodies)
 
 
 @lru_cache(maxsize=1)
@@ -105,11 +108,12 @@ def validate_program(program: Any) -> ValidationResult:
     if schema_issues:
         return _result(L1, schema_issues, program, capped)
 
+    bodies = int(potential_bodies(program["body"]))  # a whole number, also if a model wrote "count": 3.0
     rule_issues = tuple(semantic_issues(program))
     if rule_issues:
-        return _result(L2, rule_issues, program, capped)
+        return _result(L2, rule_issues, program, capped, bodies)
 
-    return _result(None, (), program, capped)
+    return _result(None, (), program, capped, bodies)
 
 
 # --- L1: schema ----------------------------------------------------------------

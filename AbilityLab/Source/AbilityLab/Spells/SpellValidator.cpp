@@ -101,6 +101,7 @@ FSpellValidation SpellValidator::ValidateProgram(const TSharedPtr<FSpellJson>& P
 		return Result;
 	}
 
+	Result.PotentialBodies = PotentialBodies(*Program->Find(TEXT("body")));
 	AddSemanticIssues(*Program, *Data, Result.Issues);
 	if (!Result.Issues.IsEmpty())
 	{

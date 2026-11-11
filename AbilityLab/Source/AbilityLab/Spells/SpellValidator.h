@@ -59,6 +59,8 @@ struct FSpellValidation
 	TSharedPtr<FSpellJson> Program;
 	/** Numbers that were out of range (decision 6, Artem 07.11.2026). */
 	TArray<FSpellCapped> Capped;
+	/** semantic.py: potential_bodies. How many bodies the spell can create at most; -1 if L1 failed. Reported, not judged (v0.3.1). */
+	int64 PotentialBodies = -1;
 };
 
 /** harness/dsl/salvage.py: SalvageResult */
@@ -107,4 +109,7 @@ namespace SpellValidator
 
 	/** SpellValidatorSemantic.cpp: L2, semantic.py. The program must have passed L1. */
 	void AddSemanticIssues(const FSpellJson& Program, const FSpellData& Data, TArray<FSpellIssue>& Out);
+
+	/** semantic.py: potential_bodies. Upper bound of the bodies a body creates, itself included. Needs a schema-valid body. */
+	int64 PotentialBodies(const FSpellJson& Body);
 }
