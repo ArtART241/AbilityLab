@@ -1,6 +1,6 @@
 # Spell DSL v0.3: draft for review
 
-*07.11.2026. **Artem decided the open questions on 07.11., see "Decisions" below.** Implemented in Iteration 3 (tag `iteration-3`); the fixes that followed are in `docs/dsl-v0.3.1-draft.md`. Compared to: `spell-dsl-v0-handover.md` (v0.2, tag `iteration-2`).*
+*07.11.2026. **Artem decided the open questions on 07.11., see "Decisions" below.** Implemented in Iteration 3 (tag `iteration-3`); the fixes that followed are in `docs/dsl-v0.3.1-draft.md`. Compared to: the v0.2 spec (tag `iteration-2`, then `spell-dsl-v0-handover.md`).*
 
 Prototype in `drafts/dsl-v0.3/`: `schema_prototype.py` (the schema), `examples.json` (all 17 fixtures converted), `system.md` (the prompt), `try_models.py` (the trial below). Background: `docs/findings/dsl-comparison-drake-dong.md`.
 

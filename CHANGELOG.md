@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in the DSL and the prototype per iteration, and why. Feeds the thesis (Design Science build–evaluate cycles). Open points: `CAVEATS.md`. Spec: `spell-dsl-v0-handover.md`.
+What changed in the DSL and the prototype per iteration, and why. Feeds the thesis (Design Science build–evaluate cycles). Open points: `CAVEATS.md`. Spec: `docs/spell-dsl-spec.md`.
 
 ## Iteration 0: text to program, without Unreal (until 04.11.2026)
 
