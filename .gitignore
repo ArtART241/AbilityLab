@@ -41,3 +41,6 @@ runs/
 
 # Fab content: licensed for use, not for redistribution (docs/findings/vfx-sources.md)
 AbilityLab/Content/NiagaraExamples/
+
+# Instructions for Claude Code sessions, kept local
+CLAUDE.md
