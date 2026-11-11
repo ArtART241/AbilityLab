@@ -115,3 +115,27 @@ Choices made for the prototype: `CAVEATS.md` C-35.
 
 ### Learned (development data)
 - **Play test 08.11. (Artem, 31 descriptions, Gemma 4 12B):** by my reading, 16 matched the description, 12 partly, 2 were wrong, and 1 was rejected by the entity budget. The disappointment came mostly from the engine, not the model. Correct wall spells didn't block attacks (wrong collision channel), the player couldn't be hit, and every body looked like the same orb because effects ignore `look`. Details: `CAVEATS.md` C-40.
+
+## DSL v0.3.1: five small fixes before the freeze (11.11.2026)
+
+**Goal:** remove places where the language or the engine pushed a model into a wrong spell, without adding concepts. Found in a review of the v0.3 trial logs and the play tests; proposal, Artem's decisions and results: `docs/dsl-v0.3.1-draft.md`.
+
+### Changes to the DSL and the engine, and why
+| Change | Why |
+|---|---|
+| `forward` can be written as a body's `direction`; the canonical form drops it | Under the grammar, a model that started writing `direction` could only finish with `up` or `down`: 27 of 34 directions in the trial logs were `up` |
+| `on_near` and `on_enter` write `filter` before `do`; rays and bursts their optional fields before their event | Our grammar writes keys in the schema's order. Models wrote the actions first and then put the filter on an effect, so the trigger fired for anything |
+| `entity_budget` is no longer an L2 rule: the engine caps live bodies per caster at 32, and both validators report the potential body count | The rule counted every body ever created, against a limit meant for live bodies: 35 of 37 rejections in the trial logs, and both fizzles of the 08.11. play test |
+| A projectile's `max_range` counts the path flown | An orbiting projectile without `lifetime` never ended, because a circle never leaves its start |
+| Bodies at `aim_point` don't follow it; `follows_anchor` means "moves with the caster", and the canonical form drops it where it does nothing | A wall "where I'm aiming" slid along with the crosshair in 6 of 12 attempts |
+| A seventh few-shot example, `firefly_lullaby` | Orbiting spells never came out right. Artem's condition: as far from the test spells as possible, so they test composing rather than recall. It circles the aim point, reacts to creatures and puts them to sleep |
+
+### Built
+- Tests: a small GBNF matcher checks that the grammar can write every fixture, key order included. It showed that `elden_sorcery6` could never have been produced under the old order.
+- The game logs the potential body count with every accepted spell, and a capped body with the reason.
+- `-SpellSmokeCorpus` clears leftover bodies at half the budget, so later programs still get created.
+
+### Learned (development data)
+- **First run through `harness.run`** (four models, constrained, 3 seeds, 35 descriptions): 97–100 % valid, 1.3–4.8 s median per spell. In the engine, all 2063 accepted parity programs cast without a crash, and the cap fired 14 times.
+- **On the depth-2 set, where only v0.3.1 differs:** Gemma 3 4B wrote `up` 13 times before and never now; triggers with their own filter rose from 17 to 48 across the four models; filters stranded on an effect fell from 12 to 1. Validity and time didn't change.
+- **The distant example transfers only partly:** Gemma 4 E4B and 12B now build the orbiting daggers as intended (3 of 3 each, before 0), with `Enemy` and `damage` instead of the example's creatures and sleep. No model uses the pattern on the swords or the Elden Ring orbit spells, and the small models don't use it at all.

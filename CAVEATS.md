@@ -10,13 +10,6 @@ Known limitations, deferred issues and reminders for the prototype and the thesi
 
 ## Open
 
-### C-41 – Found in the review of 10.11.: two engine slips, and a proposal for small DSL fixes
-*Noted 10.11.2026. Nothing changed yet; the proposal is `docs/dsl-v0.3.1-draft.md`, waiting for Artem's decisions.*
-
-- **An orbiting projectile without `lifetime` never ends.** `SpellProjectile.cpp` leaves `Tick` in the orbit case before the `max_range` check, and `max_range` is the distance from the start point, which a circle never leaves. 45 of 47 orbiting projectiles in the v0.3 trial logs have no `lifetime`.
-- **A body at `aim_point` with `follows_anchor` slides along with the crosshair.** It's placed at the aim point again on every tick. "A stone wall where I'm aiming" follows in 6 of 12 attempts in the logs.
-- **The proposal** covers these two, a writable `forward` direction, `filter` before `do` in the key order, the entity budget as an engine limit, and an orbit example. Development data throughout.
-
 ### C-40 – Play test 08.11.: the game doesn't carry out what the spells say
 *Noted 08.11.2026, from Artem's 31 descriptions in the packaged game (log in `F:\AbilityLabPackaged\...\Saved\Logs\AbilityLab.log`).*
 
@@ -233,18 +226,6 @@ The DSL uses metres, seconds and m/s; Unreal uses centimetres. The interpreter h
 - **Comparison:** the canonical form sorts keys, so order never counts as a difference.
 - **Since v0.3.1 (11.11.2026) the order is ours:** the game and the harness send our own grammar (`grammar_gen.py`), which writes keys in the schema's order. So `on_near` and `on_enter` have their `filter` before `do`, and a `ray` or `burst` its optional fields before its event. `test_constrained_decoding_can_write_every_fixture` checks every fixture against the grammar with a small matcher (`harness/tests/gbnf_match.py`). It found that `elden_sorcery6`, written with `filter` first, could never have been produced under the old order.
 
-### C-14 – The entity budget check is an estimate
-*Noted 01.11.2026 (step 2)*
-
-- **What L2 does:** rule `entity_budget` computes an upper bound of the bodies a cast can create:
-  - each body counts once per `count`;
-  - `every` fires lifespan ÷ interval times;
-  - a projectile `hit` fires 1 + pierce + bounce times;
-  - every other event fires once.
-- **The gap:** `enter` is counted once, although it fires for every entity that enters. A zone that spawns on `enter` can therefore exceed the budget at runtime.
-- **Consequence:** the engine must enforce the budget itself (spec §5.4), and L2 only rejects programs that are certain to exceed it.
-- **Not done yet (05.11.):** the game now runs what a model wrote, and the interpreter has no runtime budget. In the test level there are few entities to enter a zone, so it's unlikely to matter yet.
-
 ### C-19 – Should creatures be pushable?
 *Noted 04.11.2026*
 
@@ -326,6 +307,31 @@ Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfigu
 ---
 
 ## Resolved
+
+### C-41 – Found in the review of 10.11.: two engine slips, and a proposal for small DSL fixes
+*Noted 10.11.2026 · Resolved 11.11.2026: Artem decided all five items as recommended, with a more distant few-shot example; implemented as v0.3.1 (`docs/dsl-v0.3.1-draft.md`, `CHANGELOG.md`).*
+
+- **An orbiting projectile without `lifetime` never ends.** `SpellProjectile.cpp` leaves `Tick` in the orbit case before the `max_range` check, and `max_range` is the distance from the start point, which a circle never leaves. 45 of 47 orbiting projectiles in the v0.3 trial logs have no `lifetime`.
+- **A body at `aim_point` with `follows_anchor` slides along with the crosshair.** It's placed at the aim point again on every tick. "A stone wall where I'm aiming" follows in 6 of 12 attempts in the logs.
+- **The proposal** covers these two, a writable `forward` direction, `filter` before `do` in the key order, the entity budget as an engine limit, and an orbit example. Development data throughout.
+
+
+- **Outcome:** `max_range` counts the path flown, so an orbit ends; bodies at `aim_point` don't follow; the rest as proposed.
+
+### C-14 – The entity budget check is an estimate
+*Noted 01.11.2026 (step 2) · Resolved 11.11.2026 (v0.3.1, item 3)*
+
+- **What L2 does:** rule `entity_budget` computes an upper bound of the bodies a cast can create:
+  - each body counts once per `count`;
+  - `every` fires lifespan ÷ interval times;
+  - a projectile `hit` fires 1 + pierce + bounce times;
+  - every other event fires once.
+- **The gap:** `enter` is counted once, although it fires for every entity that enters. A zone that spawns on `enter` can therefore exceed the budget at runtime.
+- **Consequence:** the engine must enforce the budget itself (spec §5.4), and L2 only rejects programs that are certain to exceed it.
+- **Not done yet (05.11.):** the game now runs what a model wrote, and the interpreter has no runtime budget. In the test level there are few entities to enter a zone, so it's unlikely to matter yet.
+
+
+- **Outcome:** the engine caps live bodies per caster at `vocab.ENTITY_BUDGET` (32); a body over the limit isn't created and the game says so. L2 no longer rejects; both validators report the potential body count (`bodies`) with every validation, so the thesis can say how many programs could reach the cap.
 
 ### C-15 – The spec text lags behind the step 1–2 decisions
 *Noted 01.11.2026 · Resolved 04.11.2026 (Iteration 0, step 6)*

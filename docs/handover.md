@@ -1,4 +1,4 @@
-# Project handover (state of 05.11.2026)
+# Project handover (state of 11.11.2026)
 
 Everything a new session needs that isn't obvious from the code. Keep it current.
 
@@ -29,9 +29,9 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 - **Iteration 0 is done:** vocabulary, generated schema and prompt doc, validator L0–L3, canonical form, metrics, prompt builder, `run.py`, `reevaluate.py`. 245 tests pass.
 - **UE spell lab works:** all 17 fixtures can be cast from JSON files with `Spell.Cast <fixture>` in the editor's console. The fixture keys are gone.
 - **The in-game flow works (Iteration 2):** altar → text box → model builds while the game runs → loading bar → five slots on keys 1–5, also in a packaged build (`F:\AbilityLabPackaged`). See below. Artem played it on 05.11.: with Gemma 3 4B, 6 of 7 of his spells fizzled, half of them on `occupants_without_zone` (C-37, to look at after he has shown it to friends). With Gemma 4 12B, 5 of 7 were valid, and he was happy with the result. **Next, from his side (C-38):** expand the vocabulary and rethink the structure of the DSL, so that a local model gets spells right more reliably.
-- **DSL v0.3 is decided and only exists as a prototype (07.11.):** decisions and results in `docs/dsl-v0.3-draft.md`. Both steps have had their trials: step 1 for the structure with free numbers, step 2 for the new words. Numbers out of range are now capped instead of rejected (`drafts/dsl-v0.3/cap.py`). The few-shot examples are trimmed (`look` in two of six). Constrained decoding uses a grammar without whitespace (`drafts/dsl-v0.3/gbnf.py`, adopted 08.11.), which makes spells a third to half faster. The game still sends the schema until v0.3 is implemented. After that comes the real implementation: `vocab.py`, generators, both validators, fixtures, interpreter.
-- **Not verified:** a full cook with the fixes from C-36; the package in use came from `-SkipCook`. The editor's DLL is older than the game's code, so rebuild it before opening the editor.
-- **Git:** everything on `main`, no remote yet, nothing pushed. Each finished, working iteration or DSL version gets a tag; so far `iteration-2`.
+- **DSL v0.3.1 is the current language (11.11.):** v0.3 was implemented in Iteration 3 (tag `iteration-3`); v0.3.1 adds five small fixes decided by Artem on 11.11. (`docs/dsl-v0.3.1-draft.md`): `forward` as a direction, `filter` before `do`, the entity budget as an engine cap instead of an L2 rule, a range that counts the path flown, bodies at `aim_point` that don't follow, and a seventh few-shot example (`firefly_lullaby`). **Next, Artem's call:** the DSL freeze (tag, rewrite the spec file, C-39), then the evaluation corpus.
+- **Packaged game:** a full cook works since 08.11. (C-36). The package in `F:\AbilityLabPackaged` predates v0.3.1, so repackage before playing it; the editor DLL was built on 11.11. with v0.3.1.
+- **Git:** everything on `main`, no remote yet, nothing pushed. Each finished, working iteration or DSL version gets a tag; so far `iteration-2` and `iteration-3`.
 - **Not started:**
   - LaTeX thesis repo (the supervisor's template isn't cloned yet; it's meant to go in a private GitHub repo).
   - Thesis text, and an AI usage log (`ai-usage-log.md`, planned "from day 1" in the roadmap, doesn't exist yet).
@@ -64,7 +64,7 @@ Started 08.11.2026 (Artem): implement v0.3 end-to-end and try it in the game. Ta
 - **Effects (first pass done 08.11.):** `SpellFx.cpp` picks systems from Epic's free Niagara Examples Pack (`Content/NiagaraExamples`, added by Artem through the editor's Fab panel; **not in git**, see `.gitignore`) by element, body type, shape and `look`, and sets their colors and sizes. Hooked into projectiles, hits, `area`, rays, bursts, zones, barriers, orbs, states, heal, teleport and vanishing targets. Debug drawing is off by default: `spell.DebugDraw 1`; `spell.Fx 0` turns effects off. The pack's effect folders are listed for cooking in `DefaultGame.ini`; packaged with a full cook on 08.11. (7 minutes), the training test passes in the package. **Not looked at yet:** headless tests only show that nothing crashes and every system loads.
 
 - **Play test 08.11. (C-40):** barriers didn't block attack shots and the player had no health, both fixed the same day; the training test now checks that shots hurt the player and that a wall stops them. Still open, in this order: `on_near` fires once per body (change it only after asking Artem); effects ignore `look`, so everything looks like an orb, and walls and zones are glowing outlines; then prompt work for the model's slips.
-- **Build time:** changing `SpellComponents.h` recompiled most of the module, 30 minutes on 08.11.
+- **Build time:** changing `SpellComponents.h` recompiled most of the module, 30 minutes on 08.11.; changing `SpellBody.h` took 31 minutes on 11.11., `SpellValidator.h` 6 minutes. Avoid header changes where a .cpp will do.
 
 Good pieces for Artem to write himself (C++, small): step 4, step 8, and one of the new states in step 7.
 

@@ -231,3 +231,36 @@ It teaches the same structure as `orbiting_blades`: a `ring` formation, an `orbi
 | Things | Fireflies, element `light`, no `look` | Daggers, swords, blades, orbs, strings |
 
 **What remains:** the structure itself is what these spells need, so a model that copies the structure still benefits from the example. That's the point of an example. What the run can now tell apart is whether a model moves the orbit to the caster, switches to `Enemy` and `damage` on its own, which is composing.
+
+## Check run (11.11.2026)
+
+The first run through `harness.run`, the pipeline the experiments will use: four models, constrained, 3 seeds, on the dev set (12 descriptions) and the 23 depth-2 and Elden Ring spells. **Development data, not a measurement.** Logs: `runs/20261111-14*` and `runs/20261111-15*`.
+
+**The clean comparison is the depth-2 set.** Its baseline, `runs/draft-v03-compact-depth2-*`, used the same descriptions, seeds and compact grammar; only v0.3.1 differs. The dev set's latest v0.3 logs (`draft-v03-step2-dev-*`) used the older prompt with `look` in all examples and whitespace, so dev numbers are only mentioned where they add something. Both sides were re-validated with today's validator.
+
+Depth-2 set, constrained, of 69 programs per model (v0.3 → v0.3.1):
+
+| | Gemma 3 4B | Nemotron 3 Nano 4B | Gemma 4 E4B | Gemma 4 12B |
+|---|---|---|---|---|
+| Valid | 69 → 69 | 69 → 68 | 68 → 69 | 69 → 69 |
+| `direction: up` | 13 → **0** | 1 → 1 | 4 → 3 | 0 → 0 |
+| `direction: forward` | – → 10 | – → 1 | – → 6 | – → 0 |
+| Triggers with their own `filter` | 2 → **11** of 27 | 2 → **11** of 20 | 10 → 13 of 29 | 3 → **13** of 24 |
+| Filter only on the effect | 4 → 0 | 0 → 1 | 2 → 0 | 6 → **0** |
+| Could create more than 32 bodies | 2 → 1 | 5 → 3 | 7 → 5 | 4 → 3 |
+| Median s | 2.4 → 1.9 | 2.0 → 2.0 | 2.2 → 2.3 | 5.0 → 4.8 |
+
+**What this shows:**
+- **Item 1 worked where it mattered:** Gemma 3 4B, which sent 13 spells into the sky, now writes `forward` (10) and never `up`.
+- **Item 2 worked on every model:** triggers that say what they react to went from 17 to 48 across the four models, and filters stranded on an effect from 12 to 1.
+- **No cost visible:** validity and time per spell stay where they were, although the prompt grew by about 800 characters (about 3,240 tokens now).
+
+**The orbit example (decision 4b).** Did models compose the pattern, or copy the example?
+- On `dev_daggers` (dev set), Gemma 4 E4B and 12B now build orbit → `on_near` with its filter → `set_motion` seek in 3 of 3 attempts each, against 0 before. They moved the orbit to the caster and used `Enemy` and `damage`, so they took the structure, not the fireflies. 12B also gives them a `lifetime` every time.
+- **No copying of the surface:** in the 60 attempts at orbit spells (15 per model), `asleep` never appears, and only one program (Nemotron) orbits the aim point.
+- **It doesn't reach further:** on the swords and the Elden Ring orbit spells, no model uses the pattern (0 of 12 attempts per model, before and after). Gemma 3 4B and Nemotron don't use it on `dev_daggers` either: Gemma 3 still sends three seeking daggers straight off.
+- Orbits without `lifetime` remain common (Nemotron 13 of 13); since item 4a the engine ends them by their path.
+
+**Repeatability**, for FF2 (identity without presentation, mean per description): dev set 58 %, 36 %, 44 %, 64 %; depth-2 set 38 %, 33 %, 35 %, 36 % (Gemma 3, Nemotron, E4B, 12B). No comparable v0.3 figure exists: the trial script didn't compute it this way.
+
+**In the engine (headless, 11.11.):** the automation tests pass, parity holds on 4532 texts with 0 differences (body counts included), every fixture casts in `-SpellSmokeTest`, and `-SpellTrainingTest` has 0 failures. `-SpellSmokeCorpus` cast all 2063 accepted programs without a crash. Its first run hit the new cap 1281 times, because leftovers of earlier casts filled the budget and later programs were never created; with leftovers cleared at half the budget, the cap fired 14 times, each where one spell's own bodies exceed it. Not checked: anything that needs eyes, such as whether an orbit now ends at a sensible moment.

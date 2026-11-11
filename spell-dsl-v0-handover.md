@@ -17,6 +17,8 @@
 
 Sections 1, 2, 5 and 8 still apply as far as they don't contradict these.
 
+**v0.3.1 (11.11.2026):** five small fixes on top of v0.3, in `docs/dsl-v0.3.1-draft.md`: `forward` as a body direction, `filter` before `do` in the key order, the entity budget as an engine cap on live bodies instead of an L2 rule (§5.4 now holds as written), `max_range` as the path flown, bodies at `aim_point` that don't follow, and a seventh few-shot example.
+
 Known limitations and reminders are tracked in `CAVEATS.md`.
 
 ---

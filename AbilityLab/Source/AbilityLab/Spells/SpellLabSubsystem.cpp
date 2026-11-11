@@ -13,9 +13,12 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "EngineUtils.h"
 #include "SpellAttacker.h"
+#include "SpellBody.h"
 #include "SpellComponents.h"
 #include "SpellInterpreter.h"
+#include "SpellProjectile.h"
 #include "SpellValidator.h"
 
 namespace
@@ -25,6 +28,8 @@ namespace
 	constexpr double SmokeTestAimTime = 0.5;
 	constexpr double SmokeCorpusInterval = 0.4;
 	constexpr double SmokeCorpusAimTime = 0.1;
+	/** v0.3.1: the engine caps live bodies at 32 per caster, so the corpus clears what earlier casts left once this many are alive */
+	constexpr int32 SmokeCorpusClearAt = 16;
 }
 
 bool USpellLabSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
@@ -195,6 +200,15 @@ void USpellLabSubsystem::TickSmokeTest(float DeltaTime, APlayerController* Contr
 	bSmokeTestAimed = false;
 	SmokeTestCasts.RemoveAt(0);
 	SpellInterpreter::Report(FString::Printf(TEXT("--- smoke test: %s, aimed at %s"), *Cast.Fixture, *Cast.AimTag.ToString()));
+	if (bSmokeCorpus && USpellTriggerComponent::LiveBodiesOf(Caster) >= SmokeCorpusClearAt)
+	{
+		// DECISION: otherwise leftovers fill the budget and later programs are never created, so never tested.
+		// Clearing at half the budget keeps lasting bodies alive for a few casts and leaves every program room.
+		int32 Cleared = 0;
+		for (TActorIterator<ASpellBody> It(GetWorld()); It; ++It) { It->Destroy(); ++Cleared; }
+		for (TActorIterator<ASpellProjectile> It(GetWorld()); It; ++It) { It->Destroy(); ++Cleared; }
+		SpellInterpreter::Report(FString::Printf(TEXT("smoke corpus: %d leftover bodies cleared"), Cleared));
+	}
 	if (Cast.Program)
 	{
 		SpellInterpreter::CastNamed(Cast.Program, Cast.Fixture, Caster);
