@@ -141,3 +141,16 @@ Closed 11.11. with DSL v0.3.1 (next section), tested headless and played by Arte
 - **First run through `harness.run`** (four models, constrained, 3 seeds, 35 descriptions): 97–100 % valid, 1.3–4.8 s median per spell. In the engine, all 2063 accepted parity programs cast without a crash, and the cap fired 14 times.
 - **On the depth-2 set, where only v0.3.1 differs:** Gemma 3 4B wrote `up` 13 times before and never now; triggers with their own filter rose from 17 to 48 across the four models; filters stranded on an effect fell from 12 to 1. Validity and time didn't change.
 - **The distant example transfers only partly:** Gemma 4 E4B and 12B now build the orbiting daggers as intended (3 of 3 each, before 0), with `Enemy` and `damage` instead of the example's creatures and sleep. No model uses the pattern on the swords or the Elden Ring orbit spells, and the small models don't use it at all.
+
+## After Iteration 4: a fifth model, thinking, and the API baseline (11.11.2026)
+
+### Built
+- **Thinking as a run parameter:** `harness.run --thinking on` with `start-llama-server.ps1 -Reasoning on`. Every record logs what was asked, what the model did and its thinking. Under constrained decoding, the grammar allows free text up to the closing tag (`</think>` by default), then the spell.
+- **The API baseline:** `harness.run --backend api` talks to any OpenAI-style chat completions API, with the key from an environment variable. Constrained sends the schema as structured output; APIs take no grammar. Tried only against llama-server's own endpoint so far (`CAVEATS.md` C-42).
+- **Qwen3.5-9B** (Q4_K_M from unsloth) as a fifth model.
+
+### Learned (development data)
+Details: `docs/findings/qwen3.5-and-thinking.md`.
+- **Qwen3.5-9B without thinking** is among the best of the five: 104 of 105 valid, the most triggers with their own filter, the orbiting daggers as intended, 2.8 s median, 6.4 GB of VRAM.
+- **With thinking it got worse:** 8 of 69 harder spells were still thinking when the 4096-token limit ended the call, and the median rose to 12.5 s (longest 84 s).
+- **A grammar that starts at the first token leaves no room for thinking:** the model wrote the spell inside its thinking. The grammar now allows the thinking first.

@@ -10,6 +10,15 @@ Known limitations, deferred issues and reminders for the prototype and the thesi
 
 ## Open
 
+### C-42 – The API baseline is built but untried against a real provider
+*Noted 11.11.2026*
+
+`harness.run --backend api --url <base> --api-model <name>` talks to any OpenAI-style chat completions API (`harness/backends/openai_api.py`). So far it has only run against llama-server's own OpenAI endpoint; no provider or key has been chosen.
+- **The key** comes from an environment variable (`--api-key-env`, default `OPENAI_API_KEY`) and is never logged. Prompts hold no personal data.
+- **Constrained isn't the same as locally:** APIs take no grammar, so the schema goes as structured output, `strict: false` by default. OpenAI's strict mode accepts no `oneOf` and wants every key required, so our schema would need a converted form for it; `--api-strict` asks for strict mode anyway, and a provider may reject the schema. Whatever a provider enforces, report it; the log records `constraint` per call.
+- **Also differs:** the seed is best effort, prompt caching is the provider's, thinking is `reasoning_effort` and usually comes back as `reasoning_tokens` without text, and the time includes the network. FF1's VRAM and frame rate don't apply.
+- **Before the runs that count:** pick providers and dated model snapshots, agree the baseline with the supervisor (thesis context), and note access dates.
+
 ### C-40 – Play test 08.11.: the game doesn't carry out what the spells say
 *Noted 08.11.2026, from Artem's 31 descriptions in the packaged game (log in `F:\AbilityLabPackaged\...\Saved\Logs\AbilityLab.log`).*
 
@@ -161,6 +170,12 @@ Valid programs can still miss the point: asked for a wall, Gemma built a `zone` 
 *Found 04.11.2026*
 
 Gemma 4 and Nemotron reason in hidden text before answering, unless told not to. With the server's default, Nemotron and Gemma 4 12B used up the 1024-token limit and returned empty answers in half to nearly all of the calls, so they looked far worse and slower than they are. **Always** start the server with `--reasoning off` (the start script does), and check that `reasoning_chars` is 0 in every log. The logs from 19:00–19:58 on 04.11. (`20261104-190043`, `-191343`, `-192424`) were made with thinking on: not comparable with the others, but useful if thinking itself ever becomes a factor.
+
+**Since 11.11.2026 thinking is a run parameter** (`harness.run --thinking on`, `start-llama-server.ps1 -Reasoning on`). Off stays the study's setting. What to know:
+- **The server decides, the request asks.** The harness sends `enable_thinking` with every call and logs `thinking` (asked) next to `reasoning_chars` (done); the summary flags a mismatch. Start the server with the matching `--reasoning`.
+- **Under constrained decoding the grammar has to leave room:** it allows free text up to the model's closing tag, then the spell (`grammar_gen.with_thinking`, `--thinking-end`, default `</think>`). The tag is the template's: right for Qwen, Nemotron and DeepSeek-style models, **not tried on Gemma 4**, which uses another format.
+- **The game doesn't think.** It sends the plain grammar. A server started with `--reasoning on` would make a thinking model write the spell into its thinking, and every spell would fizzle at L0.
+- **First results** (Qwen3.5-9B, `docs/findings/qwen3.5-and-thinking.md`): 8 of 69 harder spells ran out of the 4096 tokens while thinking, median 12.5 s instead of 2.8 s. If thinking becomes a factor, the token limit and the context size become part of it.
 
 ### C-30 – What L3 does and doesn't do
 *Noted 04.11.2026 (Iteration 0, step 5)*

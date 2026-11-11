@@ -64,7 +64,15 @@ py -3.11 -m venv .venv
 .venv\Scripts\python.exe -m harness.reevaluate runs/<run id>.jsonl                         # both fence policies, no model needed
 ```
 
-`--mode`: `free`, `constrained` (our grammar, sent instead of the schema) or `both`. `--fence`: `reject` (pure JSON only) or `strip` (one enclosing code fence is removed first). `runs/` is not versioned, so keep the logs a result is based on. The start script turns hidden reasoning off, as the study design requires; each log line records `reasoning_chars`, which must be 0.
+`--mode`: `free`, `constrained` (our grammar, sent instead of the schema) or `both`. `--thinking on` lets the model think first; start the server with `-Reasoning on` for it (off is the study's setting, `CAVEATS.md` C-31).
+
+A hosted model as the baseline, through any OpenAI-style API (key in an environment variable, never logged; `CAVEATS.md` C-42):
+
+```powershell
+$env:OPENAI_API_KEY = "<your key>"
+.venv\Scripts\python.exe -m harness.run data/dev/descriptions.jsonl --backend api --url https://api.openai.com/v1 --api-model <model snapshot> --reps 3
+```
+ `--fence`: `reject` (pure JSON only) or `strip` (one enclosing code fence is removed first). `runs/` is not versioned, so keep the logs a result is based on. The start script turns hidden reasoning off, as the study design requires; each log line records `reasoning_chars`, which must be 0.
 
 Compare logs: `python scripts/compare_runs.py "20261105*"`. Run several models: `scripts/run_models.ps1`.
 

@@ -21,6 +21,7 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 | `docs/findings/dsl-comparison-drake-dong.md` | Our DSL against Drake & Dong (2025), the threat to validity, options for refining it |
 | `docs/dsl-v0.3-draft.md` | Next version of the language, with Artem's decisions of 07.11. and a prototype in `drafts/dsl-v0.3/`. Not implemented yet |
 | `docs/dsl-v0.3.1-draft.md` | Proposal of 10.11.: five small fixes before the freeze, with a decision table. **Waiting for Artem's decisions; nothing implemented** |
+| `docs/findings/qwen3.5-and-thinking.md` | Qwen3.5-9B as a fifth model, and the first runs with thinking on (11.11.) |
 | `docs/findings/elden-ring-vocabulary-breakdown.md` | Artem's Elden Ring-style spells broken into vocabulary, and whether v0.3 holds |
 | `README.md` | Setup and commands |
 
@@ -128,8 +129,9 @@ Player's text → local LLM → validator → inventory → interpreter. Choices
 | `NVIDIA-Nemotron3-Nano-4B-Q4_K_M.gguf` | `nvidia/NVIDIA-Nemotron-3-Nano-4B-GGUF` |
 | `gemma-4-E4B_q4_0-it.gguf` | `google/gemma-4-E4B-it-qat-q4_0-gguf` |
 | `gemma-4-12b-it-qat-q4_0.gguf` | `google/gemma-4-12B-it-qat-q4_0-gguf` |
+| `Qwen3.5-9B-Q4_K_M.gguf` | `unsloth/Qwen3.5-9B-GGUF`, revision `3885219b` (added 11.11.; Qwen publishes no GGUF of its own) |
 
-**Run logs:** `runs/` is not in git, but the findings documents' numbers come from it, so don't delete it. `20261104-19*` are logs with thinking on and aren't comparable (C-31); `*.partial.jsonl` is an aborted run.
+**Run logs:** `runs/` is not in git, but the findings documents' numbers come from it, so don't delete it. `20261104-19*` are logs with thinking on and aren't comparable (C-31); `*-thinking.jsonl` are runs with thinking on purpose; `*.partial.jsonl` is an aborted run.
 - `python -m harness.reevaluate runs/<log>`: re-evaluates a log with the current rules, no model needed.
 - `python scripts/compare_runs.py "20261105*"`, `scripts/compare_runs_details.py`: comparisons.
 - `scripts/run_models.ps1`: runs the dev set on several models.
