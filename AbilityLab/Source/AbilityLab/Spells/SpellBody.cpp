@@ -162,6 +162,20 @@ bool USpellTriggerComponent::TryRecast(const FString& SpellName, const AActor* I
 	return false;
 }
 
+int32 USpellTriggerComponent::LiveBodiesOf(const AActor* InCaster)
+{
+	int32 Count = 0;
+	for (const TWeakObjectPtr<USpellTriggerComponent>& Weak : LiveComponents)
+	{
+		const USpellTriggerComponent* Component = Weak.Get();
+		if (Component && Component->Caster == InCaster && !Component->IsOwnerGone())
+		{
+			++Count;
+		}
+	}
+	return Count;
+}
+
 void USpellTriggerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	LiveComponents.RemoveAll([this](const TWeakObjectPtr<USpellTriggerComponent>& Weak)
@@ -225,10 +239,11 @@ void ASpellBody::Setup(const TSharedPtr<FJsonObject>& InSpell, const TSharedPtr<
 	const TSharedPtr<FJsonObject>* At = nullptr;
 	FString Anchor;
 	if (bFollowsAnchor && Body->TryGetObjectField(TEXT("at"), At) && (*At)->TryGetStringField(TEXT("anchor"), Anchor)
-		&& (Anchor == TEXT("this") || Anchor == TEXT("nearest")))
+		&& Anchor != TEXT("caster") && Anchor != TEXT("wand_tip"))
 	{
-		// DECISION: `this` is where the parent was when it spawned this body, and `nearest` what was
-		// closest then; neither is something to follow
+		// DECISION: `this` is where the parent was when it spawned this body, `nearest` what was
+		// closest then, and `aim_point` where the caster aimed then (v0.3.1, item 5); none of them
+		// is something to follow. Otherwise a wall "where I'm aiming" slides with the crosshair.
 		bFollowsAnchor = false;
 	}
 	Look = SpellInterpreter::LookOf(InSpell);

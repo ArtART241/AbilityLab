@@ -613,7 +613,8 @@ namespace
 	FVector BodyDirection(const TSharedPtr<FJsonObject>& Body, const FVector& Origin, const FSpellContext& Parent)
 	{
 		const FString Name = StringOr(Body, TEXT("direction"), TEXT("view"));
-		if (Name == TEXT("view"))
+		// v0.3.1: `forward` is what leaving the direction out means
+		if (Name == TEXT("view") || Name == TEXT("forward"))
 		{
 			const FVector ToAim = SpellInterpreter::AimPoint(Parent.Caster) - Origin;
 			if (!ToAim.IsNearlyZero(1.0))
@@ -667,6 +668,25 @@ namespace
 		}
 	}
 
+	/**
+	 *  The entity budget as an engine limit (v0.3.1, item 3): how many more bodies this caster may
+	 *  have alive right now. DECISION: per caster, not per cast, so no cast id has to travel through
+	 *  spawns; and a body over the limit is simply not created, rather than removing the oldest.
+	 */
+	int32 RoomForBodies(AActor* Caster, const FString& Type, int32 Wanted)
+	{
+		const FSpellData* Data = FSpellData::Get();
+		const FSpellJson* BudgetValue = Data ? Data->Runtime->Find(TEXT("entity_budget")) : nullptr;
+		const int32 Budget = BudgetValue ? static_cast<int32>(BudgetValue->Number) : 32;
+		const int32 Room = FMath::Clamp(Budget - USpellTriggerComponent::LiveBodiesOf(Caster), 0, Wanted);
+		if (Room < Wanted)
+		{
+			SpellInterpreter::Report(FString::Printf(TEXT("entity budget: %d of %d %s created, %d bodies alive is the limit"),
+				Room, Wanted, *Type, Budget), FColor::Orange);
+		}
+		return Room;
+	}
+
 	void CreateProjectile(const TSharedPtr<FJsonObject>& Spell, const TSharedPtr<FJsonObject>& Body, const FSpellContext& Parent)
 	{
 		const FVector Origin = ResolvePlacement(ObjectOrNull(Body, TEXT("at")), Parent);
@@ -683,8 +703,10 @@ namespace
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
+		// the formation is laid out for Count, so a capped one keeps its spacing
+		const int32 Room = RoomForBodies(Parent.Caster, TEXT("projectiles"), Count);
 		TArray<ASpellProjectile*> Projectiles;
-		for (int32 Index = 0; Index < Count; ++Index)
+		for (int32 Index = 0; Index < Room; ++Index)
 		{
 			FVector Location = Origin;
 			FVector Heading = Direction;
@@ -724,6 +746,10 @@ namespace
 	/** An orb, a barrier or a zone: a body that stays in the world. */
 	void CreateLastingBody(const TSharedPtr<FJsonObject>& Spell, const TSharedPtr<FJsonObject>& Body, const FSpellContext& Parent)
 	{
+		if (RoomForBodies(Parent.Caster, StringOr(Body, TEXT("type"), TEXT("body")), 1) == 0)
+		{
+			return;
+		}
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 

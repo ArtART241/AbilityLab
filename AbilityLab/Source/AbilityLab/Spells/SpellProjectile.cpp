@@ -45,6 +45,7 @@ void ASpellProjectile::Launch(const TSharedPtr<FJsonObject>& InSpell, const TSha
 	Spell = InSpell;
 	Caster = InCaster;
 	StartLocation = GetActorLocation();
+	PreviousLocation = StartLocation;
 	Color = SpellInterpreter::SpellColor(Spell);
 	Speed = Velocity.Size();
 	LastVelocity = Velocity;
@@ -239,6 +240,15 @@ void ASpellProjectile::Tick(float DeltaSeconds)
 		return;
 	}
 
+	// v0.3.1: max_range counts the path flown, in every motion, so an orbit or a bounce ends too
+	Travelled += FVector::Dist(PreviousLocation, GetActorLocation());
+	PreviousLocation = GetActorLocation();
+	if (Travelled >= MaxRange)
+	{
+		ReachedMaxRange();
+		return;
+	}
+
 	if (Movement->bSimulationEnabled && !Movement->Velocity.IsNearlyZero())
 	{
 		LastVelocity = Movement->Velocity;
@@ -280,11 +290,6 @@ void ASpellProjectile::Tick(float DeltaSeconds)
 		break;
 	default:
 		break;
-	}
-
-	if (FVector::Dist(StartLocation, GetActorLocation()) >= MaxRange)
-	{
-		ReachedMaxRange();
 	}
 }
 

@@ -82,11 +82,15 @@ private:
 	FVector AnchorPoint = FVector::ZeroVector;
 	FVector FollowOffset = FVector::ZeroVector;
 	FVector StartLocation = FVector::ZeroVector;
+	/** Where it was last tick, to add up the path flown for max_range */
+	FVector PreviousLocation = FVector::ZeroVector;
 	FVector LastVelocity = FVector::ZeroVector;
 	FColor Color = FColor::White;
 	EMotion MotionKind = EMotion::Flying;
 
+	/** max_range in cm, against the path flown so far */
 	double MaxRange = 0.0;
+	double Travelled = 0.0;
 	double Speed = 0.0;
 	double ReturnAfter = 0.0;
 	double OrbitRadius = 0.0;

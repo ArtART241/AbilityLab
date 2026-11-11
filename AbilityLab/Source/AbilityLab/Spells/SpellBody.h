@@ -33,6 +33,9 @@ public:
 	/** Finds a live body of this spell with `on_recast`, fires it and ends the body. */
 	static bool TryRecast(const FString& SpellName, const AActor* InCaster);
 
+	/** How many of this caster's spell bodies are alive: projectiles, orbs, zones and barriers. */
+	static int32 LiveBodiesOf(const AActor* InCaster);
+
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
