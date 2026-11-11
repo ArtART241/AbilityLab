@@ -10,6 +10,13 @@ Known limitations, deferred issues and reminders for the prototype and the thesi
 
 ## Open
 
+### C-41 – Found in the review of 10.11.: two engine slips, and a proposal for small DSL fixes
+*Noted 10.11.2026. Nothing changed yet; the proposal is `docs/dsl-v0.3.1-draft.md`, waiting for Artem's decisions.*
+
+- **An orbiting projectile without `lifetime` never ends.** `SpellProjectile.cpp` leaves `Tick` in the orbit case before the `max_range` check, and `max_range` is the distance from the start point, which a circle never leaves. 45 of 47 orbiting projectiles in the v0.3 trial logs have no `lifetime`.
+- **A body at `aim_point` with `follows_anchor` slides along with the crosshair.** It's placed at the aim point again on every tick. "A stone wall where I'm aiming" follows in 6 of 12 attempts in the logs.
+- **The proposal** covers these two, a writable `forward` direction, `filter` before `do` in the key order, the entity budget as an engine limit, and an orbit example. Development data throughout.
+
 ### C-40 – Play test 08.11.: the game doesn't carry out what the spells say
 *Noted 08.11.2026, from Artem's 31 descriptions in the packaged game (log in `F:\AbilityLabPackaged\...\Saved\Logs\AbilityLab.log`).*
 

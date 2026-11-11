@@ -20,6 +20,7 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 | `docs/findings/iteration-0-model-comparison.md` | Four models compared; corrects several first-run conclusions |
 | `docs/findings/dsl-comparison-drake-dong.md` | Our DSL against Drake & Dong (2025), the threat to validity, options for refining it |
 | `docs/dsl-v0.3-draft.md` | Next version of the language, with Artem's decisions of 07.11. and a prototype in `drafts/dsl-v0.3/`. Not implemented yet |
+| `docs/dsl-v0.3.1-draft.md` | Proposal of 10.11.: five small fixes before the freeze, with a decision table. **Waiting for Artem's decisions; nothing implemented** |
 | `docs/findings/elden-ring-vocabulary-breakdown.md` | Artem's Elden Ring-style spells broken into vocabulary, and whether v0.3 holds |
 | `README.md` | Setup and commands |
 
