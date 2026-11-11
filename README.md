@@ -2,30 +2,31 @@
 
 Prototype and measurement harness for the bachelor thesis *KI-native Videospiele mittels einer domänenspezifischen Sprache und lokal ausgeführter Sprachmodelle* (IU Internationale Hochschule, 2026). A small local language model translates a player's description of a spell into a program in a JSON-based DSL; the program is validated before the game runs it.
 
-Status: **Spell DSL v0.2**. Vocabulary, schema, validator L0–L3, model harness, and a playable prototype in Unreal: describe a spell in the game, a local model builds it while the game runs, cast it. No measurements yet.
+Status: **Spell DSL v0.3.1, Iteration 4** (tag `iteration-4`, 11.11.2026). Vocabulary, schema and grammar, validator L0–L3 in Python and C++, model harness, and a playable prototype in Unreal: describe a spell at the altar, a local model builds it while the game runs, cast it, and try it on a training ground with targets that shoot back. No measurements yet: every number so far is development data.
 
 | Document | Content |
 |---|---|
-| `spell-dsl-v0-handover.md` | The spec of the language |
+| `spell-dsl-v0-handover.md` | The spec of the language; its body still describes v0.2, the header says what replaced what |
+| `docs/dsl-v0.3-draft.md`, `docs/dsl-v0.3.1-draft.md` | Why v0.3 and v0.3.1 changed the language, Artem's decisions, and the trial runs |
 | `CHANGELOG.md` | What changed per iteration, and why |
 | `docs/handover.md` | State of the project, working on this machine |
 | `CAVEATS.md` | Known limitations and open points |
-| `docs/findings/` | Observations from model runs: the first run, and a first comparison of four models |
+| `docs/findings/` | Observations: the first run, four models compared, our DSL against Drake & Dong (2025), Elden Ring-style spells |
 
 ## Layout
 
 | Path | Content |
 |---|---|
 | `harness/dsl/vocab.py` | The Spell DSL vocabulary, the single source for schema and validator |
-| `harness/dsl/schema_gen.py` | Generates `schema/spell.schema.json` (do not edit that file by hand) |
-| `harness/dsl/validate.py`, `semantic.py` | Validator: L0 parse → L1 schema → L2 semantic rules |
+| `harness/dsl/schema_gen.py`, `grammar_gen.py`, `docs_gen.py` | Generate the schema, the grammar for constrained decoding (`schema/spell.gbnf`, no whitespace) and the prompt's language section; don't edit those files by hand |
+| `harness/dsl/validate.py`, `cap.py`, `semantic.py` | Validator: L0 parse → numbers capped to their range → L1 schema → L2 semantic rule |
 | `harness/dsl/salvage.py`, `fence.py` | L3 salvage; the fence policy in front of L0 |
 | `harness/dsl/canonical.py`, `metrics.py` | Canonical form and consistency metrics |
 | `harness/run.py`, `reevaluate.py` | Run a model and log every call; evaluate a log again without the model |
 | `prompts/`, `data/dev/` | The fixed prompt; development descriptions (not the evaluation corpus) |
 | `data/fixtures/` | Valid and invalid programs shared by all validators; invalid ones are named `<level>__<rule>__<case>.json` |
-| `data/validator_parity.jsonl` | Python's verdicts on 2060 texts, which the C++ validator must match (`harness/parity_export.py`) |
-| `harness/export_game.py` | Writes schema and prompt into `AbilityLab/Content/SpellData` for the game |
+| `data/validator_parity.jsonl` | Python's verdicts on about 4500 texts, which the C++ validator must match (`harness/parity_export.py`) |
+| `harness/export_game.py` | Writes schema, grammar and prompt into `AbilityLab/Content/SpellData` for the game |
 | `scripts/start-llama-server.ps1` | Starts llama-server with the fixed settings |
 | `scripts/package-game.ps1` | Packages the game to run without the editor |
 | `AbilityLab/` | Unreal project; validator, interpreter and the in-game flow are in `Source/AbilityLab/Spells/` |
@@ -48,7 +49,8 @@ py -3.11 -m venv .venv
 ```powershell
 .venv\Scripts\python.exe -m pytest harness/tests              # tests
 .venv\Scripts\python.exe -m harness.dsl.schema_gen            # after editing vocab.py: regenerate the schema
-.venv\Scripts\python.exe -m harness.dsl.docs_gen              # after editing vocab.py: regenerate the prompt's vocabulary doc
+.venv\Scripts\python.exe -m harness.dsl.docs_gen              # after editing vocab.py or the template: regenerate the prompt's language section
+.venv\Scripts\python.exe -m harness.dsl.grammar_gen           # after editing vocab.py or schema_gen.py: regenerate the grammar
 .venv\Scripts\python.exe -m harness.export_game               # after editing vocab.py or the prompt: update the game's copies
 .venv\Scripts\python.exe -m harness.parity_export             # after changing validator rules: new verdicts for the C++ test
 .venv\Scripts\python.exe -m harness.dsl.validate program.json # validate one program
@@ -62,7 +64,7 @@ py -3.11 -m venv .venv
 .venv\Scripts\python.exe -m harness.reevaluate runs/<run id>.jsonl                         # both fence policies, no model needed
 ```
 
-`--mode`: `free`, `constrained` or `both`. `--fence`: `reject` (pure JSON only) or `strip` (one enclosing code fence is removed first). `runs/` is not versioned, so keep the logs a result is based on. The start script turns hidden reasoning off, as the study design requires; each log line records `reasoning_chars`, which must be 0.
+`--mode`: `free`, `constrained` (our grammar, sent instead of the schema) or `both`. `--fence`: `reject` (pure JSON only) or `strip` (one enclosing code fence is removed first). `runs/` is not versioned, so keep the logs a result is based on. The start script turns hidden reasoning off, as the study design requires; each log line records `reasoning_chars`, which must be 0.
 
 Compare logs: `python scripts/compare_runs.py "20261105*"`. Run several models: `scripts/run_models.ps1`.
 
@@ -73,6 +75,9 @@ Compare logs: `python scripts/compare_runs.py "20261105*"`. Run several models: 
 3. Walk to the purple altar in front of you, look at it, and left-click.
 4. Describe a spell, press Enter (Esc cancels). The game keeps running while the bar fills.
 5. Cast with keys 1–5. There are five slots; when they're full, a new spell replaces the oldest.
+6. **T** takes you to the training ground and back: shooters that attack you, dummies, an ally, boxes, crates. **R** resets it. You have 100 health, shown bottom left.
+
+Spell effects come from Epic's free Niagara Examples Pack, which is not in git: add it to `AbilityLab/Content/NiagaraExamples` through the editor's Fab panel. `spell.Fx 0` turns effects off, `spell.DebugDraw 1` shows the debug shapes.
 
 Whether a spell was valid, repaired or fizzled, and why, is in `Saved/Logs/AbilityLab.log` (lines with `[Forge]`). The server is expected at `http://127.0.0.1:8080`; another address: `-SpellLlmUrl=<address>`. In the editor, `Spell.Cast <fixture>` in the console still casts a fixture.
 
@@ -90,7 +95,7 @@ Editor closed; `UnrealEditor-Cmd.exe` is in the engine's `Engine\Binaries\Win64`
 # validator (including parity with Python), inventory, stream parsing
 UnrealEditor-Cmd.exe AbilityLab\AbilityLab.uproject "-ExecCmds=Automation RunTests AbilityLab.Spell; Quit" -unattended -nullrhi -nosound -nosplash
 
-# all from here on: add one of -SpellSmokeTest, -SpellSmokeCorpus, -SpellForgeTest (needs the server)
+# all from here on: add one of -SpellSmokeTest, -SpellSmokeCorpus, -SpellTrainingTest, -SpellForgeTest (needs the server)
 UnrealEditor-Cmd.exe AbilityLab\AbilityLab.uproject /Game/ThirdPerson/Lvl_ThirdPerson -game -nullrhi -nosound -unattended -nosplash -SpellForgeTest
 
 # the player's way, in a window, with screenshots in Saved/SpellUiTest (needs the server)
