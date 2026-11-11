@@ -1450,6 +1450,7 @@
         },
         "direction": {
           "enum": [
+            "forward",
             "up",
             "down"
           ]
@@ -1637,6 +1638,7 @@
         },
         "direction": {
           "enum": [
+            "forward",
             "up",
             "down"
           ]
@@ -1824,6 +1826,7 @@
         },
         "direction": {
           "enum": [
+            "forward",
             "up",
             "down"
           ]
@@ -2014,6 +2017,7 @@
         },
         "direction": {
           "enum": [
+            "forward",
             "up",
             "down"
           ]
@@ -2062,6 +2066,7 @@
         },
         "direction": {
           "enum": [
+            "forward",
             "up",
             "down"
           ]
@@ -2110,6 +2115,7 @@
         },
         "direction": {
           "enum": [
+            "forward",
             "up",
             "down"
           ]

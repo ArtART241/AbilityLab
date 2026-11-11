@@ -113,3 +113,15 @@ def test_strip_presentation_ignores_name_color_vfx_and_looks_at_every_depth():
 
     b["style"]["element"] = "fire"  # the element affects gameplay, so it still counts
     assert canonical(a, strip_presentation=True) != canonical(b, strip_presentation=True)
+
+
+def test_direction_forward_means_no_direction():
+    # v0.3.1: `forward` is the default written out, so it counts as the same program
+    program = load("bombarda")
+    written = copy.deepcopy(program)
+    written["body"]["direction"] = "forward"
+    assert validate_program(written).valid
+    assert canonical(written) == canonical(program)
+    upward = copy.deepcopy(program)
+    upward["body"]["direction"] = "up"
+    assert canonical(upward) != canonical(program)

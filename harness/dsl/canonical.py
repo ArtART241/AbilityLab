@@ -9,6 +9,8 @@ comparisons count real differences only. Removed differences:
 - empty objects such as `"offset": {}`: they mean the same as left out (v0.2's empty_object rule)
 
 v0.3 has no defaults to fill in: a left-out field can only be written one way, by leaving it out.
+The one exception since v0.3.1 is a body's `direction: forward`, which means the same as no
+direction and is dropped.
 
 mask_numbers=True turns every number into "#", which leaves the structure of a program. That is
 the basis for "same structure, different parameters" (FF2).
@@ -31,7 +33,7 @@ DECIMALS = 2
 
 def canonical_form(program: dict, mask_numbers: bool = False, strip_presentation: bool = False) -> dict:
     """The canonical program as a plain dict."""
-    form = _drop_empty_objects(program)
+    form = _drop_neutral(_drop_empty_objects(program))
     if strip_presentation:
         form = _strip_presentation(form)
     return _sort_lists(_normalize(form, mask_numbers))
@@ -51,6 +53,17 @@ def _drop_empty_objects(value: Any) -> Any:
         return {k: _drop_empty_objects(v) for k, v in value.items() if v != {}}
     if isinstance(value, list):
         return [_drop_empty_objects(v) for v in value]
+    return value
+
+
+def _drop_neutral(value: Any) -> Any:
+    """Drops fields that are written out but change nothing: a body's `direction: forward`."""
+    if isinstance(value, dict):
+        is_body = "type" in value
+        return {k: _drop_neutral(v) for k, v in value.items()
+                if not (is_body and k == "direction" and v == "forward")}
+    if isinstance(value, list):
+        return [_drop_neutral(v) for v in value]
     return value
 
 

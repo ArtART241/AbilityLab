@@ -40,7 +40,9 @@ STATES = ("burning", "frozen", "wet", "petrified", "slowed", "levitating", "asle
 LOOKS = ("sphere", "ring", "spear", "shard", "rock", "bubble", "string", "blade", "portal", "beam", "column", "cloud")
 LEVELS = ("low", "medium", "high")
 IMPULSE_DIRECTIONS = ("view", "toward_caster", "away_from_caster", "outward", "inward", "up", "down")
-BODY_DIRECTIONS = ("up", "down")
+# v0.3.1: `forward` means the same as leaving the field out (the canonical form drops it). Without
+# it, a model that started writing "direction" could only finish with up or down.
+BODY_DIRECTIONS = ("forward", "up", "down")
 BLOCKABLE = ("projectiles", "spells", "zones", "creatures")
 STOP_WHEN = ("impact", "max_range")
 ANCHORS = ("wand_tip", "caster", "aim_point")  # a spawned body may also use `this`
