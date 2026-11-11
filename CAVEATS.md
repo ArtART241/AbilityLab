@@ -10,6 +10,18 @@ Known limitations, deferred issues and reminders for the prototype and the thesi
 
 ## Open
 
+### C-43 – Before the experiments: open points of the study design
+*Noted 11.11.2026, collected from C-29, C-37 and C-38 when they were resolved*
+
+Not about the language, so they don't block the DSL freeze, but each has to be settled before the runs that count:
+- **Fidelity:** validity is 97–100 % under constrained decoding on all five models, so it no longer tells models apart. The evaluation corpus needs reference programs or a checklist of what each spell must contain (C-27).
+- **Temperature** has been 0.7 since the start and was never varied. Identity across three seeds is 33–64 % per model (11.11.), so FF2's result depends on it. Decide whether it's fixed or a factor.
+- **Models for FF3:** family seems to matter at least as much as size. Five are tried: Gemma 3 4B, Gemma 4 E4B and 12B, Nemotron 3 Nano 4B, Qwen3.5-9B. A size series within one family isolates size better.
+- **Freeze the prompt** (system text, language section, seven few-shot examples) together with the DSL: one changed line moved results by several points (C-29). Also the sampling settings and the token limit.
+- **Which complexity level real players type** hasn't been checked; it matters for how the corpus's three levels are weighted (C-37).
+- **Failure statistics** must count every issue of a program, not just the first (C-29).
+- **The game should log which model answered** (C-37); for FF1 the frame cap is part of every measurement (C-32).
+
 ### C-42 – The API baseline is built but untried against a real provider
 *Noted 11.11.2026*
 
@@ -32,51 +44,6 @@ Known limitations, deferred issues and reminders for the prototype and the thesi
 *Noted 08.11.2026*
 
 `spell-dsl-v0-handover.md` has a v0.3 header that says what superseded what, but its sections 3, 4 and 7 still describe v0.2. Rewrite it at the DSL freeze, so the thesis can cite one document for the language.
-
-### C-38 – Next: the vocabulary and the structure of the DSL
-*Raised by Artem, 05.11.2026, after playing the game. Planned for 06.11.*
-
-- **The vocabulary feels limited:** while playing, he had to think about which "symbols" exist and what's possible, instead of just describing a spell. So expand the repertoire.
-- **Rethink how the DSL is structured.** Maybe a different structure helps a local model write correct spells more reliably. C-37 and C-29 are the starting points: `occupants_without_zone` and `subject_unavailable` are rules a model keeps breaking.
-- **Both change what the experiments measure,** so they have to come before the freeze (≈ mid-November). Every change also has to reach the C++ validator (C-33).
-- **Threat to validity (Artem, 07.11.):** the results depend on the DSL, so they don't by themselves say whether local models are good enough. A much better DSL could give very different numbers. Gemma 3 4B scores 98–100 % with Drake & Dong and 75 % with us, because they count syntax only. Analysis and options: `docs/findings/dsl-comparison-drake-dong.md`.
-- **Elden Ring-style spells (Artem, 07.11.):** 11 of his 12 broken down in `docs/findings/elden-ring-vocabulary-breakdown.md`. They fit v0.3's architecture with new words and fields, and no new L2 rules. Biggest additions: `look`, tag `Attack`, anchor `nearest`. To be used for his remaining v0.3 decisions.
-- **Artem's decisions on v0.3 (07.11.), recorded in `docs/dsl-v0.3-draft.md`:** events as fields and targets by context (watch whether this restricts us later), `area`, `burst` for now, the engine handles `required_filter`, sub-spells inherit the style, depth 2, and the additions in two steps. **Numbers are not restricted to lists:** the model picks them within v0.2's ranges, and numbers out of range are capped (see below). **Whether `area` and `occupants` include the caster depends on the effect.** Not implemented yet: only the prototype has these.
-- **Step 1 of the additions, the structure with free numbers (07.11., development data):** on the dev set, constrained validity is 36, 33, 34, 36 of 36 (Gemma 3, Nemotron, E4B, 12B). Numbers caused 10 rejections in 288 constrained programs, none extreme, and all of those spells would run if capped. `entity_budget` rejects more: 12 of 144 depth-2 programs. To watch: the `offset` limit of ±10 is too low for "from the sky".
-- **Step 2, the new words (07.11., development data):** the Elden Ring additions plus `invisible`, `poisoned`, `poison`, `wind` and `offset` up to ±50. Constrained validity on the dev set is 36, 31, 36, 31 of 36; on the 11 Elden Ring spells it's 33, 27, 27, 29 of 33. **32 of 33 L1 rejections are numbers, and all 32 pass when capped.** Some were now ridiculous (radius 200, 1000 s). `look` is used everywhere because the few-shot examples show it, while new structure (`nearest`, `Attack`, filter on `on_enter`, projectile `radius`) is rarely used. Gemma 4 12B hit the 1024-token limit twice. Open: how to teach new words without making the test spells dependent on the examples.
-- **Few-shot bias (Artem, 07.11.):** a run without examples (`docs/dsl-v0.3-draft.md`) keeps validity about the same, but Gemma 3 and Nemotron lose depth 2 almost entirely, programs get twice as long and slower, and `look` nearly disappears while new structure is used somewhat more. The examples are a design choice with real effects, to be reported. **Decided (Artem, 08.11.): keep them, trimmed:** `look` in two of six examples. That cut `look` roughly in half without losing validity or depth. **Output length:** without examples, models indent their JSON, and whitespace is about half of what they write. **Tried 08.11.:** a grammar without whitespace (`drafts/dsl-v0.3/gbnf.py`, `try_models.py --compact`) cuts the median time per spell from 4.3 to 2.4 s (Gemma 3), from 4.2 to 2.2 s (E4B) and from 6.6 to 5.0 s (12B), with no visible loss in validity or depth. Nemotron, which already wrote compact JSON, is unchanged. **Adopted by Artem (08.11.).** For the implementation: generate the grammar with the schema, export it to the game, and have the game send it instead of the schema. Report it in the thesis as part of the setup, since it changes FF1's numbers. **Temperature (0.7 since the start) was never tested:** in 0–2 of 23 descriptions were the three attempts the same program, which matters for FF2.
-- **Capping numbers (decided by Artem, 07.11.):** a number out of range is set to the nearest limit before validation, instead of rejecting the program. In the prototype: `drafts/dsl-v0.3/cap.py`. With it, step 2's constrained validity is 36, 35, 36, 36 of 36 on the dev set and 33, 32, 31, 33 of 33 on the Elden Ring spells. What's left is mostly `entity_budget` (16). **For the implementation:** both validators (C-33), before the canonical form, and the game should log it. **For the thesis:** report how often capping happened, because it hides nonsense numbers and can change what a spell does.
-- **Draft v0.3 (07.11.):** `docs/dsl-v0.3-draft.md` moves 10 of the 12 L2 rules into the schema or the engine. Constrained validity on the dev set then rose to 36 of 36 on all four models with lists of numbers, largely by construction, which makes a fidelity measure essential. On 12 spells that need depth 2, the models reach it in 12 to 32 of 36 attempts, and by my reading only Gemma 4 12B mostly builds what was asked. The few-shot examples visibly shape the answers.
-
-### C-37 – Most spells fizzle when played by hand
-*Found 05.11.2026 by Artem, first time playing the packaged game with his own descriptions. To look at after the demo for his friends.*
-
-Gemma 3 4B, 7 descriptions, **1 valid, 6 fizzled.** The dev set gave 75 % for this model, so 1 of 7 stands out, though 7 attempts are few. All six failures are L2 rules; constrained decoding can't catch those:
-
-| Rule | Programs (of 6, one can break several) | What the model does |
-|---|---|---|
-| `occupants_without_zone` | 3 | A projectile's `hit` acts on `occupants`, without spawning a zone. `occupants` needs a zone |
-| `subject_unavailable` | 3 | Uses `subject` on an event that has none, here `start` |
-| `nearest_range` | 1 | `nearest` without its `range` |
-
-The descriptions were: a bolt that splits on impact, a beam sticking to an enemy, a fireball raining smaller ones, a strong push, and twice a "random spell called schmock". Several resemble the dev set's level 3, where this model reaches 50 %, not the 100 % of level 1 that lifts the average.
-
-**`occupants_without_zone` won't go away with another model.** Programs breaking it, of 36 constrained calls on the dev set (see also C-29): Gemma 3 4B 7 of 9 failed programs, Nemotron 6 of 24, Gemma 4 E4B 9 of 15, Gemma 4 12B 6 of 8. It is the top failure on three of the four and second on Nemotron.
-
-**Gemma 4 12B next to the game** (one windowed `-SpellForgeTest`, 1280×720, 12 descriptions): **12 of 12 valid,** among them the wall and the fireball that Gemma 3 fizzled on in an earlier run. These descriptions are simpler than Artem's, so this doesn't show how 12B does on his. Speed: 5–12 tokens/s, 5–71 s per spell. Memory is at the limit: up to 11.9 of 12.3 GB VRAM, and free system RAM read as low as 11 MB, so other programs and a larger window may slow it down or push it over. It's a good choice for showing the game, not settled for anything else.
-
-**Gemma 4 12B played by hand** (same evening, 7 of Artem's descriptions): **5 valid, 2 fizzled,** one each on `occupants_without_zone` and `formation_count`. 4–6 tokens/s, 17–90 s per spell. Artem found the result surprisingly good, especially "a spell that lets one hover over ground for a moment" and the way "shotgun" came out. Log: `runs/game-20261105-gemma-4-12b-played-by-hand.log`. Few attempts, and not the same descriptions as with Gemma 3, so no comparison.
-
-**Two more sessions on 06.11** (15 descriptions, short ones like "explode" or "fire"): 3 valid, 1 salvaged, 11 fizzled. The game doesn't log the model. Prompt size and compact output point to Nemotron 3 Nano 4B, which is an inference. Over all 22 spells since switching away from Gemma 3, every one of the 13 fizzles was L2 only: `occupants_without_zone` 5, `required_filter` 4, `anchor_context` 3, `event_body` 2, `nearest_range` 2, and one each of `subject_unavailable`, `formation_count`, `burst_zone_events`.
-
-**Valid doesn't mean it works.** "fart" gave a ray with no triggers: valid, and it does nothing. "push away everything around myself" gave a zone that slows. "surround myself with light" was salvaged into an orb that changes its own mass. L2 doesn't look for this, so validity alone overstates success. Comparison with Drake & Dong: `docs/findings/dsl-comparison-drake-dong.md`.
-
-**To do:** the game should log which model answered.
-
-**To decide later:**
-- Is this a gap in the language? "Explode on impact" is what models write, and it's natural. Options: let `hit` affect its surroundings, or teach the spawned zone better in the prompt and few-shots. Belongs with C-29, before the freeze.
-- Should L3 repair it? Today nothing does, and a repair that spawns a zone would change what the program means.
-- The 75 % is an average over three levels, and nobody has checked yet which level real players type. Relevant for the evaluation corpus.
 
 ### C-36 – Packaging on this machine
 *Found 05.11.2026*
@@ -111,9 +78,9 @@ Game and model share one GPU. One spell each, so these only show the direction:
 *Noted 05.11.2026*
 
 The spec planned the port for after the DSL freeze; Artem asked for it now, to try the prototype. So every change to the language now has to reach C++ as well:
-- **Words, ranges, defaults:** come from the generated schema. After editing `vocab.py`, run `harness.dsl.schema_gen`, `harness.dsl.docs_gen` and `harness.export_game`.
+- **Words, ranges, structure:** come from the generated schema and grammar. After editing `vocab.py` or `schema_gen.py`, run `harness.dsl.schema_gen`, `harness.dsl.docs_gen`, `harness.dsl.grammar_gen` and `harness.export_game`.
 - **L2 rules and salvage logic** (`semantic.py`, `salvage.py`): exist twice. Change `SpellValidatorSemantic.cpp` / `SpellValidatorSalvage.cpp` too.
-- **After any of it:** `python -m harness.parity_export`, then the automation test `AbilityLab.Spell.Validator.Parity` (see C-23). It compares both validators on 2060 texts; pytest fails if the file is stale.
+- **After any of it:** `python -m harness.parity_export`, then the automation test `AbilityLab.Spell.Validator.Parity` (see C-23). It compares both validators on about 4500 texts (4532 on 11.11.), the potential body count included; pytest fails if the file is stale.
 - **Not compared:** the message texts of issues. Rule ids and paths are.
 
 ### C-34 – What the interpreter ignores in valid programs
@@ -124,7 +91,7 @@ The validator accepts programs the interpreter doesn't fully carry out. So far t
 - Barriers blocking `spells` and `zones`, rays passing through barriers (see C-22). (`set_motion` on an orb can't be written in v0.3.)
 - **Only the test attacker makes things tagged `Attack`** (since 08.11.): console `Spell.Attacker` or command line `-SpellAttacker` places a turret next to the dummy that shoots at the player every 2.5 s. Without it, spells that react to attacks, such as the Elden Ring portal and dark orb, have nothing to react to. Real enemies with attacks are not part of the prototype.
 - **Pierce goes through walls and the floor** as well as through things, as in v0.2. With `pierce` up to 20 since v0.3 this shows more: a piercing ring hits the floor, ramps and boxes behind each other.
-- **`look` is a debug shape,** and `invisible` only hides the actor: nothing in the level looks for the player.
+- **`look` barely changes anything:** the effects use it only for `column` (C-40), and with `spell.DebugDraw 1` it's a debug shape. `invisible` only hides the actor: nothing in the level looks for the player.
 - **Recast goes by name:** two different spells with the same name in the inventory share their `recast` (C-22), and a model can easily reuse a name.
 
 ### C-35 – In-game choices made for the prototype
@@ -146,12 +113,8 @@ The validator accepts programs the interpreter doesn't fully carry out. So far t
 - **Cause:** llama.cpp (b11669, `common/json-schema-to-grammar.cpp`) turns `minimum`/`maximum` into grammar rules only for `"type": "integer"`. A `"type": "number"` field just becomes "any number".
 - **Effect:** almost all Spell DSL ranges are decimals (metres, seconds, m/s). With constrained decoding, out-of-range values can still be generated. Only L1 (schema validation) catches them.
 - **Effect on results:** constrained outputs are not 100 % L1-valid "by construction". Report this in the FF3 discussion; don't hide it.
+- **Since v0.3 (decision 6):** a number out of range is capped to its limit before L1 and reported (`capped` in every record), so it no longer fails. Report how often capping happened next to validity.
 - **Possible fix (rejected for now):** integer units such as decimetres or deciseconds. That bends the DSL to suit the tool.
-
-### C-02 – The grammar ignores conditional schema rules (`if/then`)
-*Found 30.10.2026*
-
-Rules of the form "if X, then Y" can't be enforced by the grammar, e.g. "a zone with `duration: 0` may only use `start`". They belong in L2 (semantic validator) and are therefore also not guaranteed under constrained decoding.
 
 ### C-26 – Free decoding almost always wraps its answer in a code fence
 *Found 04.11.2026 (first real run, Gemma 3 4B)*
@@ -180,42 +143,20 @@ Gemma 4 and Nemotron reason in hidden text before answering, unless told not to.
 ### C-30 – What L3 does and doesn't do
 *Noted 04.11.2026 (Iteration 0, step 5)*
 
-- **Deviations from spec §7.1:** "fill missing optional params" isn't a repair, because it changes no verdict (optional fields may be missing, the canonical form fills them in, and required ones have no default). Added: dropping empty optional lists and objects.
+- **Deviations from spec §7.1:** "fill missing optional params" isn't a repair, because it changes no verdict (optional fields may be missing, and since v0.3 there are no defaults to fill in). Added: dropping empty optional lists and objects. Numbers out of range need no repair since v0.3: every validation caps them (C-01).
 - **Not repaired on purpose:** wrong structure, unknown words, missing required fields and semantic (L2) errors. Those fizzle.
 - **Results:** on Gemma 3, L3 = L2 in both modes once the fence is removed. Other models gain a little: up to 11 percentage points in free on Gemma 4 E4B (`docs/findings/iteration-0-model-comparison.md`).
 - **In the game:** since 05.11. the same repairs run in C++ (`SpellValidatorSalvage.cpp`, C-33).
-
-### C-29 – Open points from the first run
-*Found 04.11.2026; details in `docs/findings/iteration-0-first-run.md`*
-
-Decide before the DSL freeze:
-- **L2 gap:** `direction: toward_subject` on a cast body means nothing (no subject yet) but passes. 6 programs had it. Add a rule?
-- **Orb's `motion` is a plain word, projectile's an object.** Models trip over it (8 issues in free). Make both objects?
-- **`tags_all`** seems to be read as "any of these", which produces filters nothing can match.
-- **Few-shot examples:** consider one with `every` and one with `spawn` as a split. `barrier`, `set_motion`, `every` and `light` were hardly used, even when asked for. Their pseudo-Latin names also carry over into every output.
-- **Pretty-printed output** costs 1.85× the characters. A grammar without optional whitespace could be a cheap latency win for FF1.
-- **Failure statistics** must look at all issues of a program, not just the first.
-- **`occupants_without_zone`** is the top or near-top semantic failure on all four models: they want "explode on impact" as a projectile's `hit` acting on `occupants`, without spawning a zone. Is that a model weakness or a gap in the language? Options: leave it and teach it better, or give `hit` a way to affect the surroundings.
-- **FF3 design:** family seems to matter at least as much as size (Gemma 4 E4B scores below the smaller Gemma 3 4B). A size series from one family would isolate size better.
-- **The prompt is sensitive:** one changed rule line moved Gemma 3 from 69 % to 75 % constrained L2. Freeze the prompt before the runs that count.
-- **Extended salvage?** Unwrapping nested effects and word-style `motion` would be mechanical, but it would make free look better for reasons unrelated to the model (findings, point 29).
 
 ### C-04 – `name` length is not enforced
 *Noted 30.10.2026*
 
 The spec suggests creative names of usually 1–4 words. This is a hint in the prompt only; the schema checks just a maximum string length. Don't count deviating names as errors.
 
-### C-05 – `set_motion` is still open but already used
-*Noted 30.10.2026*
-
-Spec §8 Q1 (`set_motion` vs. despawn/respawn) is undecided, yet the *Orbiting Blades* example uses `set_motion`. Decide before the DSL freeze.
-
-*Update 30.10. (step 1):* `set_motion` and `kill` (§8 Q2, also open) are both **in** `vocab.py` provisionally, so the examples that use them (Orbiting Blades, Avada Kedavra) validate. If either gets dropped, remove it there and delete the affected fixture.
-
 ### C-06 – Placement resolution needs checking in UE
 *Noted 30.10.2026*
 
-`at = { anchor, offset? }` resolves anchors in the context where the spell is created. For spawned sub-spells, `this` and `subject` refer to the parent's trigger (spec §4.3). Verify that the UE interpreter implements exactly this. Also check whether `forward`/`up` are enough, or whether `right` is needed (e.g. for side walls).
+`at = { anchor, offset? }` resolves anchors in the context where the spell is created. For spawned sub-spells, `this` refers to the parent's trigger (spec §4.3; the `subject` anchor is gone since v0.3). The interpreter does this (`ResolvePlacement`), and all fixtures cast; the anchors `this`, `nearest` and `aim_point` aren't followed (v0.3.1). Still open: whether `forward`/`up` are enough, or whether `right` is needed (e.g. for side walls). No description so far asked for it.
 
 ### C-07 – Units differ between DSL and engine
 *Noted 30.10.2026*
@@ -227,16 +168,10 @@ The DSL uses metres, seconds and m/s; Unreal uses centimetres. The interpreter h
 
 `AD01-dsl-abstraction-level.md` lives in the claude.ai project. Its gist ("middle ground" complexity) is summarised in spec §2. If the thesis cites it as an appendix or design record, export it into the repo.
 
-### C-10 – Scope: vocabulary size vs. 4B model and UE time box
-*Noted 30.10.2026*
-
-- **Prompt and model:** every extra verb makes the prompt longer and gives small models more ways to fail. Keep the vocabulary at roughly the v0.1 size until the DSL freeze (≈ mid-November).
-- **UE interpreter:** it is time-boxed (~30 h) and only needs a subset at first (projectile, zone, damage, impulse, one state; see spec §9 "After Iteration 0"). The rest is a limitation, not a failure.
-
 ### C-12 – Constrained decoding fixes the key order
 *Found 30.10.2026 (llama.cpp source, `_build_object_rule`)*
 
-- **Rule:** under the grammar, an object's keys come out as required keys first, then optional keys, each group in schema order. `vocab.py` declares fields in exactly that order.
+- **Rule (llama.cpp's own grammar from a schema):** an object's keys come out as required keys first, then optional keys, each group in schema order. Since 08.11. we send our own grammar instead (see below).
 - **Effect:** few-shot examples and fixtures should use the same order (the fixtures in `data/fixtures/valid` do). Otherwise the free and constrained modes see examples that the grammar itself could never produce.
 - **Comparison:** the canonical form sorts keys, so order never counts as a difference.
 - **Since v0.3.1 (11.11.2026) the order is ours:** the game and the harness send our own grammar (`grammar_gen.py`), which writes keys in the schema's order. So `on_near` and `on_enter` have their `filter` before `do`, and a `ray` or `burst` its optional fields before its event. `test_constrained_decoding_can_write_every_fixture` checks every fixture against the grammar with a small matcher (`harness/tests/gbnf_match.py`). It found that `elden_sorcery6`, written with `filter` first, could never have been produced under the old order.
@@ -251,11 +186,6 @@ Depulso and Accio filter on `Movable`, and the test dummy is only tagged `Creatu
 
 With Bombarda, a `Destructible` box at the very edge of the zone gets `damage 0` and `impulse 0.0`, but is still destroyed. `destroy` has no amount that falloff could scale. Acceptable for now.
 
-### C-21 – Camera hides the aim point
-*Noted 04.11.2026 (Artem)*
-
-The player model stands in the middle of the screen, in front of the aim dot, and spells start from the character while the aim comes from the camera behind it. **To do:** move the camera slightly sideways (over-the-shoulder).
-
 ### C-22 – Interpretations in the UE effects
 *Noted 04.11.2026*
 
@@ -265,19 +195,19 @@ The spec leaves these to the engine (§5). They are first guesses, marked `DECIS
 - **`slowed`:** half walking speed, characters only. **`levitating`:** gravity off and a small lift.
 - **Lightning bonus:** double damage. Chaining to touching entities is left out.
 - **`kill`:** the target's own death if it has one, otherwise it is removed. The combat dummy's death does nothing (the template calls it invincible).
-- **`heal`:** calls the template's healing. The dummy ignores it and the player has no health yet, so only the log shows it.
+- **`heal`:** calls the template's healing. The dummy ignores it; the player has health since 08.11. (`USpellHealthComponent`).
 - **`carry`:** `wobble` is ignored. **Zones:** shapes other than sphere test only the actor's origin; flat shapes reach 2 m up and down.
 - **`recast`:** uses the body up. A second cast of the same spell recasts if a body with a `recast` trigger is still alive.
-- **`target_in_range`:** fires once per body, on the first target found.
+- **`on_near`** (v0.2's `target_in_range`): fires once per body, on the first target found (C-40).
 - **`aim_assist`:** homes in on the creature nearest the aim point, within 1 m (weak) or 3 m (strong). **`turn_rate`:** 2500 / 6000 / 15000 cm/s².
-- **`stop_on`:** a stopped projectile with a `lifetime` stays where it is until it expires (Lumos Maxima); without one it disappears.
+- **`on_stop`:** a stopped projectile with a `lifetime` stays where it is until it expires (Lumos Maxima); without one it disappears.
 - **Barriers:** block with a box, whatever their shape. Flat shapes are 20 cm thick.
 - **Lights:** `intensity` low / medium / high = 2000 / 8000 / 30000.
 
 **Not implemented yet:**
 - Barriers blocking `spells` and `zones`: only `projectiles` and `creatures` work, and the caster's own projectiles are blocked too.
-- `set_motion` on an orb: only projectiles support it.
 - Rays pass through barriers.
+- (`set_motion` on an orb can't be written since v0.3.)
 
 ### C-23 – Testing limits of the smoke test
 *Noted 04.11.2026*
@@ -317,11 +247,94 @@ Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfigu
 
 - **MCP can't run console commands:** the toolsets have no command for it (`SearchCVars` doesn't list commands either), so someone has to cast by hand. I can only read the results from the log.
 - **Test targets are template boxes:** `BP_CombatDamageableBox` has 3 HP, so `Movable` boxes also break from damage. Depends on the template's Combat variant.
-- **Only debug drawing:** no real effects yet. Debug drawing also doesn't exist in Shipping builds, which matters for the packaged builds of the FF1 measurements.
+- **Effects since 08.11.:** a first pass with Epic's Niagara Examples Pack (`SpellFx.cpp`); debug drawing is off by default. Debug drawing doesn't exist in Shipping builds, and the packaged game is a Development build (`package-game.ps1`).
 
 ---
 
 ## Resolved
+
+### C-38 – Next: the vocabulary and the structure of the DSL
+*Raised by Artem, 05.11.2026 · Resolved 11.11.2026: DSL v0.3 (Iteration 3) and v0.3.1 (Iteration 4), see `CHANGELOG.md`. The temperature point moved to C-43.*
+
+- **The vocabulary feels limited:** while playing, he had to think about which "symbols" exist and what's possible, instead of just describing a spell. So expand the repertoire.
+- **Rethink how the DSL is structured.** Maybe a different structure helps a local model write correct spells more reliably. C-37 and C-29 are the starting points: `occupants_without_zone` and `subject_unavailable` are rules a model keeps breaking.
+- **Both change what the experiments measure,** so they have to come before the freeze (≈ mid-November). Every change also has to reach the C++ validator (C-33).
+- **Threat to validity (Artem, 07.11.):** the results depend on the DSL, so they don't by themselves say whether local models are good enough. A much better DSL could give very different numbers. Gemma 3 4B scores 98–100 % with Drake & Dong and 75 % with us, because they count syntax only. Analysis and options: `docs/findings/dsl-comparison-drake-dong.md`.
+- **Elden Ring-style spells (Artem, 07.11.):** 11 of his 12 broken down in `docs/findings/elden-ring-vocabulary-breakdown.md`. They fit v0.3's architecture with new words and fields, and no new L2 rules. Biggest additions: `look`, tag `Attack`, anchor `nearest`. To be used for his remaining v0.3 decisions.
+- **Artem's decisions on v0.3 (07.11.), recorded in `docs/dsl-v0.3-draft.md`:** events as fields and targets by context (watch whether this restricts us later), `area`, `burst` for now, the engine handles `required_filter`, sub-spells inherit the style, depth 2, and the additions in two steps. **Numbers are not restricted to lists:** the model picks them within v0.2's ranges, and numbers out of range are capped (see below). **Whether `area` and `occupants` include the caster depends on the effect.** Not implemented yet: only the prototype has these.
+- **Step 1 of the additions, the structure with free numbers (07.11., development data):** on the dev set, constrained validity is 36, 33, 34, 36 of 36 (Gemma 3, Nemotron, E4B, 12B). Numbers caused 10 rejections in 288 constrained programs, none extreme, and all of those spells would run if capped. `entity_budget` rejects more: 12 of 144 depth-2 programs. To watch: the `offset` limit of ±10 is too low for "from the sky".
+- **Step 2, the new words (07.11., development data):** the Elden Ring additions plus `invisible`, `poisoned`, `poison`, `wind` and `offset` up to ±50. Constrained validity on the dev set is 36, 31, 36, 31 of 36; on the 11 Elden Ring spells it's 33, 27, 27, 29 of 33. **32 of 33 L1 rejections are numbers, and all 32 pass when capped.** Some were now ridiculous (radius 200, 1000 s). `look` is used everywhere because the few-shot examples show it, while new structure (`nearest`, `Attack`, filter on `on_enter`, projectile `radius`) is rarely used. Gemma 4 12B hit the 1024-token limit twice. Open: how to teach new words without making the test spells dependent on the examples.
+- **Few-shot bias (Artem, 07.11.):** a run without examples (`docs/dsl-v0.3-draft.md`) keeps validity about the same, but Gemma 3 and Nemotron lose depth 2 almost entirely, programs get twice as long and slower, and `look` nearly disappears while new structure is used somewhat more. The examples are a design choice with real effects, to be reported. **Decided (Artem, 08.11.): keep them, trimmed:** `look` in two of six examples. That cut `look` roughly in half without losing validity or depth. **Output length:** without examples, models indent their JSON, and whitespace is about half of what they write. **Tried 08.11.:** a grammar without whitespace (`drafts/dsl-v0.3/gbnf.py`, `try_models.py --compact`) cuts the median time per spell from 4.3 to 2.4 s (Gemma 3), from 4.2 to 2.2 s (E4B) and from 6.6 to 5.0 s (12B), with no visible loss in validity or depth. Nemotron, which already wrote compact JSON, is unchanged. **Adopted by Artem (08.11.).** For the implementation: generate the grammar with the schema, export it to the game, and have the game send it instead of the schema. Report it in the thesis as part of the setup, since it changes FF1's numbers. **Temperature (0.7 since the start) was never tested:** in 0–2 of 23 descriptions were the three attempts the same program, which matters for FF2.
+- **Capping numbers (decided by Artem, 07.11.):** a number out of range is set to the nearest limit before validation, instead of rejecting the program. In the prototype: `drafts/dsl-v0.3/cap.py`. With it, step 2's constrained validity is 36, 35, 36, 36 of 36 on the dev set and 33, 32, 31, 33 of 33 on the Elden Ring spells. What's left is mostly `entity_budget` (16). **For the implementation:** both validators (C-33), before the canonical form, and the game should log it. **For the thesis:** report how often capping happened, because it hides nonsense numbers and can change what a spell does.
+- **Draft v0.3 (07.11.):** `docs/dsl-v0.3-draft.md` moves 10 of the 12 L2 rules into the schema or the engine. Constrained validity on the dev set then rose to 36 of 36 on all four models with lists of numbers, largely by construction, which makes a fidelity measure essential. On 12 spells that need depth 2, the models reach it in 12 to 32 of 36 attempts, and by my reading only Gemma 4 12B mostly builds what was asked. The few-shot examples visibly shape the answers.
+
+### C-37 – Most spells fizzle when played by hand
+*Found 05.11.2026 by Artem · Resolved 08.11.2026 by DSL v0.3: every rule named here is part of the schema now or gone (`occupants_without_zone` became `area`). Constrained validity is 97–100 % on all five models since (11.11.). The open to-dos moved to C-43.*
+
+Gemma 3 4B, 7 descriptions, **1 valid, 6 fizzled.** The dev set gave 75 % for this model, so 1 of 7 stands out, though 7 attempts are few. All six failures are L2 rules; constrained decoding can't catch those:
+
+| Rule | Programs (of 6, one can break several) | What the model does |
+|---|---|---|
+| `occupants_without_zone` | 3 | A projectile's `hit` acts on `occupants`, without spawning a zone. `occupants` needs a zone |
+| `subject_unavailable` | 3 | Uses `subject` on an event that has none, here `start` |
+| `nearest_range` | 1 | `nearest` without its `range` |
+
+The descriptions were: a bolt that splits on impact, a beam sticking to an enemy, a fireball raining smaller ones, a strong push, and twice a "random spell called schmock". Several resemble the dev set's level 3, where this model reaches 50 %, not the 100 % of level 1 that lifts the average.
+
+**`occupants_without_zone` won't go away with another model.** Programs breaking it, of 36 constrained calls on the dev set (see also C-29): Gemma 3 4B 7 of 9 failed programs, Nemotron 6 of 24, Gemma 4 E4B 9 of 15, Gemma 4 12B 6 of 8. It is the top failure on three of the four and second on Nemotron.
+
+**Gemma 4 12B next to the game** (one windowed `-SpellForgeTest`, 1280×720, 12 descriptions): **12 of 12 valid,** among them the wall and the fireball that Gemma 3 fizzled on in an earlier run. These descriptions are simpler than Artem's, so this doesn't show how 12B does on his. Speed: 5–12 tokens/s, 5–71 s per spell. Memory is at the limit: up to 11.9 of 12.3 GB VRAM, and free system RAM read as low as 11 MB, so other programs and a larger window may slow it down or push it over. It's a good choice for showing the game, not settled for anything else.
+
+**Gemma 4 12B played by hand** (same evening, 7 of Artem's descriptions): **5 valid, 2 fizzled,** one each on `occupants_without_zone` and `formation_count`. 4–6 tokens/s, 17–90 s per spell. Artem found the result surprisingly good, especially "a spell that lets one hover over ground for a moment" and the way "shotgun" came out. Log: `runs/game-20261105-gemma-4-12b-played-by-hand.log`. Few attempts, and not the same descriptions as with Gemma 3, so no comparison.
+
+**Two more sessions on 06.11** (15 descriptions, short ones like "explode" or "fire"): 3 valid, 1 salvaged, 11 fizzled. The game doesn't log the model. Prompt size and compact output point to Nemotron 3 Nano 4B, which is an inference. Over all 22 spells since switching away from Gemma 3, every one of the 13 fizzles was L2 only: `occupants_without_zone` 5, `required_filter` 4, `anchor_context` 3, `event_body` 2, `nearest_range` 2, and one each of `subject_unavailable`, `formation_count`, `burst_zone_events`.
+
+**Valid doesn't mean it works.** "fart" gave a ray with no triggers: valid, and it does nothing. "push away everything around myself" gave a zone that slows. "surround myself with light" was salvaged into an orb that changes its own mass. L2 doesn't look for this, so validity alone overstates success. Comparison with Drake & Dong: `docs/findings/dsl-comparison-drake-dong.md`.
+
+**To do:** the game should log which model answered.
+
+**To decide later:**
+- Is this a gap in the language? "Explode on impact" is what models write, and it's natural. Options: let `hit` affect its surroundings, or teach the spawned zone better in the prompt and few-shots. Belongs with C-29, before the freeze.
+- Should L3 repair it? Today nothing does, and a repair that spawns a zone would change what the program means.
+- The 75 % is an average over three levels, and nobody has checked yet which level real players type. Relevant for the evaluation corpus.
+
+### C-29 – Open points from the first run
+*Found 04.11.2026 · Resolved 08.–11.11.2026 by v0.3 and v0.3.1: `toward_subject` on bodies is gone (only `forward`, `up`, `down`), orbs follow with `follows_anchor`, `tags` means "any of", the few-shot examples were rewritten (seven since 11.11.), the grammar has no whitespace, and `area` replaced the zone hop. The points about the study design moved to C-43; extended salvage was not taken up.*
+
+Decide before the DSL freeze:
+- **L2 gap:** `direction: toward_subject` on a cast body means nothing (no subject yet) but passes. 6 programs had it. Add a rule?
+- **Orb's `motion` is a plain word, projectile's an object.** Models trip over it (8 issues in free). Make both objects?
+- **`tags_all`** seems to be read as "any of these", which produces filters nothing can match.
+- **Few-shot examples:** consider one with `every` and one with `spawn` as a split. `barrier`, `set_motion`, `every` and `light` were hardly used, even when asked for. Their pseudo-Latin names also carry over into every output.
+- **Pretty-printed output** costs 1.85× the characters. A grammar without optional whitespace could be a cheap latency win for FF1.
+- **Failure statistics** must look at all issues of a program, not just the first.
+- **`occupants_without_zone`** is the top or near-top semantic failure on all four models: they want "explode on impact" as a projectile's `hit` acting on `occupants`, without spawning a zone. Is that a model weakness or a gap in the language? Options: leave it and teach it better, or give `hit` a way to affect the surroundings.
+- **FF3 design:** family seems to matter at least as much as size (Gemma 4 E4B scores below the smaller Gemma 3 4B). A size series from one family would isolate size better.
+- **The prompt is sensitive:** one changed rule line moved Gemma 3 from 69 % to 75 % constrained L2. Freeze the prompt before the runs that count.
+- **Extended salvage?** Unwrapping nested effects and word-style `motion` would be mechanical, but it would make free look better for reasons unrelated to the model (findings, point 29).
+
+### C-21 – Camera hides the aim point
+*Noted 04.11.2026 (Artem) · Resolved 08.11.2026: over-the-shoulder camera, set by `USpellLabSubsystem`.*
+
+The player model stands in the middle of the screen, in front of the aim dot, and spells start from the character while the aim comes from the camera behind it. **To do:** move the camera slightly sideways (over-the-shoulder).
+
+### C-10 – Scope: vocabulary size vs. 4B model and UE time box
+*Noted 30.10.2026 · Superseded 07.11.2026: Artem decided to grow the vocabulary (C-38, v0.3 step 2). The prompt grew to about 3,200 tokens with no visible slowdown; the interpreter covers all of v0.3.1, with the gaps in C-34.*
+
+- **Prompt and model:** every extra verb makes the prompt longer and gives small models more ways to fail. Keep the vocabulary at roughly the v0.1 size until the DSL freeze (≈ mid-November).
+- **UE interpreter:** it is time-boxed (~30 h) and only needs a subset at first (projectile, zone, damage, impulse, one state; see spec §9 "After Iteration 0"). The rest is a limitation, not a failure.
+
+### C-05 – `set_motion` is still open but already used
+*Noted 30.10.2026 · Resolved 07.11.2026: both stay. v0.3, decided by Artem, keeps `set_motion` (projectiles only) and `kill` (on creatures only, decision 5).*
+
+Spec §8 Q1 (`set_motion` vs. despawn/respawn) is undecided, yet the *Orbiting Blades* example uses `set_motion`. Decide before the DSL freeze.
+
+*Update 30.10. (step 1):* `set_motion` and `kill` (§8 Q2, also open) are both **in** `vocab.py` provisionally, so the examples that use them (Orbiting Blades, Avada Kedavra) validate. If either gets dropped, remove it there and delete the affected fixture.
+
+### C-02 – The grammar ignores conditional schema rules (`if/then`)
+*Found 30.10.2026 · Resolved 08.11.2026 by v0.3: the schema has no conditional rules any more. The one from the example became its own body (`burst`), and L2 keeps only `no_effect`.*
+
+Rules of the form "if X, then Y" can't be enforced by the grammar, e.g. "a zone with `duration: 0` may only use `start`". They belong in L2 (semantic validator) and are therefore also not guaranteed under constrained decoding.
 
 ### C-41 – Found in the review of 10.11.: two engine slips, and a proposal for small DSL fixes
 *Noted 10.11.2026 · Resolved 11.11.2026: Artem decided all five items as recommended, with a more distant few-shot example; implemented as v0.3.1 (`docs/dsl-v0.3.1-draft.md`, `CHANGELOG.md`).*

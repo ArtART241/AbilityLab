@@ -13,23 +13,23 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 
 | Document | Content |
 |---|---|
-| `spell-dsl-v0-handover.md` | Spec of the language (v0.2), decisions marked `[DECIDED]` |
+| `spell-dsl-v0-handover.md` | Spec of the language: its body still describes v0.2, its header says where v0.3 and v0.3.1 are defined (C-39) |
 | `CHANGELOG.md` | What changed per iteration, and why |
-| `CAVEATS.md` | Open points and limitations; resolved ones at the end. **C-29 lists the language questions to settle before the freeze** |
+| `CAVEATS.md` | Open points and limitations; resolved ones at the end. **C-43 lists what the experiments still need** |
 | `docs/findings/iteration-0-first-run.md` | Everything noticed in the first run (Gemma 3 only) |
 | `docs/findings/iteration-0-model-comparison.md` | Four models compared; corrects several first-run conclusions |
 | `docs/findings/dsl-comparison-drake-dong.md` | Our DSL against Drake & Dong (2025), the threat to validity, options for refining it |
-| `docs/dsl-v0.3-draft.md` | Next version of the language, with Artem's decisions of 07.11. and a prototype in `drafts/dsl-v0.3/`. Not implemented yet |
-| `docs/dsl-v0.3.1-draft.md` | Proposal of 10.11.: five small fixes before the freeze, with a decision table. **Waiting for Artem's decisions; nothing implemented** |
+| `docs/dsl-v0.3-draft.md` | Why v0.3 changed the language, Artem's decisions of 07.11., the trial runs and the engine rules; implemented in Iteration 3. The prototype in `drafts/dsl-v0.3/` is kept as a record |
+| `docs/dsl-v0.3.1-draft.md` | Five small fixes of 10.–11.11., Artem's decisions and the check run; implemented in Iteration 4 |
 | `docs/findings/qwen3.5-and-thinking.md` | Qwen3.5-9B as a fifth model, and the first runs with thinking on (11.11.) |
 | `docs/findings/elden-ring-vocabulary-breakdown.md` | Artem's Elden Ring-style spells broken into vocabulary, and whether v0.3 holds |
 | `README.md` | Setup and commands |
 
 ## State
 
-- **Iteration 0 is done:** vocabulary, generated schema and prompt doc, validator L0–L3, canonical form, metrics, prompt builder, `run.py`, `reevaluate.py`. 245 tests pass.
-- **UE spell lab works:** all 17 fixtures can be cast from JSON files with `Spell.Cast <fixture>` in the editor's console. The fixture keys are gone.
-- **The in-game flow works (Iteration 2):** altar → text box → model builds while the game runs → loading bar → five slots on keys 1–5, also in a packaged build (`F:\AbilityLabPackaged`). See below. Artem played it on 05.11.: with Gemma 3 4B, 6 of 7 of his spells fizzled, half of them on `occupants_without_zone` (C-37, to look at after he has shown it to friends). With Gemma 4 12B, 5 of 7 were valid, and he was happy with the result. **Next, from his side (C-38):** expand the vocabulary and rethink the structure of the DSL, so that a local model gets spells right more reliably.
+- **Iteration 0 is done:** vocabulary, generated schema and prompt doc, validator L0–L3, canonical form, metrics, prompt builder, `run.py`, `reevaluate.py`. 377 tests pass (11.11.).
+- **UE spell lab works:** all 32 valid fixtures can be cast from JSON files with `Spell.Cast <fixture>` in the editor's console.
+- **The in-game flow works (Iteration 2):** altar → text box → model builds while the game runs → loading bar → five slots on keys 1–5, also in a packaged build (`F:\AbilityLabPackaged`). See below. Artem played it on 05.11.: with Gemma 3 4B, 6 of 7 of his spells fizzled, half of them on `occupants_without_zone` (C-37, to look at after he has shown it to friends). With Gemma 4 12B, 5 of 7 were valid, and he was happy with the result. That led to v0.3 (C-38).
 - **DSL v0.3.1 is the current language (11.11.):** v0.3 was implemented in Iteration 3 (tag `iteration-3`); v0.3.1 adds five small fixes decided by Artem on 11.11. (`docs/dsl-v0.3.1-draft.md`): `forward` as a direction, `filter` before `do`, the entity budget as an engine cap instead of an L2 rule, a range that counts the path flown, bodies at `aim_point` that don't follow, and a seventh few-shot example (`firefly_lullaby`). **Next, Artem's call:** the DSL freeze (tag, rewrite the spec file, C-39), then the evaluation corpus.
 - **Packaged game:** a full cook works since 08.11. (C-36). `F:\AbilityLabPackaged` holds v0.3.1 since 11.11. (`-SkipCook`; spell data checked against the repository; training test with 0 failures in the package). Not played yet.
 - **Git:** everything on `main`. Remote `origin` is `github.com/ArtART241/AbilityLab`, pushed up to v0.3.1 (11.11.). Each finished, working iteration or DSL version gets a tag; so far `iteration-2`, `iteration-3` and `iteration-4`, all pushed.
@@ -62,7 +62,7 @@ Started 08.11.2026 (Artem): implement v0.3 end-to-end and try it in the game. Ta
 
 - **Training ground (done):** `USpellTrainingSubsystem` builds a 40 × 40 m platform 40 m above the PlayerStart, from code. **T** takes the player there and back, **R** resets it (targets return, spell leftovers and the player's states are cleared); neither works while typing at the altar. Targets (`ASpellTrainingTarget`, colored blocks with their health shown): 2 shooters that fire an `Attack` shot at the player every 2 s and vanish at 0 health, 2 dummies, a hurt ally, movable boxes, destructible and flammable crates, a metal pillar. Not built in the other headless tests; `-SpellTrainingTest` checks it (0 failures on 08.11.). The player has 100 health (`USpellHealthComponent`, added by `USpellLabSubsystem`; HUD bar bottom left, red flash on hits; refills at 0 and on R).
 - **Camera (done):** over the shoulder (spring arm socket offset 0/70/50), set at runtime by `USpellLabSubsystem`; not in the smoke tests.
-- **Effects (first pass done 08.11.):** `SpellFx.cpp` picks systems from Epic's free Niagara Examples Pack (`Content/NiagaraExamples`, added by Artem through the editor's Fab panel; **not in git**, see `.gitignore`) by element, body type, shape and `look`, and sets their colors and sizes. Hooked into projectiles, hits, `area`, rays, bursts, zones, barriers, orbs, states, heal, teleport and vanishing targets. Debug drawing is off by default: `spell.DebugDraw 1`; `spell.Fx 0` turns effects off. The pack's effect folders are listed for cooking in `DefaultGame.ini`; packaged with a full cook on 08.11. (7 minutes), the training test passes in the package. **Not looked at yet:** headless tests only show that nothing crashes and every system loads.
+- **Effects (first pass done 08.11.):** `SpellFx.cpp` picks systems from Epic's free Niagara Examples Pack (`Content/NiagaraExamples`, added by Artem through the editor's Fab panel; **not in git**, see `.gitignore`) by element, body type and shape, and sets their colors and sizes; `look` only matters for `column` so far (C-40). Hooked into projectiles, hits, `area`, rays, bursts, zones, barriers, orbs, states, heal, teleport and vanishing targets. Debug drawing is off by default: `spell.DebugDraw 1`; `spell.Fx 0` turns effects off. The pack's effect folders are listed for cooking in `DefaultGame.ini`; packaged with a full cook on 08.11. (7 minutes), the training test passes in the package. **Not looked at yet:** headless tests only show that nothing crashes and every system loads.
 
 - **Play test 08.11. (C-40):** barriers didn't block attack shots and the player had no health, both fixed the same day; the training test now checks that shots hurt the player and that a wall stops them. Still open, in this order: `on_near` fires once per body (change it only after asking Artem); effects ignore `look`, so everything looks like an orb, and walls and zones are glowing outlines; then prompt work for the model's slips.
 - **Build time:** changing `SpellComponents.h` recompiled most of the module, 30 minutes on 08.11.; changing `SpellBody.h` took 31 minutes on 11.11., `SpellValidator.h` 6 minutes. Avoid header changes where a .cpp will do.
@@ -79,21 +79,21 @@ Player's text → local LLM → validator → inventory → interpreter. Choices
 - `SpellValidator*`, `SpellJson`: L0–L3 in C++, a port of `harness/dsl` that reads the generated schema. **Any rule change has to go into both** (C-33). `SpellJson` exists because `FJsonObject` keys are case-insensitive.
 - `SpellInventory`: five slots; a new spell takes the oldest's slot. `SpellAltar`, `SSpellHud` (plain Slate).
 - `SpellInterpreter`: `CastNamed` runs a program that has passed the validator, `CastFixture` loads one from `data/fixtures/valid/`. It walks the JSON directly because the language can still change. It doesn't do everything a valid program can say (C-34).
-- `SpellProjectile`, `SpellBody` (with `USpellTriggerComponent`), `SpellComponents` (states, carry), `SpellLabSubsystem` (aim dot, `-SpellSmokeTest`, `-SpellSmokeCorpus`).
+- `SpellProjectile`, `SpellBody` (with `USpellTriggerComponent`, which also counts live bodies for the cap), `SpellComponents` (states, carry, health), `SpellLabSubsystem` (aim dot, camera, `-SpellSmokeTest`, `-SpellSmokeCorpus`), `SpellTraining` (training ground, `-SpellTrainingTest`), `SpellAttacker`, `SpellFx`.
 - `Content/SpellData/` holds schema, prompt and sampling, written by `harness.export_game` and staged as loose files. Don't edit them by hand.
-- Rendering is debug drawing only.
+- Effects from the Niagara Examples Pack; debug drawing with `spell.DebugDraw 1`.
 
 **On the model side:**
 - Prompt: `harness/prompt.py` builds it; the game reads the same messages from `runtime.json`. System message = `prompts/system.md` + `prompts/vocab_doc.md`; then each entry of `prompts/fewshot.json` as a user message with its fixture as compact JSON in an assistant message; the player's text comes last. The prefix must stay byte-identical for the prompt cache.
-- Request: `harness/backends/llama_server.py`: `POST /v1/chat/completions`, `stream: true`, `cache_prompt: true`, and for constrained decoding `response_format: {type: "json_schema", json_schema: {name: "spell", schema: <schema/spell.schema.json>}}`.
-- Server settings: `--n-gpu-layers 99 --ctx-size 8192 --parallel 1 --jinja --reasoning off --host 127.0.0.1 --port 8080`. **`--reasoning off` is essential** (C-31). The prompt is about 2900 tokens.
-- Expect invalid output, even when constrained. L2 validity on the dev set: Gemma 4 12B 78 %, Gemma 3 4B 75 %, Gemma 4 E4B 58 %, Nemotron 33 %; 1.5–7 s per spell. Details in the comparison document.
-- VRAM: the editor uses about 3 GB; Gemma 3 about 3 GB, Gemma 4 12B about 7.5 GB, on a 12 GB card. The GPU also has to render the game: 12B next to the packaged game in 1280×720 peaked at 11.9 of 12.3 GB, with system RAM exhausted too (C-37).
+- Request: `harness/backends/llama_server.py`: `POST /v1/chat/completions`, `stream: true`, `cache_prompt: true`, `chat_template_kwargs: {enable_thinking: false}`, and for constrained decoding `grammar: <schema/spell.gbnf>`, our grammar without whitespace (the game sends the same). The schema is only for validation. Hosted models go through `harness/backends/openai_api.py` (C-42).
+- Server settings: `--n-gpu-layers 99 --ctx-size 8192 --parallel 1 --jinja --reasoning off --host 127.0.0.1 --port 8080`. **`--reasoning off` is essential** unless a run asks for thinking on purpose (C-31). The prompt is about 3,150–3,300 tokens, depending on the model's tokenizer.
+- Constrained validity with v0.3.1 (11.11., 105 calls per model): 97–100 % on all five models, 1.8–4.0 s median per spell without the game; details in `docs/dsl-v0.3.1-draft.md` and `docs/findings/qwen3.5-and-thinking.md`. Validity no longer tells models apart (C-43). With v0.2 it was 33–78 % (comparison document).
+- VRAM: the editor uses about 3 GB; Gemma 3 about 3 GB, Qwen3.5-9B about 6.4 GB, Gemma 4 12B about 7.5 GB, on a 12 GB card. The GPU also has to render the game: 12B next to the packaged game in 1280×720 peaked at 11.9 of 12.3 GB, with system RAM exhausted too (C-37).
 - The game doesn't care which model is loaded. Switch with `start-llama-server.ps1 -Model <file>`.
 
 ## Working on this machine
 
-**Hardware:** RTX 3060 12 GB, 16 GB RAM, Ryzen 5 3600. F: is a slow, old HDD (52 GB free), C: an NVMe (about 100 GB free). See the memory notes for the disks.
+**Hardware:** RTX 3060 12 GB, 16 GB RAM, Ryzen 5 3600. F: is a slow, old HDD (about 39 GB free on 11.11.), C: an NVMe (about 100 GB free). See the memory notes for the disks.
 
 **Building C++:** the editor must be closed. Don't use Live Coding (Artem rejected it after a 12-minute stall).
 ```powershell
