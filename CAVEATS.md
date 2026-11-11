@@ -32,11 +32,11 @@ Not about the language, so they don't block the DSL freeze, but each has to be s
 - **Before the runs that count:** pick providers and dated model snapshots, and note access dates.
 
 ### C-40 – Play test 08.11.: the game doesn't carry out what the spells say
-*Noted 08.11.2026, from Artem's 31 descriptions in the packaged game (log in `F:\AbilityLabPackaged\...\Saved\Logs\AbilityLab.log`).*
+*Noted 08.11.2026, from Artem's 31 descriptions in the packaged game (its log, `Saved/Logs/AbilityLab.log` next to the game; not in the repository).*
 
 - ~~**Barriers don't stop the shooters' attacks.**~~ *Fixed 08.11.* A barrier with `blocks: projectiles` only blocked the WorldDynamic channel, and the attack shots are PhysicsBody. All six walls and shields he built were correct spells, and none of them blocked anything. Now it blocks both, and a blocked shot shows an impact and reports "attack blocked by …". The training test checks it.
 - ~~**The player has no health.**~~ *Fixed 08.11.* Shots that hit the player vanished without a message. All 61 logged hits were on training targets. Now `USpellHealthComponent` gives the player 100 health, shown in the HUD with a red flash on each hit. At 0 it refills, because the training ground has no death (DECISION). R refills it too.
-- **`on_near` fires once per body** (interpreter DECISION). An orb meant to "suck in all attacks" absorbed one attack per cast, and twice the trigger went to a dummy, because the model put the `Attack` filter on the effect instead of the trigger.
+- **`on_near` fires once per body** (interpreter DECISION). An orb meant to "suck in all attacks" absorbed one attack per cast, and twice the trigger went to a dummy, because the model put the `Attack` filter on the effect instead of the trigger. **Decided for the freeze (Artem, 11.11.):** it stays once per body, and the prompt now says so ("`on_near` once, when the first thing comes within `range`"). Firing for every new thing would change the meaning and need new engine code. The filter slip is addressed by v0.3.1's key order.
 - **Effects ignore `look`.** Every projectile, orb and attack uses the same glowing core (`NS_Pickup_Idle`), so everything looks like an orb. Walls and zones are glowing boundary shapes in the spell's color, times 4–6. Brown rock becomes a reddish see-through wall and poison mist a shining green sphere.
 - **Model slips (development data, not a measurement):** 16 of 31 matched the description, 12 partly, 2 were wrong (a wave of fire flying `up`, a rain of fire starting at the caster's feet), and 1 was rejected by the entity budget. Common partial slips were "from the sky" without `direction: down`, "then" without `on_after`, and "once enemies appear" written as `on_every` instead of `on_near`.
 
@@ -45,7 +45,7 @@ Not about the language, so they don't block the DSL freeze, but each has to be s
 
 `spell-dsl-v0-handover.md` has a v0.3 header that says what superseded what, but its sections 3, 4 and 7 still describe v0.2. Rewrite it at the DSL freeze, so the thesis can cite one document for the language.
 
-### C-36 – Packaging on this machine
+### C-36 – Packaging on the development machine
 *Found 05.11.2026*
 
 - **IncrediBuild is installed without a licence.** Unreal's shader compiling hands work to it by default, and a cook stalled for 15 minutes before falling back to local workers (`No shader compile worker state change in 900 seconds`). `r.XGEController.Enabled=0` in `DefaultEngine.ini` turns that off. This is separate from `BuildConfiguration.xml`, which only covers UnrealBuildTool. Uninstalling IncrediBuild would also settle it; that's for Artem to decide.
@@ -88,7 +88,7 @@ The spec planned the port for after the DSL freeze; Artem asked for it now, to t
 
 The validator accepts programs the interpreter doesn't fully carry out. So far this came up only with fixtures that avoid it; a model doesn't. All of them fail silently or with a message, none crashes (318 accepted programs cast in `-SpellSmokeCorpus` with v0.2; 1941 with v0.3 on 08.11., where only barriers blocking `spells` or `zones` were reported as missing):
 - ~~`after` on `self` and `ray` never fires~~ *Resolved by v0.3 (08.11.):* those bodies have no `on_after` any more.
-- Barriers blocking `spells` and `zones`, rays passing through barriers (see C-22). (`set_motion` on an orb can't be written in v0.3.)
+- Barriers blocking `spells` and `zones`, rays passing through barriers (see C-22). (`set_motion` on an orb can't be written in v0.3.) **Kept in the language for the freeze (Artem, 11.11.):** models write `spells` and `zones` often, and removing the words would change the language for a gap in the engine. A limitation of the prototype, to report.
 - **Only the test attacker makes things tagged `Attack`** (since 08.11.): console `Spell.Attacker` or command line `-SpellAttacker` places a turret next to the dummy that shoots at the player every 2.5 s. Without it, spells that react to attacks, such as the Elden Ring portal and dark orb, have nothing to react to. Real enemies with attacks are not part of the prototype.
 - **Pierce goes through walls and the floor** as well as through things, as in v0.2. With `pierce` up to 20 since v0.3 this shows more: a piercing ring hits the floor, ramps and boxes behind each other.
 - **`look` barely changes anything:** the effects use it only for `column` (C-40), and with `spell.DebugDraw 1` it's a debug shape. `invisible` only hides the actor: nothing in the level looks for the player.

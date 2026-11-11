@@ -9,7 +9,7 @@ Status: **Spell DSL v0.3.1, Iteration 4** (tag `iteration-4`, 11.11.2026). Vocab
 | `spell-dsl-v0-handover.md` | The spec of the language; its body still describes v0.2, the header says what replaced what |
 | `docs/dsl-v0.3-draft.md`, `docs/dsl-v0.3.1-draft.md` | Why v0.3 and v0.3.1 changed the language, Artem's decisions, and the trial runs |
 | `CHANGELOG.md` | What changed per iteration, and why |
-| `docs/handover.md` | State of the project, working on this machine |
+| `docs/handover.md` | State of the project, and how to build and test it on the development machine |
 | `CAVEATS.md` | Known limitations and open points |
 | `docs/findings/` | Observations: the first run, four models compared, our DSL against Drake & Dong (2025), Elden Ring-style spells |
 
@@ -91,9 +91,9 @@ Whether a spell was valid, repaired or fizzled, and why, is in `Saved/Logs/Abili
 
 ### Packaging
 
-With the editor closed: `.\scripts\package-game.ps1`. The result is `F:\AbilityLabPackaged\Windows\AbilityLab.exe`. It only needs llama-server running next to it. The editor's Package Project runs the same command, so it isn't faster.
+With the editor closed: `.\scripts\package-game.ps1`. The result is `Packaged\Windows\AbilityLab.exe` in the repository (`-Output <folder>` puts it elsewhere; `-Engine <folder>` if UE 5.8 isn't in its default place). It only needs llama-server running next to it. The editor's Package Project runs the same command, so it isn't faster.
 
-After changing only C++ or `Content/SpellData`, `-SkipCook` reuses the last cook and saves most of the time. Problems seen on this machine: `CAVEATS.md` C-36.
+After changing only C++ or `Content/SpellData`, `-SkipCook` reuses the last cook and saves most of the time. Problems seen on the development machine: `CAVEATS.md` C-36.
 
 ### Tests in Unreal
 

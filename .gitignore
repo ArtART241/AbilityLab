@@ -16,6 +16,9 @@ Thumbs.db
 .DS_Store
 .vscode/
 
+# The packaged game (scripts/package-game.ps1)
+Packaged/
+
 # Smoke-test outputs (regenerated on demand)
 results/smoke/
 

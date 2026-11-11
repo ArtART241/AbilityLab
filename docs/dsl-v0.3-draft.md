@@ -339,7 +339,7 @@ All by Artem, 07.11.2026.
 | 1 | Events as fields and targets by context, the core of the draft? | **Yes.** Keep an eye on whether it restricts us later |
 | 2 | Depth 1 instead of 2? | **Depth 2 stays** |
 | 3 | `area` next to `occupants`? | **Yes** |
-| 4 | Keep `burst`, or use `zone` with a short `duration`? | **Keep for now.** He generally wants symbols to be real building blocks where that's viable, so `burst` remains a candidate for removal |
+| 4 | Keep `burst`, or use `zone` with a short `duration`? | **Keep for now.** He generally wants symbols to be real building blocks where that's viable, so `burst` remains a candidate for removal. **Kept for the freeze (11.11.):** models used it for 56 of 1,402 bodies in the v0.3 trials, and two Elden Ring spells need exactly one instant hit in a shape |
 | 5 | `required_filter` becomes the engine's job? | **Yes:** `destroy` implies that it only covers destructibles |
 | 6 | All numbers from allowed lists and whole numbers? | **No: the model picks the number.** After step 2 showed ridiculous numbers: **numbers out of range are capped, not rejected** |
 | 7 | Sub-spells always inherit the style? | **Yes for now.** He has no reasonable spell that needs otherwise |

@@ -16,7 +16,7 @@ Every body has a `type`. Every body but `self` can have `look?`: what it looks l
 - `orb`: an object that stays in place or stays with its anchor, e.g. a light. { at, lifetime: <<orb_lifetime>>, follows_anchor?: true, light?, on_start?, on_expire?, on_after?, on_every?, on_near?, on_recast? }
 - `barrier`: a solid shape that blocks things. { at, shape, lifetime: <<barrier_lifetime>>, blocks: list of <<BLOCKABLE>>, follows_anchor?: true, light?, on_start?, on_expire?, on_recast? }
 
-`on_hit` fires when it hits something. `on_stop` when it stops at one of `when`. `on_expire` when its time or range runs out. `on_near` when something comes within `range`. `on_enter` when something enters the zone. `on_recast` when the player casts again.
+`on_hit` fires when it hits something. `on_stop` when it stops at one of `when`. `on_expire` when its time or range runs out. `on_near` once, when the first thing comes within `range`. `on_enter` when something enters the zone. `on_recast` when the player casts again.
 
 `follows_anchor: true` makes the body move with the caster. It works only with the anchors `caster` and `wand_tip`; a body at `aim_point` stays where it appeared.
 

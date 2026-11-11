@@ -7,7 +7,7 @@ Everything a new session needs that isn't obvious from the code. Keep it current
 Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM translates a player's natural-language spell description into a program in a JSON DSL, which the game validates and interprets at runtime. Research questions: FF1 runtime cost next to a running game, FF2 consistency across repeated runs, FF3 effect of model size and grammar-constrained decoding.
 
 - **Deadlines:** submit by Thu 24.12.2026 (hard); target Fri 18.12.2026. DSL freeze ≈ mid-November.
-- **Full context, outside the repo:** `F:\Downloads\bachelor-thesis-context-v3.md` (exposé, research questions, IU rules). Roadmap, kept for reference and not to be executed wholesale: `C:\Users\graub\.claude\plans\f-downloads-bachelor-thesis-context-v3-gleaming-pillow.md`.
+- **Full context, outside the repo:** Artem's thesis context document (exposé, research questions, IU rules) and a roadmap kept for reference, not to be executed wholesale. Neither is in the repository.
 
 ## Where to read what
 
@@ -29,9 +29,9 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 
 - **Iteration 0 is done:** vocabulary, generated schema and prompt doc, validator L0–L3, canonical form, metrics, prompt builder, `run.py`, `reevaluate.py`. 377 tests pass (11.11.).
 - **UE spell lab works:** all 32 valid fixtures can be cast from JSON files with `Spell.Cast <fixture>` in the editor's console.
-- **The in-game flow works (Iteration 2):** altar → text box → model builds while the game runs → loading bar → five slots on keys 1–5, also in a packaged build (`F:\AbilityLabPackaged`). See below. Artem played it on 05.11.: with Gemma 3 4B, 6 of 7 of his spells fizzled, half of them on `occupants_without_zone` (C-37, to look at after he has shown it to friends). With Gemma 4 12B, 5 of 7 were valid, and he was happy with the result. That led to v0.3 (C-38).
+- **The in-game flow works (Iteration 2):** altar → text box → model builds while the game runs → loading bar → five slots on keys 1–5, also in a packaged build. See below. Artem played it on 05.11.: with Gemma 3 4B, 6 of 7 of his spells fizzled, half of them on `occupants_without_zone` (C-37, to look at after he has shown it to friends). With Gemma 4 12B, 5 of 7 were valid, and he was happy with the result. That led to v0.3 (C-38).
 - **DSL v0.3.1 is the current language (11.11.):** v0.3 was implemented in Iteration 3 (tag `iteration-3`); v0.3.1 adds five small fixes decided by Artem on 11.11. (`docs/dsl-v0.3.1-draft.md`): `forward` as a direction, `filter` before `do`, the entity budget as an engine cap instead of an L2 rule, a range that counts the path flown, bodies at `aim_point` that don't follow, and a seventh few-shot example (`firefly_lullaby`). **Next, Artem's call:** the DSL freeze (tag, rewrite the spec file, C-39), then the evaluation corpus.
-- **Packaged game:** a full cook works since 08.11. (C-36). `F:\AbilityLabPackaged` holds v0.3.1 since 11.11. (`-SkipCook`; spell data checked against the repository; training test with 0 failures in the package). Not played yet.
+- **Packaged game:** a full cook works since 08.11. (C-36). The latest package holds v0.3.1 (11.11., `-SkipCook`; spell data checked against the repository; training test with 0 failures in the package), with the prompt from before the `on_near` line of 11.11. Not played yet. `package-game.ps1` writes to `Packaged/` in the repository since 11.11.; earlier packages went to a folder outside it.
 - **Git:** everything on `main`. Remote `origin` is `github.com/ArtART241/AbilityLab`, pushed up to v0.3.1 (11.11.). Each finished, working iteration or DSL version gets a tag; so far `iteration-2`, `iteration-3` and `iteration-4`, all pushed.
 - **Not started:**
   - LaTeX thesis repo (the supervisor's template isn't cloned yet; it's meant to go in a private GitHub repo).
@@ -56,7 +56,7 @@ Started 08.11.2026 (Artem): implement v0.3 end-to-end and try it in the game. Ta
 | 8 | Something that attacks the player, tagged `Attack`, for `sorcery6` and `sorcery8` | new actor | The portal and the dark orb can be tried |
 | 9 | Package, play, CHANGELOG and spec, tag | | Artem has played it |
 
-**Progress:** steps 1–8 done (08.11.). The harness builds the same schema, grammar and prompt as the prototype, byte for byte; its validator gives the same verdict as the prototype's on the trial outputs (318 Python tests pass); the C++ validator matches it on all 4474 parity texts, capping included. The game sends the grammar without whitespace and interprets all of v0.3. The 11 Elden Ring-style spells are fixtures (`elden_*`); all fixtures cast in `-SpellSmokeTest`, and all 1996 accepted parity programs cast in `-SpellSmokeCorpus` without a crash. `Spell.Attacker` (console) or `-SpellAttacker` places a turret whose shots are tagged `Attack`; with it, the portal and the dark orb work. **Step 9 started (08.11.):** packaged with `-SkipCook` to `F:\AbilityLabPackaged` (23 minutes, nearly all compiling); its spell data matches the repository. Forge test with Gemma 4 12B, game without graphics: 12 of 12 valid, compact output, 1.9–3.3 s per spell with the prompt cached. Artem played it on 08.11. and called Iteration 3 a success; CHANGELOG, spec header and the tag `iteration-3` followed. 
+**Progress:** steps 1–8 done (08.11.). The harness builds the same schema, grammar and prompt as the prototype, byte for byte; its validator gives the same verdict as the prototype's on the trial outputs (318 Python tests pass); the C++ validator matches it on all 4474 parity texts, capping included. The game sends the grammar without whitespace and interprets all of v0.3. The 11 Elden Ring-style spells are fixtures (`elden_*`); all fixtures cast in `-SpellSmokeTest`, and all 1996 accepted parity programs cast in `-SpellSmokeCorpus` without a crash. `Spell.Attacker` (console) or `-SpellAttacker` places a turret whose shots are tagged `Attack`; with it, the portal and the dark orb work. **Step 9 started (08.11.):** packaged with `-SkipCook` (23 minutes, nearly all compiling); its spell data matches the repository. Forge test with Gemma 4 12B, game without graphics: 12 of 12 valid, compact output, 1.9–3.3 s per spell with the prompt cached. Artem played it on 08.11. and called Iteration 3 a success; CHANGELOG, spec header and the tag `iteration-3` followed. 
 
 ## Iteration 4: training ground, effects and DSL v0.3.1 (08.–11.11.2026, tag `iteration-4`)
 
@@ -91,13 +91,14 @@ Player's text → local LLM → validator → inventory → interpreter. Choices
 - VRAM: the editor uses about 3 GB; Gemma 3 about 3 GB, Qwen3.5-9B about 6.4 GB, Gemma 4 12B about 7.5 GB, on a 12 GB card. The GPU also has to render the game: 12B next to the packaged game in 1280×720 peaked at 11.9 of 12.3 GB, with system RAM exhausted too (C-37).
 - The game doesn't care which model is loaded. Switch with `start-llama-server.ps1 -Model <file>`.
 
-## Working on this machine
+## The development machine
 
-**Hardware:** RTX 3060 12 GB, 16 GB RAM, Ryzen 5 3600. F: is a slow, old HDD (about 39 GB free on 11.11.), C: an NVMe (about 100 GB free). See the memory notes for the disks.
+**Hardware:** RTX 3060 12 GB, 16 GB RAM, Ryzen 5 3600, Windows 11. The project sits on a slow, old HDD; the system SSD has little room, so models, caches and builds go on the project drive.
 
 **Building C++:** the editor must be closed. Don't use Live Coding (Artem rejected it after a 12-minute stall).
 ```powershell
-& "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" AbilityLabEditor Win64 Development "-Project=F:\Dokumente\bachelor-thesis-project-ue\AbilityLab\AbilityLab.uproject" -WaitMutex
+# from the repository root; the engine path is the Epic Games Launcher's default
+& "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" AbilityLabEditor Win64 Development "-Project=$PWD\AbilityLab\AbilityLab.uproject" -WaitMutex
 ```
 - Takes 15–90 s for changed files, up to about 11 minutes for the whole module. The first build after a commit is slower (C-24). Run it in the background.
 - "Unable to build while Live Coding is active" means the editor or `LiveCodingConsole` is still running.
@@ -106,8 +107,8 @@ Player's text → local LLM → validator → inventory → interpreter. Choices
 **Packaging:** `scripts/package-game.ps1`, editor closed. `-SkipCook` when only C++ or `Content/SpellData` changed: about 1.5 minutes plus any compiling. Stalls, hangs and their fixes: C-36.
 
 **Build settings outside the repo:**
-- `%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfiguration.xml`: XGE off, at most 4 parallel actions, memory limit per action, UBA cache on `F:\UnrealBuildAccelerator`. Without this, builds exhaust the RAM and the pagefile fills up C:.
-- `UE-LocalDataCachePath=F:\UnrealDDC` (user environment variable).
+- `%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfiguration.xml`: XGE off, at most 4 parallel actions, memory limit per action, the UBA cache on the project drive. Without this, builds exhaust the RAM and the pagefile fills up the system drive.
+- The user environment variable `UE-LocalDataCachePath` puts the derived data cache on the project drive too.
 - Still open for Artem: capping or moving the pagefile, a system setting.
 
 **Testing without the editor:** commands in `README.md`, what each test shows in C-23. Results go to `AbilityLab/Saved/Logs/AbilityLab.log`, in a packaged build to `AbilityLab/Saved/Logs/` next to the exe; `-log=<name>` didn't produce a separate file here. To read the test results with `PASS`/`FAIL`, close the game first: the log is rewritten on every start.
@@ -119,7 +120,7 @@ Player's text → local LLM → validator → inventory → interpreter. Choices
 - Avoid `CaptureViewport`: it returns a large base64 image.
 - Skills: `unreal-engine-skills-for-claude-code:unreal-mcp`.
 
-**llama-server:** `powershell -ExecutionPolicy Bypass` was refused by the session's permission check, so start `third_party\llama.cpp\b11669\llama-server.exe` directly with the settings above.
+**llama-server:** where PowerShell scripts can't run (execution policy), start `third_party\llama.cpp\b11669\llama-server.exe` directly with the settings above.
 
 **Models** (`models/`, not in git; `download-models.ps1` and `model-hashes.tsv` are there too):
 

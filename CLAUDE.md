@@ -1,6 +1,6 @@
 # Bachelor thesis: local LLM → Spell DSL → Unreal Engine
 
-**Read `docs/handover.md` first.** It has the current state, how to build and test on this machine, and how Artem likes to work.
+**Read `docs/handover.md` first.** It has the current state, how to build and test on the development machine, and how Artem likes to work.
 
 - Spec of the language: `spell-dsl-v0-handover.md`
 - Open points: `CAVEATS.md` (keep it current)

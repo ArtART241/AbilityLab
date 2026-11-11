@@ -4,7 +4,7 @@
 
 ## Sources
 
-Drake, A. & Dong, H. (2025). *Real-Time World Crafting: Generating Structured Game Behaviors from Natural Language with Large Language Models.* arXiv:2510.16952v1, **preprint**, no venue given. PDF: `F:\Downloads\drake-dong-2025\`. Code, MIT licence: [austin-the-drake/real-time-world-crafting-wordplay-demo](https://github.com/austin-the-drake/real-time-world-crafting-wordplay-demo).
+Drake, A. & Dong, H. (2025). *Real-Time World Crafting: Generating Structured Game Behaviors from Natural Language with Large Language Models.* arXiv:2510.16952v1, **preprint**, no venue given. PDF: [arXiv:2510.16952](https://arxiv.org/abs/2510.16952). Code, MIT licence: [austin-the-drake/real-time-world-crafting-wordplay-demo](https://github.com/austin-the-drake/real-time-world-crafting-wordplay-demo).
 
 What I read:
 - The paper's HTML version, and from the repo the spell prompt (`spellScriptingFewShot.txt`) and parts of the runtime (`obj_spell`). Most of it went through a fetching helper.

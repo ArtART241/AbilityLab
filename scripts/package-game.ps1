@@ -11,9 +11,9 @@
 # The result is <Output>\Windows\AbilityLab.exe. It needs llama-server running next to it, see
 # start-llama-server.ps1; no other part of this repository has to be there.
 param(
-    [string]$Output = "F:\AbilityLabPackaged",
+    [string]$Output = (Join-Path (Split-Path $PSScriptRoot -Parent) "Packaged"),  # inside the repository, ignored by git
     [string]$Config = "Development",
-    [string]$Engine = "C:\Program Files\Epic Games\UE_5.8",
+    [string]$Engine = "C:\Program Files\Epic Games\UE_5.8",  # where the Epic Games Launcher installs UE 5.8 by default
     [switch]$SkipCook
 )
 

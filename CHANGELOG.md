@@ -70,7 +70,7 @@ Choices made for the prototype: `CAVEATS.md` C-35.
 ### Learned
 - **The game's frame rate decides how long a spell takes:** 77 s uncapped, 12 s at 60 fps, 6 s at 30 fps, in one run each, while the frame rate held. That's why the game is now capped at 60, from code, because an ini setting gets overwritten at startup (`CAVEATS.md` C-32). Worth measuring on purpose for FF1.
 - **Played by hand, Gemma 3 4B fizzled on 6 of 7 spells,** against 75 % valid on the dev set. Gemma 4 12B made 12 of 12 simpler descriptions valid, at the limit of VRAM (`CAVEATS.md` C-37).
-- **Packaging needed two fixes for this machine:** IncrediBuild and a `GameFeatureData` rule (`CAVEATS.md` C-36).
+- **Packaging needed two fixes on the development machine:** IncrediBuild and a `GameFeatureData` rule (`CAVEATS.md` C-36).
 - **`FJsonObject` keys are case-insensitive,** so it can't check a program: `{"Name": ...}` would pass as `name`. Hence the validator's own small JSON tree.
 - **Running what models write shows gaps** between what L2 allows and what the interpreter does (`CAVEATS.md` C-34).
 

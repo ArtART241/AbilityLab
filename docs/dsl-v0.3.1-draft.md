@@ -7,7 +7,7 @@ The aim is to remove a few places where the language or the engine pushes a mode
 ## Where the evidence comes from
 
 - **696 constrained outputs** from the v0.3 trial logs: `runs/draft-v03-step2-dev-*`, `draft-v03-trimmed-depth2-*` and `draft-v03-compact-depth2-*`, four models. Checked again with today's validator: 659 valid, 35 `entity_budget`, 2 `no_effect`. The trimmed and compact runs use the same descriptions and seeds, so they aren't independent of each other. **Development data, not a measurement.**
-- **The play logs** of 08.11. and 09.11. in the packaged game (`F:\AbilityLabPackaged\...\Saved\Logs`).
+- **The play logs** of 08.11. and 09.11. from the packaged game (`Saved/Logs` next to the game; not in the repository).
 - **Reading the code.** No model was run for this draft, so every "this should help" below is untested.
 
 ## Overview
