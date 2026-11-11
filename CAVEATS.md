@@ -17,7 +17,7 @@ Known limitations, deferred issues and reminders for the prototype and the thesi
 - **The key** comes from an environment variable (`--api-key-env`, default `OPENAI_API_KEY`) and is never logged. Prompts hold no personal data.
 - **Constrained isn't the same as locally:** APIs take no grammar, so the schema goes as structured output, `strict: false` by default. OpenAI's strict mode accepts no `oneOf` and wants every key required, so our schema would need a converted form for it; `--api-strict` asks for strict mode anyway, and a provider may reject the schema. Whatever a provider enforces, report it; the log records `constraint` per call.
 - **Also differs:** the seed is best effort, prompt caching is the provider's, thinking is `reasoning_effort` and usually comes back as `reasoning_tokens` without text, and the time includes the network. FF1's VRAM and frame rate don't apply.
-- **Before the runs that count:** pick providers and dated model snapshots, agree the baseline with the supervisor (thesis context), and note access dates.
+- **Before the runs that count:** pick providers and dated model snapshots, and note access dates.
 
 ### C-40 – Play test 08.11.: the game doesn't carry out what the spells say
 *Noted 08.11.2026, from Artem's 31 descriptions in the packaged game (log in `F:\AbilityLabPackaged\...\Saved\Logs\AbilityLab.log`).*
