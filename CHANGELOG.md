@@ -106,7 +106,9 @@ Choices made for the prototype: `CAVEATS.md` C-35.
 - **12B in the packaged game: 12 of 12 valid, 1.9–3.3 s per spell** (forge test, no graphics).
 - **Played by Artem (08.11.):** spells work, but are hard to read with debug drawing and no enemy that attacks in the base level. Next: a training ground, then real effects.
 
-## Iteration 4: training ground and effects (in progress, from 08.11.2026)
+## Iteration 4: training ground, effects and DSL v0.3.1 (08.–11.11.2026)
+
+Closed 11.11. with DSL v0.3.1 (next section), tested headless and played by Artem. Tag `iteration-4`.
 
 ### Built
 - Training ground (T to go there and back, R to reset), with shooters that attack the player, dummies, an ally, boxes, crates and a pillar. Over-the-shoulder camera.
@@ -116,11 +118,11 @@ Choices made for the prototype: `CAVEATS.md` C-35.
 ### Learned (development data)
 - **Play test 08.11. (Artem, 31 descriptions, Gemma 4 12B):** by my reading, 16 matched the description, 12 partly, 2 were wrong, and 1 was rejected by the entity budget. The disappointment came mostly from the engine, not the model. Correct wall spells didn't block attacks (wrong collision channel), the player couldn't be hit, and every body looked like the same orb because effects ignore `look`. Details: `CAVEATS.md` C-40.
 
-## DSL v0.3.1: five small fixes before the freeze (11.11.2026)
+### DSL v0.3.1: five small fixes before the freeze (11.11.2026)
 
 **Goal:** remove places where the language or the engine pushed a model into a wrong spell, without adding concepts. Found in a review of the v0.3 trial logs and the play tests; proposal, Artem's decisions and results: `docs/dsl-v0.3.1-draft.md`.
 
-### Changes to the DSL and the engine, and why
+#### Changes to the DSL and the engine, and why
 | Change | Why |
 |---|---|
 | `forward` can be written as a body's `direction`; the canonical form drops it | Under the grammar, a model that started writing `direction` could only finish with `up` or `down`: 27 of 34 directions in the trial logs were `up` |
@@ -130,12 +132,12 @@ Choices made for the prototype: `CAVEATS.md` C-35.
 | Bodies at `aim_point` don't follow it; `follows_anchor` means "moves with the caster", and the canonical form drops it where it does nothing | A wall "where I'm aiming" slid along with the crosshair in 6 of 12 attempts |
 | A seventh few-shot example, `firefly_lullaby` | Orbiting spells never came out right. Artem's condition: as far from the test spells as possible, so they test composing rather than recall. It circles the aim point, reacts to creatures and puts them to sleep |
 
-### Built
+#### Built
 - Tests: a small GBNF matcher checks that the grammar can write every fixture, key order included. It showed that `elden_sorcery6` could never have been produced under the old order.
 - The game logs the potential body count with every accepted spell, and a capped body with the reason.
 - `-SpellSmokeCorpus` clears leftover bodies at half the budget, so later programs still get created.
 
-### Learned (development data)
+#### Learned (development data)
 - **First run through `harness.run`** (four models, constrained, 3 seeds, 35 descriptions): 97–100 % valid, 1.3–4.8 s median per spell. In the engine, all 2063 accepted parity programs cast without a crash, and the cap fired 14 times.
 - **On the depth-2 set, where only v0.3.1 differs:** Gemma 3 4B wrote `up` 13 times before and never now; triggers with their own filter rose from 17 to 48 across the four models; filters stranded on an effect fell from 12 to 1. Validity and time didn't change.
 - **The distant example transfers only partly:** Gemma 4 E4B and 12B now build the orbiting daggers as intended (3 of 3 each, before 0), with `Enemy` and `damage` instead of the example's creatures and sleep. No model uses the pattern on the swords or the Elden Ring orbit spells, and the small models don't use it at all.
