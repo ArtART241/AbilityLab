@@ -18,6 +18,8 @@ Every body has a `type`. Every body but `self` can have `look?`: what it looks l
 
 `on_hit` fires when it hits something. `on_stop` when it stops at one of `when`. `on_expire` when its time or range runs out. `on_near` when something comes within `range`. `on_enter` when something enters the zone. `on_recast` when the player casts again.
 
+`follows_anchor: true` makes the body move with the caster. It works only with the anchors `caster` and `wand_tip`; a body at `aim_point` stays where it appeared.
+
 ## Targets
 
 Every effect has a `target`, one of:

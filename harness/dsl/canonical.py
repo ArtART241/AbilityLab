@@ -9,8 +9,10 @@ comparisons count real differences only. Removed differences:
 - empty objects such as `"offset": {}`: they mean the same as left out (v0.2's empty_object rule)
 
 v0.3 has no defaults to fill in: a left-out field can only be written one way, by leaving it out.
-The one exception since v0.3.1 is a body's `direction: forward`, which means the same as no
-direction and is dropped.
+Since v0.3.1, two fields that are written out but change nothing are dropped: a body's
+`direction: forward`, which means the same as no direction, and `follows_anchor` on a body whose
+anchor isn't `caster` or `wand_tip`, because the engine only follows those (`this`, `nearest` and
+`aim_point` are where something was when the body appeared).
 
 mask_numbers=True turns every number into "#", which leaves the structure of a program. That is
 the basis for "same structure, different parameters" (FF2).
@@ -28,6 +30,7 @@ import json
 from typing import Any
 
 NUMBER_MASK = "#"
+FOLLOWED_ANCHORS = ("caster", "wand_tip")  # the engine follows only these (SpellBody.cpp, v0.3.1)
 DECIMALS = 2
 
 
@@ -57,11 +60,13 @@ def _drop_empty_objects(value: Any) -> Any:
 
 
 def _drop_neutral(value: Any) -> Any:
-    """Drops fields that are written out but change nothing: a body's `direction: forward`."""
+    """Drops fields that are written out but change nothing (see the module's docstring)."""
     if isinstance(value, dict):
         is_body = "type" in value
+        anchor = value.get("at", {}).get("anchor") if is_body and isinstance(value.get("at"), dict) else None
         return {k: _drop_neutral(v) for k, v in value.items()
-                if not (is_body and k == "direction" and v == "forward")}
+                if not (is_body and k == "direction" and v == "forward")
+                and not (is_body and k == "follows_anchor" and anchor not in FOLLOWED_ANCHORS)}
     if isinstance(value, list):
         return [_drop_neutral(v) for v in value]
     return value

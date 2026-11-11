@@ -125,3 +125,18 @@ def test_direction_forward_means_no_direction():
     upward = copy.deepcopy(program)
     upward["body"]["direction"] = "up"
     assert canonical(upward) != canonical(program)
+
+
+def test_follows_anchor_counts_only_where_the_engine_follows():
+    # v0.3.1: a body at aim_point, this or nearest stays where it appeared, flag or not
+    wall = load("ice_wall")
+    assert wall["body"]["at"]["anchor"] == "aim_point"
+    flagged = copy.deepcopy(wall)
+    flagged["body"]["follows_anchor"] = True
+    assert validate_program(flagged).valid
+    assert canonical(flagged) == canonical(wall)
+    shield = load("protego")
+    assert shield["body"]["at"]["anchor"] == "caster" and shield["body"]["follows_anchor"] is True
+    still = copy.deepcopy(shield)
+    del still["body"]["follows_anchor"]
+    assert canonical(still) != canonical(shield)
