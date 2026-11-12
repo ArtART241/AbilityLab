@@ -38,6 +38,7 @@ results/smoke/
 .vsconfig
 
 runs/
+experiments/runs/
 
 # Fab content: licensed for use, not for redistribution (docs/findings/vfx-sources.md)
 AbilityLab/Content/NiagaraExamples/
