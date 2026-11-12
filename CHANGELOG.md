@@ -158,3 +158,9 @@ Details: `docs/findings/qwen3.5-and-thinking.md`.
 ## DSL freeze (11.11.2026, tag `dsl-v0.3.1`)
 
 The language, the prompt (seven few-shot examples) and the sampling settings are fixed for the experiments. Last changes before the freeze, decided by Artem: the prompt says that `on_near` fires once; `burst` stays; barriers keep `blocks: spells` and `zones` as a reported limitation. The spec was rewritten for v0.3.1 as `docs/spell-dsl-spec.md`. For FF1, the game now logs the model, timings and frame times per spell (`Saved/SpellMeasurements.csv`), and `scripts/log-gpu.ps1` logs the GPU.
+
+## After the freeze: measurement tooling (12.11.2026)
+
+Nothing here touches the language or the prompt.
+- **Experiment plan** `experiments/plan.md`, a draft for Artem to decide.
+- **`scripts/log-gpu.ps1` logs RAM too**, for FF1 as the exposé promises it: the system's RAM in use, and the working set, peak working set and private memory of llama-server and the game, in `<base>-ram.csv` next to `<base>-gpu.csv`. `-DurationSeconds` ends it without Ctrl+C. nvidia-smi's output now goes through a pipe, because its own file output lost the buffered lines when it was stopped.

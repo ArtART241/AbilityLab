@@ -75,7 +75,7 @@ Good pieces for Artem to write himself (C++, small): step 4, step 8, and one of 
 Player's text → local LLM → validator → inventory → interpreter. Choices made for it: `CAVEATS.md` C-35.
 
 **On the UE side** (`AbilityLab/Source/AbilityLab/Spells/`):
-- `SpellForgeSubsystem` connects everything: altar, HUD, keys 1–5, the frame cap, and the test modes `-SpellForgeTest` and `-SpellUiTest`. For FF1 it writes one row per spell to `Saved/SpellMeasurements.csv` (model, timings, verdict, frame cap, frame times from `SpellFrameStats`); `scripts/log-gpu.ps1` logs the GPU next to it.
+- `SpellForgeSubsystem` connects everything: altar, HUD, keys 1–5, the frame cap, and the test modes `-SpellForgeTest` and `-SpellUiTest`. For FF1 it writes one row per spell to `Saved/SpellMeasurements.csv` (model, timings, verdict, frame cap, frame times from `SpellFrameStats`); `scripts/log-gpu.ps1` logs the GPU and the RAM next to it.
 - `SpellLlmClient`: asynchronous HTTP to llama-server, streaming, constrained decoding. Address: `-SpellLlmUrl=`, default `http://127.0.0.1:8080`.
 - `SpellValidator*`, `SpellJson`: L0–L3 in C++, a port of `harness/dsl` that reads the generated schema. **Any rule change has to go into both** (C-33). `SpellJson` exists because `FJsonObject` keys are case-insensitive.
 - `SpellInventory`: five slots; a new spell takes the oldest's slot. `SpellAltar`, `SSpellHud` (plain Slate).
