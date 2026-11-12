@@ -1,6 +1,6 @@
 # Experiment plan
 
-*Draft of 12.11.2026, for Artem to decide. Nothing has run yet. Everything marked **open** is a decision; the rest is a proposal that follows from the research questions and the development runs. Once it's decided, the plan is frozen with a tag (`prereg-v1`) before the first run that counts.*
+*Draft of 12.11.2026, for Artem to decide. Nothing has run yet. Everything marked **open** is a decision, tracked in `decisions.md`; the rest is a proposal that follows from the research questions and the development runs. Once it's decided, the plan is frozen with a tag (`prereg-v1`) before the first run that counts.*
 
 ## What is fixed
 
@@ -63,21 +63,6 @@ Times are estimated from the development runs (11.11.: 1.4–4.8 s median per ca
 
 **Statistics** (proposal): proportions with Wilson intervals; free against constrained paired per description and seed (McNemar); times and distances with medians and a rank test between models; FF2 per description, then averaged. Everything per complexity level as well as overall.
 
-## What has to be built before the runs
+## Decisions and to-dos
 
-1. **Checklist scoring** in the harness, once the rule kinds are settled.
-2. **An unattended in-game run for E5:** today `-SpellForgeTest` uses a fixed list. It needs the descriptions from a file, a number of repetitions, a pause between spells, and the frame cap from the command line.
-3. **A runner for E1–E4** that goes through the matrix (starting and stopping the server per model) and writes the logs into `experiments/runs/<experiment>/`, kept out of git like `runs/`.
-4. **The analysis script** that turns the logs into the tables above.
-
-## Open decisions
-
-| | Question | Proposal |
-|---|---|---|
-| 1 | Hypotheses and thresholds, written down before the runs (`prereg-v1`) | e.g. "constrained decoding raises L1 validity by at least 20 points on every model"; to be worded together |
-| 2 | Temperatures for E2 | 0 and 1.0 |
-| 3 | Repetitions | 10 in E1, E2, E4; 5 in E3; 3 in E5 |
-| 4 | Hosted models for E4 | two, from different providers; a dated snapshot each |
-| 5 | E5: fullscreen or windowed at 1080p, and which frame caps | fullscreen; 30, 60 and uncapped |
-| 6 | Nemotron in E1 | keep |
-| 7 | How the checklist rules are written | a few rule kinds, as in the example |
+What is decided, what is still open (with a recommendation each) and what has to be built before the runs is tracked in `experiments/decisions.md`, together with the deviations from the exposé.

@@ -12,6 +12,7 @@ Status: **Spell DSL v0.3.1, Iteration 4** (tag `iteration-4`, 11.11.2026). Vocab
 | `docs/handover.md` | State of the project, and how to build and test it on the development machine |
 | `CAVEATS.md` | Known limitations and open points |
 | `experiments/plan.md` | What the experiments test, with which models and settings, and how often (draft) |
+| `experiments/decisions.md` | What of the plan is decided, what is open, and what is left to do |
 | `docs/findings/` | Observations: the first run, four models compared, our DSL against Drake & Dong (2025), Elden Ring-style spells |
 
 ## Layout

@@ -13,7 +13,7 @@ Known limitations, deferred issues and reminders for the prototype and the thesi
 ### C-43 – Before the experiments: open points of the study design
 *Noted 11.11.2026, collected from C-29, C-37 and C-38 when they were resolved*
 
-Not about the language, so they don't block the DSL freeze, but each has to be settled before the runs that count. **The proposal for each is in `experiments/plan.md` (12.11.).**
+Not about the language, so they don't block the DSL freeze, but each has to be settled before the runs that count. **Tracked since 12.11. in `experiments/decisions.md`** (open decisions with a recommendation each, and the to-dos).
 - **Fidelity:** validity is 97–100 % under constrained decoding on all five models, so it no longer tells models apart. The evaluation corpus needs reference programs or a checklist of what each spell must contain (C-27).
 - **Temperature** has been 0.7 since the start and was never varied. Identity across three seeds is 33–64 % per model (11.11.), so FF2's result depends on it. Decide whether it's fixed or a factor.
 - **Models for FF3:** family seems to matter at least as much as size. Five are tried: Gemma 3 4B, Gemma 4 E4B and 12B, Nemotron 3 Nano 4B, Qwen3.5-9B. A size series within one family isolates size better.
