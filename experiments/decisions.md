@@ -1,6 +1,6 @@
 # Experiments: decisions, open points, to-dos
 
-*The one place where the state of the study design is kept, so nothing lives only in a chat. `plan.md` describes the design; this file says what of it is decided, what is still open, and what is left to do. When something is decided, it moves from "Open" to "Decided" with the date and the reason. Last updated 12.11.2026.*
+*The one place where the state of the study design is kept, so nothing lives only in a chat. `plan.md` describes the design; this file says what of it is decided, what is still open, and what is left to do. When something is decided, it moves from "Open" to "Decided" with the date and the reason. Last updated 06.12.2026.*
 
 ## Open decisions
 
@@ -8,8 +8,8 @@ Roughly in the order they block other work.
 
 | # | Question | Options | Recommendation | Blocks |
 |---|---|---|---|---|
-| O1 | **How fit to the description (fidelity) is measured** | (a) checklist only; (b) a reference program per description *and* a checklist, as the exposé promised the reference | (b): the checklist is the main measure; TED to the reference is reported next to it. The reference also proves each description can be built in v0.3.1, and comparing the two shows how often valid alternatives occur | the corpus, the scoring |
-| O2 | How the checklist rules are written | free text; a few rule kinds (body, element, effect with target, state, spawn, event) | a few rule kinds, so a script can check them | the scoring |
+| O1 | **How fit to the description (fidelity) is measured** | (a) checklist only; (b) a reference program per description *and* a checklist, as the exposé promised the reference | *Updated 06.12.:* the checklist is the fidelity measure. A reference program per description is kept, but as a **test of the description and its checklist** (it must pass the validator and score 1.0), and TED to it only as a short side result showing why it wasn't used (see the push-beam example in the notes). Plus a **hand-rated sample** (about 60 outputs, rated blind) to show that the checklist agrees with a human | the corpus, the scoring |
+| O2 | How the checklist rules are written, and how they're scored | free text; a few rule kinds (body, element, effect with target, state, spawn, event); a Python function per description | a few rule kinds in JSON, each allowing alternatives ("ray or projectile"). Main score per output: **fits** (every `must` met, no `must_not`), yes or no; the share of `must` items met next to it | the scoring |
 | O3 | **Hypotheses and thresholds**, written down before the runs. The exposé promises "vorab festgelegte Schwellen für Latenz, Bildrate und Gültigkeit" | to be worded together | e.g. "constrained decoding raises L1 validity by at least 20 points on every model", plus a latency and a frame-rate threshold | `prereg-v1` |
 | O4 | Temperature | fixed 0.7 in E1, and E2 varies it (0 and 1.0); or fixed everywhere | 0.7 in E1, 0 and 1.0 in E2. Temperature 0 also answers the exposé's question whether a fixed seed reproduces locally | E2 |
 | O5 | Repetitions | | 10 in E1, E2, E4; 5 in E3; 3 in E5 | run time |
@@ -18,7 +18,7 @@ Roughly in the order they block other work.
 | O8 | E5: fullscreen or windowed at 1080p, which frame caps | | fullscreen; 30, 60 and uncapped | E5 |
 | O9 | E5: start llama-server with `--no-mmap`? | with mmap the server's working set includes pages of the model file, so its RAM figure looks higher than it is | yes for E5; the `private` column shows the real use either way | E5 |
 | O10 | Log shared GPU memory (VRAM that Windows moves into system RAM when the card is full)? | nvidia-smi doesn't show it; Windows performance counters do | yes, mainly for Gemma 4 12B next to the game | E5 |
-| O11 | How the three complexity levels are weighted | equal; by what real players type (unknown, C-37) | report every result per level and overall, unweighted; name the open weighting as a limitation | analysis |
+| O11 | How the three complexity levels are defined and weighted | equal; by what real players type (unknown, C-37) | *Updated 06.12.:* define each level by the structure of the reference program, so the assignment is checkable (1: one body, at most two effects, no lasting body; 2: several effects, a filter, a state or a lasting body; 3: a spawn or a timed event). Report every result per level and overall, unweighted; name the open weighting as a limitation | the corpus, the analysis |
 
 ## Decided
 
@@ -63,5 +63,6 @@ Things that came up and belong somewhere in the text.
 - **Results:** validity under constrained decoding is 97–100 % on all five models in development, so it doesn't separate them; that's why fidelity is measured (C-27).
 - **Results:** the numbers gap in one sentence. **Discussion:** with a cost or mana reference, the numbers could be judged against something (future work).
 - **Method:** why a checklist instead of only a reference program. Code generation research moved from comparing to one reference solution to running tests against the code, for the same reason (the Codex/HumanEval paper, Chen et al., 2021; check the citation before using it).
+- **Method, the push-beam example (development runs, 11.11.):** for "A beam that shoves whatever it touches away from me", 12 of 18 constrained outputs were a `ray` and 6 a `projectile`, even though the description says "beam". Against a hand-written reference (a ray pushing the subject away), the tree edit distance (numbers masked, presentation stripped) is 2 for Qwen's correct projectile, 3 for Nemotron's ray that pushes everything within 3 m, 8 for Gemma 3's ray with an extra `remove_state levitating`, and **1 for a wrong program that pulls toward the caster**. The distance to a single reference ranks the wrong spell as the closest; the checklist gives it 0. Strong argument for the checklist; also shows that even level-1 descriptions have several valid programs.
 - **Method/limits:** the few-shot examples shape the answers (C-29); the results depend on this DSL (the threat to validity Artem raised on 07.11.); development runs shaped the DSL and are not measurements.
 - **FF1 method:** with mmap, llama-server's working set includes the mapped model file; the private memory is the honest figure (O9).
