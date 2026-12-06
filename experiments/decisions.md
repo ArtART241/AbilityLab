@@ -9,9 +9,9 @@ Roughly in the order they block other work.
 | # | Question | Options | Recommendation | Blocks |
 |---|---|---|---|---|
 | O3 | **Hypotheses and thresholds**, written down before the runs. The exposé promises "vorab festgelegte Schwellen für Latenz, Bildrate und Gültigkeit" | to be worded together | e.g. "constrained decoding raises L1 validity by at least 20 points on every model", plus a latency and a frame-rate threshold | `prereg-v1` |
-| O8 | E5: fullscreen or windowed at 1080p, which frame caps | | fullscreen; 30, 60 and uncapped | E5 |
-| O9 | E5: start llama-server with `--no-mmap`? | with mmap the server's working set includes pages of the model file, so its RAM figure looks higher than it is | yes for E5; the `private` column shows the real use either way | E5 |
-| O10 | Log shared GPU memory (VRAM that Windows moves into system RAM when the card is full)? | nvidia-smi doesn't show it; Windows performance counters do | yes, mainly for Gemma 4 12B next to the game | E5 |
+| O8 | E5: window mode at 1920×1080, which frame caps | exclusive fullscreen; borderless ("windowed fullscreen"); frame caps 30, 60, uncapped | *Updated 06.12.:* borderless fullscreen at 1920×1080, set on the command line and recorded; VSync off so the cap is the only limit; caps 30, 60 and uncapped. Started at the machine, and **no remote connection during the run** (a remote session changes resolution and adds GPU work, see the 12.11. session) | E5 |
+| O9 | Start llama-server with `--no-mmap`? | with mmap the server's working set includes pages of the model file, so its RAM figure looks higher than it is | *Updated 06.12.:* yes, for **all** runs (E1–E5), so there is one server setup; check once that every model loads with it next to the game (16 GB RAM) | E5, the server script |
+| O10 | Log shared GPU memory (VRAM that Windows moves into system RAM when the card is full)? | nvidia-smi doesn't show it; Windows performance counters do (`GPU Process Memory`, available on this machine; one sample takes about 1 s) | *Updated 06.12.:* yes, per process (llama-server, the game), once a second in a background job of `log-gpu.ps1`, into a third file. Record the driver's CUDA system-memory fallback setting as found, without changing it | E5 |
 
 ## Decided
 
