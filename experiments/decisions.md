@@ -4,7 +4,9 @@
 
 ## Open decisions
 
-None since 07.12.2026. A new one gets a table row here: number, question, options, recommendation, what it blocks.
+| # | Question | Options | Recommendation | Blocks |
+|---|---|---|---|---|
+| O12 | Do the checklists check numbers the description names ("for five seconds")? | no; yes, with a tolerance (e.g. within ±50 %) | no, by default: numbers are treated separately for FF2, the prompt gives no reference for them, and a tolerance would be another judgement call. Where a number is the point of the spell ("a tiny" vs. "a huge" explosion), a rule can still say so | the checklists |
 
 ## Decided
 
