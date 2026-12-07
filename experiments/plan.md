@@ -61,7 +61,7 @@ Times are estimated from the development runs (11.11.: 1.4–4.8 s median per ca
 | Frame rate and frame times (p50, p95, p99, slowest, frames slower than 33 ms) while building and while idle | `Saved/SpellMeasurements.csv` | FF1 |
 | VRAM, GPU load, clock, power; RAM of the system, llama-server and the game (current and peak) | `scripts/log-gpu.ps1` | FF1 |
 
-**Statistics** (proposal): proportions with Wilson intervals; free against constrained paired per description and seed (McNemar); times and distances with medians and a rank test between models; FF2 per description, then averaged. Everything per complexity level as well as overall.
+**Statistics** (proposal): proportions with Wilson intervals; free against constrained paired per description and seed (McNemar); times and distances with medians and a rank test between models; FF2 per description, then averaged. Everything per complexity level as well as overall. **Decided 07.12.:** the thresholds T1–T5, the hypotheses H1–H5 and their tests are in `decisions.md` (O3).
 
 ## Decisions and to-dos
 
