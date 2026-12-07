@@ -1,0 +1,53 @@
+{
+  "_about": "What harness.experiment runs: every experiment as models x decoding modes x temperatures, each description `reps` times with seed base_seed + repetition. Decided in decisions.md (O4-O9). Frozen with prereg-v1.",
+  "descriptions": "experiments/corpus/descriptions.jsonl",
+  "base_seed": 42,
+  "server": {
+    "build": "b11669",
+    "context": 8192,
+    "args": ["--n-gpu-layers", "99", "--parallel", "1", "--jinja", "--load-mode", "none", "--host", "127.0.0.1"],
+    "port": 8080
+  },
+  "experiments": {
+    "E1": {
+      "about": "FF2, FF3: every model in both decoding modes at the study's temperature",
+      "models": ["gemma-3-4b-it-Q4_K_M.gguf", "gemma-4-E4B_q4_0-it.gguf", "gemma-4-12b-it-qat-q4_0.gguf",
+                 "Qwen3.5-9B-Q4_K_M.gguf", "NVIDIA-Nemotron3-Nano-4B-Q4_K_M.gguf"],
+      "modes": ["free", "constrained"],
+      "temperatures": [0.7],
+      "reps": 10
+    },
+    "E1-rerun": {
+      "about": "O4: one model's constrained E1 block again with the same seeds; does a fixed seed reproduce?",
+      "models": ["Qwen3.5-9B-Q4_K_M.gguf"],
+      "modes": ["constrained"],
+      "temperatures": [0.7],
+      "reps": 10
+    },
+    "E2": {
+      "about": "FF2: temperature 0 and 1.0 (0.7 is in E1)",
+      "models": ["gemma-3-4b-it-Q4_K_M.gguf", "Qwen3.5-9B-Q4_K_M.gguf", "gemma-4-12b-it-qat-q4_0.gguf"],
+      "modes": ["constrained"],
+      "temperatures": [0, 1.0],
+      "reps": 10
+    },
+    "E3": {
+      "about": "side question: Qwen3.5-9B with thinking",
+      "models": ["Qwen3.5-9B-Q4_K_M.gguf"],
+      "modes": ["free", "constrained"],
+      "temperatures": [0.7],
+      "reps": 5,
+      "thinking": true
+    },
+    "E4": {
+      "about": "upper bound: two hosted models, free mode only (O7). Fill in url and model once API access exists.",
+      "api": [
+        {"name": "gpt-6.2-sol", "url": null, "model": null, "key_env": "OPENAI_API_KEY"},
+        {"name": "gemini-4-neon", "url": null, "model": null, "key_env": "OPENAI_API_KEY"}
+      ],
+      "modes": ["free"],
+      "temperatures": [0.7],
+      "reps": 10
+    }
+  }
+}

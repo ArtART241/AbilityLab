@@ -13,6 +13,8 @@ Status: **Spell DSL v0.3.1, Iteration 4** (tag `iteration-4`, 11.11.2026). Vocab
 | `CAVEATS.md` | Known limitations and open points |
 | `experiments/plan.md` | What the experiments test, with which models and settings, and how often (draft) |
 | `experiments/decisions.md` | What of the plan is decided, what is open, and what is left to do |
+| `experiments/matrix.json`, `harness/experiment.py` | The experiments as models × modes × temperatures, and the runner that works through them unattended: `plan`, `run` (resumes after a crash), `run --smoke`, `status` |
+| `experiments/corpus/` | The evaluation corpus and how to write it |
 | `docs/findings/` | Observations: the first run, four models compared, our DSL against Drake & Dong (2025), Elden Ring-style spells |
 
 ## Layout
