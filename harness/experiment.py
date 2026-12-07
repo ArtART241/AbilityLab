@@ -333,12 +333,15 @@ def environment(matrix_path: Path, descriptions_path: Path) -> dict:
 
 def run_experiments(names: list[str], matrix_path: Path, descriptions_path: Path | None, smoke: bool, use_server: bool) -> int:
     matrix = load_matrix(matrix_path)
-    descriptions_path = descriptions_path or ROOT / matrix["descriptions"]
+    corpus = ROOT / matrix["descriptions"]
+    trial = descriptions_path is not None and descriptions_path.resolve() != corpus.resolve()
+    descriptions_path = descriptions_path or corpus
     descriptions = load_descriptions(descriptions_path)
     if not descriptions:
         print(f"no descriptions in {descriptions_path}", file=sys.stderr)
         return 2
-    runs = RUNS / "smoke" if smoke else RUNS
+    # other descriptions than the corpus never mix with the study's results
+    runs = RUNS / "smoke" if smoke else RUNS / "trial" if trial else RUNS
     runs.mkdir(parents=True, exist_ok=True)
 
     cells = [cell for name in names for cell in cells_of(matrix, name)]
@@ -357,6 +360,11 @@ def run_experiments(names: list[str], matrix_path: Path, descriptions_path: Path
         env_path = runs / name / "environment.json"
         env_path.parent.mkdir(parents=True, exist_ok=True)
         sessions = json.loads(env_path.read_text(encoding="utf-8")) if env_path.is_file() else []
+        changed = [key for key in ("descriptions_sha256", "matrix_sha256") if sessions and sessions[-1].get(key) != env[key]]
+        if changed:
+            warning = f"{name}: {' and '.join(k.split('_')[0] for k in changed)} changed since the last session; its results may mix two versions"
+            monitor.warnings.append(warning)
+            monitor.log("WARNING " + warning)
         env_path.write_text(json.dumps(sessions + [env], indent=2), encoding="utf-8")
     monitor.log(f"session: {' '.join(names)}{' (smoke)' if smoke else ''}, {total} calls to do, commit {str(env['commit'])[:7]}"
                 f"{'' if env['tree_clean'] else ', uncommitted changes'}{'' if env['prereg_tag'] else ', no prereg-v1 tag yet'}")
@@ -429,14 +437,16 @@ def run_experiments(names: list[str], matrix_path: Path, descriptions_path: Path
 
 def plan(names: list[str], matrix_path: Path, descriptions_path: Path | None) -> int:
     matrix = load_matrix(matrix_path)
-    descriptions_path = descriptions_path or ROOT / matrix["descriptions"]
+    corpus = ROOT / matrix["descriptions"]
+    runs = RUNS / "trial" if descriptions_path is not None and descriptions_path.resolve() != corpus.resolve() else RUNS
+    descriptions_path = descriptions_path or corpus
     count = len(load_descriptions(descriptions_path)) if descriptions_path.is_file() else 0
     grand = 0
     for name in names:
         print(f"{name}: {matrix['experiments'][name].get('about', '')}")
         for cell in cells_of(matrix, name):
             calls = count * cell.reps
-            done = len(done_calls(cell.path(RUNS)))
+            done = len(done_calls(cell.path(runs)))
             ready = "" if not cell.api or (cell.api.get("url") and cell.api.get("model")) else "  (no url/model yet)"
             print(f"  {cell.id:<62} {done:>4}/{calls:<4}{ready}")
             grand += calls - done

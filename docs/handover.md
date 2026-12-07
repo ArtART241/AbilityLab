@@ -25,6 +25,7 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 | `docs/findings/elden-ring-vocabulary-breakdown.md` | Artem's Elden Ring-style spells broken into vocabulary, and whether v0.3 holds |
 | `experiments/plan.md` | The experiment plan: E1–E5, the corpus, the measures (draft of 12.11.) |
 | `experiments/matrix.json`, `harness/experiment.py` | The experiment runner (07.12.): starts and stops llama-server per model, writes `experiments/runs/<experiment>/<cell>.jsonl`, resumes where it stopped, monitoring in `experiments/runs/status.json` and `runner.log`. `python -m harness.experiment plan|run|status [E1 E2 …] [--smoke]` |
+| `scripts/run-experiments.ps1` | How Artem starts the overnight run: from its own PowerShell window, then close Claude Desktop. Checks, smoke test, real run, keeps Windows awake; started again, it continues where it stopped |
 | `experiments/decisions.md` | **The state of the study design:** open decisions, what was decided and why, the deviations from the exposé, the to-dos before the runs, notes for the thesis text. Keep it current |
 | `README.md` | Setup and commands |
 

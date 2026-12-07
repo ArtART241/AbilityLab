@@ -131,5 +131,22 @@ def test_a_server_that_wont_start_skips_its_cells_once(tmp_path, monkeypatch):
     code = experiment.run_experiments(["E1"], experiment.MATRIX, descriptions, smoke=False, use_server=True)
     assert code == 1
     assert len(starts) == 5  # one try per model, not one per cell
-    status = json.loads((tmp_path / "runs" / "status.json").read_text(encoding="utf-8"))
+    status = json.loads((tmp_path / "runs" / "trial" / "status.json").read_text(encoding="utf-8"))  # not the corpus: a trial
     assert len(status["cells_given_up"]) == 10
+
+
+def test_other_descriptions_go_to_a_trial_folder_and_a_changed_corpus_is_flagged(tmp_path, monkeypatch):
+    descriptions = tmp_path / "d.jsonl"
+    descriptions.write_text(json.dumps(DESCRIPTIONS[0]), encoding="utf-8")
+    monkeypatch.setattr(experiment, "RUNS", tmp_path / "runs")
+    monkeypatch.setattr(experiment, "LlamaServerBackend", lambda *a: Backend())
+    env = {"commit": "x", "tree_clean": True, "prereg_tag": True, "descriptions_sha256": "one", "matrix_sha256": "m"}
+    monkeypatch.setattr(experiment, "environment", lambda m, d: dict(env))
+    assert experiment.run_experiments(["E1-rerun"], experiment.MATRIX, descriptions, smoke=False, use_server=False) == 0
+    assert (tmp_path / "runs" / "trial" / "E1-rerun").is_dir()
+    assert not (tmp_path / "runs" / "E1-rerun").exists()
+
+    env["descriptions_sha256"] = "two"
+    experiment.run_experiments(["E1-rerun"], experiment.MATRIX, descriptions, smoke=False, use_server=False)
+    status = json.loads((tmp_path / "runs" / "trial" / "status.json").read_text(encoding="utf-8"))
+    assert any("descriptions changed" in w for w in status["warnings"])

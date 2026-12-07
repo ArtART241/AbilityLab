@@ -15,6 +15,7 @@ Status: **Spell DSL v0.3.1, Iteration 4** (tag `iteration-4`, 11.11.2026). Vocab
 | `experiments/decisions.md` | What of the plan is decided, what is open, and what is left to do |
 | `experiments/matrix.json`, `harness/experiment.py` | The experiments as models × modes × temperatures, and the runner that works through them unattended: `plan`, `run` (resumes after a crash), `run --smoke`, `status` |
 | `experiments/corpus/` | The evaluation corpus and how to write it |
+| `scripts/run-experiments.ps1` | The overnight run in one command: checks, a smoke test, then E1, E1-rerun, E2, E3; keeps Windows awake; `-Status` afterwards |
 | `docs/findings/` | Observations: the first run, four models compared, our DSL against Drake & Dong (2025), Elden Ring-style spells |
 
 ## Layout
