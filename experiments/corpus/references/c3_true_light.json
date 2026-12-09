@@ -1,0 +1,35 @@
+{
+  "name": "True Light",
+  "style": {
+    "element": "light",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 6,
+    "gravity": 0,
+    "lifetime": 3,
+    "look": "sphere",
+    "light": {
+      "color": "#FFFFFF",
+      "intensity": "high",
+      "radius": 12
+    },
+    "on_after": {
+      "time": 2,
+      "do": [
+        {
+          "effect": "remove_state",
+          "target": {
+            "select": "area",
+            "radius": 10
+          },
+          "state": "invisible"
+        }
+      ]
+    }
+  }
+}

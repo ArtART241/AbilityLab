@@ -1,0 +1,41 @@
+{
+  "name": "Dynamite",
+  "style": {
+    "element": "fire",
+    "vfx": "sparks"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 15,
+    "gravity": 1,
+    "lifetime": 3,
+    "look": "column",
+    "on_stop": {
+      "when": [
+        "impact"
+      ]
+    },
+    "on_expire": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "area",
+          "radius": 5
+        },
+        "amount": 50
+      },
+      {
+        "effect": "impulse",
+        "target": {
+          "select": "area",
+          "radius": 5
+        },
+        "direction": "outward",
+        "strength": 12
+      }
+    ]
+  }
+}

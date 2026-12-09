@@ -1,0 +1,41 @@
+{
+  "name": "Rainfall",
+  "style": {
+    "element": "water"
+  },
+  "body": {
+    "type": "zone",
+    "at": {
+      "anchor": "caster",
+      "offset": {
+        "forward": 5
+      }
+    },
+    "shape": {
+      "kind": "disc",
+      "radius": 5
+    },
+    "duration": 8,
+    "look": "cloud",
+    "on_every": {
+      "interval": 0.5,
+      "do": [
+        {
+          "effect": "apply_state",
+          "target": {
+            "select": "occupants"
+          },
+          "state": "wet",
+          "duration": 5
+        },
+        {
+          "effect": "remove_state",
+          "target": {
+            "select": "occupants"
+          },
+          "state": "burning"
+        }
+      ]
+    }
+  }
+}

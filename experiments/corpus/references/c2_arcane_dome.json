@@ -1,0 +1,22 @@
+{
+  "name": "Arcane Dome",
+  "style": {
+    "element": "arcane"
+  },
+  "body": {
+    "type": "barrier",
+    "at": {
+      "anchor": "caster"
+    },
+    "shape": {
+      "kind": "sphere",
+      "radius": 4
+    },
+    "lifetime": 10,
+    "blocks": [
+      "projectiles",
+      "spells"
+    ],
+    "look": "bubble"
+  }
+}

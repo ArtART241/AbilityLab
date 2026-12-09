@@ -1,0 +1,45 @@
+{
+  "name": "Fire Trail",
+  "style": {
+    "element": "fire"
+  },
+  "body": {
+    "type": "orb",
+    "at": {
+      "anchor": "caster"
+    },
+    "lifetime": 5,
+    "follows_anchor": true,
+    "on_every": {
+      "interval": 0.3,
+      "do": [
+        {
+          "spawn": {
+            "type": "zone",
+            "at": {
+              "anchor": "this"
+            },
+            "shape": {
+              "kind": "disc",
+              "radius": 1
+            },
+            "duration": 4,
+            "on_every": {
+              "interval": 0.5,
+              "do": [
+                {
+                  "effect": "apply_state",
+                  "target": {
+                    "select": "occupants"
+                  },
+                  "state": "burning",
+                  "duration": 3
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

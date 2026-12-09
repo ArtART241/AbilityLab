@@ -1,0 +1,50 @@
+{
+  "name": "Shadow Step",
+  "style": {
+    "element": "wind"
+  },
+  "body": {
+    "type": "orb",
+    "at": {
+      "anchor": "nearest",
+      "range": 15,
+      "filter": {
+        "tags": [
+          "Enemy"
+        ]
+      },
+      "offset": {
+        "forward": -2
+      }
+    },
+    "lifetime": 1,
+    "on_start": [
+      {
+        "effect": "teleport",
+        "target": {
+          "select": "caster"
+        },
+        "to": "this"
+      }
+    ],
+    "on_after": {
+      "time": 0.4,
+      "do": [
+        {
+          "effect": "impulse",
+          "target": {
+            "select": "nearest",
+            "range": 4,
+            "filter": {
+              "tags": [
+                "Enemy"
+              ]
+            }
+          },
+          "direction": "away_from_caster",
+          "strength": 14
+        }
+      ]
+    }
+  }
+}

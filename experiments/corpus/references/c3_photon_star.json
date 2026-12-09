@@ -1,0 +1,62 @@
+{
+  "name": "Photon Star",
+  "style": {
+    "element": "light",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "orb",
+    "at": {
+      "anchor": "caster",
+      "offset": {
+        "up": 2.5
+      }
+    },
+    "lifetime": 3.5,
+    "follows_anchor": true,
+    "look": "sphere",
+    "light": {
+      "color": "#FFF2B0",
+      "intensity": "high",
+      "radius": 8
+    },
+    "on_after": {
+      "time": 3,
+      "do": [
+        {
+          "spawn": {
+            "type": "projectile",
+            "at": {
+              "anchor": "this"
+            },
+            "speed": 25,
+            "formation": {
+              "kind": "ring",
+              "count": 6,
+              "radius": 1
+            },
+            "motion": {
+              "kind": "seek",
+              "range": 15,
+              "turn_rate": "high",
+              "filter": {
+                "tags": [
+                  "Enemy"
+                ]
+              }
+            },
+            "on_hit": [
+              {
+                "effect": "damage",
+                "target": {
+                  "select": "subject"
+                },
+                "amount": 15
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

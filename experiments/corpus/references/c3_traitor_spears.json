@@ -1,0 +1,53 @@
+{
+  "name": "Traitor Spears",
+  "style": {
+    "element": "dark"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 40,
+    "look": "shard",
+    "on_hit": [
+      {
+        "spawn": {
+          "type": "projectile",
+          "at": {
+            "anchor": "this",
+            "offset": {
+              "up": 1
+            }
+          },
+          "speed": 30,
+          "look": "spear",
+          "formation": {
+            "kind": "ring",
+            "count": 6,
+            "radius": 2.5
+          },
+          "motion": {
+            "kind": "seek",
+            "range": 6,
+            "turn_rate": "high",
+            "filter": {
+              "tags": [
+                "Enemy"
+              ]
+            }
+          },
+          "on_hit": [
+            {
+              "effect": "damage",
+              "target": {
+                "select": "subject"
+              },
+              "amount": 15
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

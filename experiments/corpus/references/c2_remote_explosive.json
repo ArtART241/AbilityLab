@@ -1,0 +1,36 @@
+{
+  "name": "Sticky Charge",
+  "style": {
+    "element": "fire"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 20,
+    "gravity": 1,
+    "stick_on_impact": true,
+    "lifetime": 60,
+    "look": "rock",
+    "on_recast": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "area",
+          "radius": 4
+        },
+        "amount": 40
+      },
+      {
+        "effect": "impulse",
+        "target": {
+          "select": "area",
+          "radius": 4
+        },
+        "direction": "outward",
+        "strength": 10
+      }
+    ]
+  }
+}

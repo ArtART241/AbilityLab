@@ -1,0 +1,37 @@
+{
+  "name": "Poison Cloud",
+  "style": {
+    "element": "poison",
+    "vfx": "smoke"
+  },
+  "body": {
+    "type": "zone",
+    "at": {
+      "anchor": "caster"
+    },
+    "shape": {
+      "kind": "sphere",
+      "radius": 5
+    },
+    "duration": 8,
+    "look": "cloud",
+    "on_every": {
+      "interval": 1,
+      "do": [
+        {
+          "effect": "apply_state",
+          "target": {
+            "select": "occupants",
+            "filter": {
+              "tags": [
+                "Enemy"
+              ]
+            }
+          },
+          "state": "poisoned",
+          "duration": 3
+        }
+      ]
+    }
+  }
+}

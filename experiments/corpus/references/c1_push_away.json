@@ -1,0 +1,27 @@
+{
+  "name": "Repulse",
+  "style": {
+    "element": "wind",
+    "vfx": "swirl"
+  },
+  "body": {
+    "type": "burst",
+    "at": {
+      "anchor": "caster"
+    },
+    "shape": {
+      "kind": "sphere",
+      "radius": 6
+    },
+    "on_start": [
+      {
+        "effect": "impulse",
+        "target": {
+          "select": "occupants"
+        },
+        "direction": "away_from_caster",
+        "strength": 12
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "Healing Aura",
+  "style": {
+    "element": "light",
+    "vfx": "glow"
+  },
+  "body": {
+    "type": "zone",
+    "at": {
+      "anchor": "caster"
+    },
+    "shape": {
+      "kind": "sphere",
+      "radius": 5
+    },
+    "duration": 15,
+    "follows_anchor": true,
+    "on_every": {
+      "interval": 1,
+      "do": [
+        {
+          "effect": "heal",
+          "target": {
+            "select": "occupants"
+          },
+          "amount": 5
+        }
+      ]
+    }
+  }
+}

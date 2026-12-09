@@ -1,0 +1,51 @@
+{
+  "name": "Dark Influence",
+  "style": {
+    "element": "dark",
+    "vfx": "smoke"
+  },
+  "body": {
+    "type": "zone",
+    "at": {
+      "anchor": "caster"
+    },
+    "shape": {
+      "kind": "sphere",
+      "radius": 6
+    },
+    "duration": 10,
+    "follows_anchor": true,
+    "on_every": {
+      "interval": 1,
+      "do": [
+        {
+          "effect": "apply_state",
+          "target": {
+            "select": "occupants",
+            "filter": {
+              "tags": [
+                "Enemy"
+              ]
+            }
+          },
+          "state": "slowed",
+          "duration": 1.5
+        },
+        {
+          "effect": "modify_property",
+          "target": {
+            "select": "occupants",
+            "filter": {
+              "tags": [
+                "Enemy"
+              ]
+            }
+          },
+          "property": "gravity",
+          "factor": 2,
+          "duration": 2
+        }
+      ]
+    }
+  }
+}

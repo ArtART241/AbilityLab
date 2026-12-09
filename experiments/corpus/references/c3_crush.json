@@ -1,0 +1,65 @@
+{
+  "name": "Crushing Grip",
+  "style": {
+    "element": "dark"
+  },
+  "body": {
+    "type": "ray",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "range": 20,
+    "on_hit": [
+      {
+        "effect": "apply_state",
+        "target": {
+          "select": "subject"
+        },
+        "state": "levitating",
+        "duration": 3
+      },
+      {
+        "spawn": {
+          "type": "orb",
+          "at": {
+            "anchor": "this"
+          },
+          "lifetime": 2,
+          "on_after": {
+            "time": 1.5,
+            "do": [
+              {
+                "effect": "damage",
+                "target": {
+                  "select": "nearest",
+                  "range": 4,
+                  "filter": {
+                    "tags": [
+                      "Enemy"
+                    ]
+                  }
+                },
+                "amount": 40
+              },
+              {
+                "effect": "modify_property",
+                "target": {
+                  "select": "nearest",
+                  "range": 4,
+                  "filter": {
+                    "tags": [
+                      "Enemy"
+                    ]
+                  }
+                },
+                "property": "scale",
+                "factor": 0.5,
+                "duration": 5
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

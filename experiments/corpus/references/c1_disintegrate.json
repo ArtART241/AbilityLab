@@ -1,0 +1,27 @@
+{
+  "name": "Disintegrate",
+  "style": {
+    "element": "arcane"
+  },
+  "body": {
+    "type": "ray",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "range": 20,
+    "on_hit": [
+      {
+        "effect": "destroy",
+        "target": {
+          "select": "subject"
+        }
+      },
+      {
+        "effect": "kill",
+        "target": {
+          "select": "subject"
+        }
+      }
+    ]
+  }
+}

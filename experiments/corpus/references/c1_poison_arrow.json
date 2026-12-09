@@ -1,0 +1,32 @@
+{
+  "name": "Poison Arrow",
+  "style": {
+    "element": "poison"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 40,
+    "gravity": 0.3,
+    "look": "spear",
+    "on_hit": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "subject"
+        },
+        "amount": 10
+      },
+      {
+        "effect": "apply_state",
+        "target": {
+          "select": "subject"
+        },
+        "state": "poisoned",
+        "duration": 6
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Vanish",
+  "style": {
+    "element": "arcane"
+  },
+  "body": {
+    "type": "self",
+    "on_start": [
+      {
+        "effect": "apply_state",
+        "target": {
+          "select": "caster"
+        },
+        "state": "invisible",
+        "duration": 15
+      }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Green Laser",
+  "style": {
+    "element": "neutral",
+    "color": "#33FF66"
+  },
+  "body": {
+    "type": "ray",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "range": 30,
+    "look": "beam",
+    "on_hit": [
+      {
+        "effect": "damage",
+        "target": {
+          "select": "subject"
+        },
+        "amount": 20
+      }
+    ]
+  }
+}

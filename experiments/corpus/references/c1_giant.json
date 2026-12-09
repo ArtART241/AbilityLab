@@ -1,0 +1,24 @@
+{
+  "name": "Giant Growth",
+  "style": {
+    "element": "arcane"
+  },
+  "body": {
+    "type": "ray",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "range": 30,
+    "on_hit": [
+      {
+        "effect": "modify_property",
+        "target": {
+          "select": "subject"
+        },
+        "property": "scale",
+        "factor": 3,
+        "duration": 15
+      }
+    ]
+  }
+}

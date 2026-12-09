@@ -1,0 +1,19 @@
+{
+  "name": "Thunder Step",
+  "style": {
+    "element": "lightning",
+    "vfx": "sparks"
+  },
+  "body": {
+    "type": "self",
+    "on_start": [
+      {
+        "effect": "teleport",
+        "target": {
+          "select": "caster"
+        },
+        "to": "aim_point"
+      }
+    ]
+  }
+}

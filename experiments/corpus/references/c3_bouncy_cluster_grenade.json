@@ -1,0 +1,61 @@
+{
+  "name": "Cluster Grenade",
+  "style": {
+    "element": "fire"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 18,
+    "gravity": 1,
+    "bounce": 6,
+    "lifetime": 2.5,
+    "look": "sphere",
+    "on_after": {
+      "time": 2,
+      "do": [
+        {
+          "effect": "damage",
+          "target": {
+            "select": "area",
+            "radius": 4
+          },
+          "amount": 30
+        },
+        {
+          "spawn": {
+            "type": "projectile",
+            "at": {
+              "anchor": "this"
+            },
+            "speed": 10,
+            "direction": "up",
+            "gravity": 1,
+            "bounce": 4,
+            "lifetime": 1.5,
+            "formation": {
+              "kind": "random",
+              "count": 4,
+              "radius": 1
+            },
+            "on_after": {
+              "time": 1,
+              "do": [
+                {
+                  "effect": "damage",
+                  "target": {
+                    "select": "area",
+                    "radius": 3
+                  },
+                  "amount": 20
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "Lantern",
+  "style": {
+    "element": "light"
+  },
+  "body": {
+    "type": "orb",
+    "at": {
+      "anchor": "caster",
+      "offset": {
+        "forward": 2
+      }
+    },
+    "lifetime": 120,
+    "look": "sphere",
+    "light": {
+      "color": "#FFD27F",
+      "intensity": "medium",
+      "radius": 10
+    }
+  }
+}

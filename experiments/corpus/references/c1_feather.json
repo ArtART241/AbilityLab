@@ -1,0 +1,20 @@
+{
+  "name": "Featherweight",
+  "style": {
+    "element": "wind"
+  },
+  "body": {
+    "type": "self",
+    "on_start": [
+      {
+        "effect": "modify_property",
+        "target": {
+          "select": "caster"
+        },
+        "property": "gravity",
+        "factor": 0.3,
+        "duration": 15
+      }
+    ]
+  }
+}

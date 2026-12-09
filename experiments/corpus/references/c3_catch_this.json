@@ -1,0 +1,52 @@
+{
+  "name": "Catch This",
+  "style": {
+    "element": "wind"
+  },
+  "body": {
+    "type": "ray",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "range": 15,
+    "on_hit": [
+      {
+        "effect": "carry",
+        "target": {
+          "select": "subject"
+        },
+        "to": "caster",
+        "speed": 8,
+        "lift": 1.5,
+        "stop_distance": 2
+      },
+      {
+        "spawn": {
+          "type": "orb",
+          "at": {
+            "anchor": "caster"
+          },
+          "lifetime": 20,
+          "follows_anchor": true,
+          "on_recast": [
+            {
+              "effect": "impulse",
+              "target": {
+                "select": "nearest",
+                "range": 4,
+                "filter": {
+                  "tags": [
+                    "Creature",
+                    "Movable"
+                  ]
+                }
+              },
+              "direction": "view",
+              "strength": 20
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

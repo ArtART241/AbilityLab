@@ -1,0 +1,56 @@
+{
+  "name": "Grasping Tendrils",
+  "style": {
+    "element": "earth"
+  },
+  "body": {
+    "type": "projectile",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "speed": 30,
+    "formation": {
+      "kind": "fan",
+      "count": 3,
+      "angle": 30
+    },
+    "stick_on_impact": true,
+    "lifetime": 6,
+    "look": "string",
+    "on_stop": {
+      "when": [
+        "impact"
+      ],
+      "do": [
+        {
+          "effect": "impulse",
+          "target": {
+            "select": "area",
+            "radius": 6,
+            "filter": {
+              "tags": [
+                "Enemy"
+              ]
+            }
+          },
+          "direction": "inward",
+          "strength": 10
+        },
+        {
+          "effect": "apply_state",
+          "target": {
+            "select": "area",
+            "radius": 6,
+            "filter": {
+              "tags": [
+                "Enemy"
+              ]
+            }
+          },
+          "state": "rooted",
+          "duration": 4
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "Recall",
+  "style": {
+    "element": "arcane"
+  },
+  "body": {
+    "type": "orb",
+    "at": {
+      "anchor": "caster"
+    },
+    "lifetime": 5.5,
+    "look": "portal",
+    "on_start": [
+      {
+        "effect": "apply_state",
+        "target": {
+          "select": "caster"
+        },
+        "state": "invisible",
+        "duration": 5
+      }
+    ],
+    "on_after": {
+      "time": 5,
+      "do": [
+        {
+          "effect": "teleport",
+          "target": {
+            "select": "caster"
+          },
+          "to": "this"
+        }
+      ]
+    }
+  }
+}

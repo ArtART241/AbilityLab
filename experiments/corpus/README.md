@@ -53,3 +53,6 @@ Defined by the structure of the reference program (O11):
 - `descriptions.jsonl`: yours.
 - `checklists.jsonl`: drafted by Claude, reviewed by you.
 - `references/<id>.json`: one reference program per description, drafted by Claude, reviewed by you.
+- `review.md`: everything above on one page per description, for reading (generated: `python -m harness.checklist --review`).
+
+`python -m harness.checklist` checks that every reference passes the validator, fits its own checklist and has the level its description says. The rule format is in `harness/checklist.py`.

@@ -1,0 +1,23 @@
+{
+  "name": "Lift",
+  "style": {
+    "element": "arcane"
+  },
+  "body": {
+    "type": "ray",
+    "at": {
+      "anchor": "wand_tip"
+    },
+    "range": 15,
+    "on_hit": [
+      {
+        "effect": "apply_state",
+        "target": {
+          "select": "subject"
+        },
+        "state": "levitating",
+        "duration": 5
+      }
+    ]
+  }
+}
