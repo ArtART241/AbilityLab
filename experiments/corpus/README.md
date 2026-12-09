@@ -24,7 +24,7 @@ One line per description in `descriptions.jsonl`:
 - `id`: `c1_`, `c2_` or `c3_` for the level, then a short name.
 - `level`: 1, 2 or 3 (see below). Your guess is fine; the reference program decides in the end.
 - `description`: exactly what the player would type.
-- `intent`: plain words, no JSON. "must" and "must not" are enough.
+- `intent`: plain words, no JSON. "must" and "must not" are enough. A rule may ask for what the description **says or clearly implies** (an "aura around me" moves with me), not for what only the author has in mind. If something matters to you, put the word for it into the description.
 
 ## The three levels
 
