@@ -12,8 +12,8 @@ Frozen with `dsl-v0.3.1` (11.11.2026) and not varied: the language, the prompt w
 
 Proposal for the levels:
 1. **Simple:** one body, one effect ("Freeze the enemy I'm aiming at").
-2. **Composed:** several effects, a filter, a state or a lasting body ("A ring of fire around me that burns enemies for five seconds").
-3. **Nested:** a spawn or a timed event ("A grenade that splits into three bombs that each leave a slowing cloud").
+2. **Composed:** more than two effects, a filter or a lasting body ("A ring of fire around me that burns enemies for five seconds").
+3. **Nested:** a spawn or an event after a delay ("A grenade that splits into three bombs that each leave a slowing cloud").
 
 **Checklists as small rules on the program**, not prose, so the fit can be scored automatically and the same way every time. For example, for "a fireball that explodes and sets the ground on fire":
 
