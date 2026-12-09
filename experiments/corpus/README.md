@@ -31,8 +31,8 @@ One line per description in `descriptions.jsonl`:
 Defined by the structure of the reference program (O11):
 
 1. **Simple:** one body, at most two effects, no filter, nothing that lasts. A state counts as one effect. *"Put the creature I'm aiming at to sleep."*
-2. **Composed:** more than two effects, a filter (only enemies, only burning things), or a body that lasts (zone, orb, barrier), including one that acts every second. *"A ring of fire around me that burns enemies for five seconds."*
-3. **Nested:** a body that creates another body, or something that happens after a delay. *"A grenade that splits into three bombs that each leave a slowing cloud."*
+2. **Composed:** more than two effects, a filter (only enemies, only burning things), or a body that lasts (zone, orb, barrier, or a projectile that stays, e.g. stuck and waiting for a recast), including one that acts every second. *"A ring of fire around me that burns enemies for five seconds."*
+3. **Nested:** a body that creates another body, or something that happens a set time after the cast (`on_after`, or `on_expire` of a timed body). *"A grenade that splits into three bombs that each leave a slowing cloud."*
 
 ## Rules
 
