@@ -42,7 +42,10 @@ namespace SpellInterpreter
 	/** The folder with the valid fixtures: data/fixtures/valid */
 	FString FixtureDir();
 
-	/** Loads data/fixtures/valid/<Name>.json, nullptr if missing or not JSON. */
+	/** The folder with the experiment's reference fixtures: experiments/corpus/references */
+	FString ReferenceDir();
+
+	/** Loads data/fixtures/valid/<Name>.json, if nothing found then loads from experiments/corpus/references/<Name>.json, finally nullptr if both missing or not JSON. */
 	TSharedPtr<FJsonObject> LoadFixture(const FString& Name);
 
 	/** Casts a spell: creates its body in the caster's context. */

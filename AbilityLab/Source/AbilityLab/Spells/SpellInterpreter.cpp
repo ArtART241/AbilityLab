@@ -978,7 +978,7 @@ namespace
 
 	FAutoConsoleCommandWithWorldAndArgs GCastCommand(
 		TEXT("Spell.Cast"),
-		TEXT("Casts a spell from data/fixtures/valid, e.g. Spell.Cast bombarda"),
+		TEXT("Casts a spell from data/fixtures/valid or else from experiments/corpus/references, e.g. Spell.Cast bombarda"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CastCommand));
 }
 
@@ -987,9 +987,20 @@ FString SpellInterpreter::FixtureDir()
 	return FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../data/fixtures/valid")));
 }
 
+FString SpellInterpreter::ReferenceDir()
+{
+	return FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../experiments/corpus/references")));
+}
+
 TSharedPtr<FJsonObject> SpellInterpreter::LoadFixture(const FString& Name)
 {
-	const FString Path = FixtureDir() / (Name + TEXT(".json"));
+	const FString FileName = Name + TEXT(".json");
+	FString Path = FixtureDir() / FileName;
+
+	if (!FPaths::FileExists(Path))
+	{
+		Path = ReferenceDir() / FileName;
+	}
 
 	FString Text;
 	if (!FFileHelper::LoadFileToString(Text, *Path))
