@@ -23,7 +23,7 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 | `docs/dsl-v0.3.1-draft.md` | Five small fixes of 10.–11.11., Artem's decisions and the check run; implemented in Iteration 4 |
 | `docs/findings/qwen3.5-and-thinking.md` | Qwen3.5-9B as a fifth model, and the first runs with thinking on (11.11.) |
 | `docs/findings/elden-ring-vocabulary-breakdown.md` | Artem's Elden Ring-style spells broken into vocabulary, and whether v0.3 holds |
-| `experiments/plan.md` | The experiment plan: E1–E5, the corpus, the measures (draft of 12.11.) |
+| `experiments/plan.md` | The experiment plan: E1–E5, the corpus, the measures (frozen with `prereg-v1`, 10.12.) |
 | `experiments/matrix.json`, `harness/experiment.py` | The experiment runner (07.12.): starts and stops llama-server per model, writes `experiments/runs/<experiment>/<cell>.jsonl`, resumes where it stopped, monitoring in `experiments/runs/status.json` and `runner.log`. `python -m harness.experiment plan|run|status [E1 E2 …] [--smoke]` |
 | `scripts/run-experiments.ps1` | How Artem starts the overnight run: from its own PowerShell window, then close Claude Desktop. Checks, smoke test, real run, keeps Windows awake; started again, it continues where it stopped |
 | `experiments/decisions.md` | **The state of the study design:** open decisions, what was decided and why, the deviations from the exposé, the to-dos before the runs, notes for the thesis text. Keep it current |
@@ -31,17 +31,16 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 
 ## State
 
-- **Iteration 0 is done:** vocabulary, generated schema and prompt doc, validator L0–L3, canonical form, metrics, prompt builder, `run.py`, `reevaluate.py`. 377 tests pass (11.11.).
-- **UE spell lab works:** all 32 valid fixtures can be cast from JSON files with `Spell.Cast <fixture>` in the editor's console.
+- **Iteration 0 is done:** vocabulary, generated schema and prompt doc, validator L0–L3, canonical form, metrics, prompt builder, `run.py`, `reevaluate.py`. 444 tests pass (10.12.).
+- **UE spell lab works:** all 32 valid fixtures can be cast from JSON files with `Spell.Cast <fixture>` in the editor's console; since 10.12. also the corpus references (`Spell.Cast c3_swift_dash`), from `experiments/corpus/references/` (Artem's first C++ change).
 - **The in-game flow works (Iteration 2):** altar → text box → model builds while the game runs → loading bar → five slots on keys 1–5, also in a packaged build. See below. Artem played it on 05.11.: with Gemma 3 4B, 6 of 7 of his spells fizzled, half of them on `occupants_without_zone` (C-37, to look at after he has shown it to friends). With Gemma 4 12B, 5 of 7 were valid, and he was happy with the result. That led to v0.3 (C-38).
-- **DSL v0.3.1 is the current language (11.11.):** v0.3 was implemented in Iteration 3 (tag `iteration-3`); v0.3.1 adds five small fixes decided by Artem on 11.11. (`docs/dsl-v0.3.1-draft.md`): `forward` as a direction, `filter` before `do`, the entity budget as an engine cap instead of an L2 rule, a range that counts the path flown, bodies at `aim_point` that don't follow, and a seventh few-shot example (`firefly_lullaby`). **Frozen on 11.11.2026** (tag `dsl-v0.3.1`, spec `docs/spell-dsl-spec.md`): language, prompt and sampling don't change any more. **Next:** the evaluation corpus and the experiment plan (`experiments/plan.md`, a draft; its open decisions and to-dos are in `experiments/decisions.md`).
+- **DSL v0.3.1 is the current language (11.11.):** v0.3 was implemented in Iteration 3 (tag `iteration-3`); v0.3.1 adds five small fixes decided by Artem on 11.11. (`docs/dsl-v0.3.1-draft.md`): `forward` as a direction, `filter` before `do`, the entity budget as an engine cap instead of an L2 rule, a range that counts the path flown, bodies at `aim_point` that don't follow, and a seventh few-shot example (`firefly_lullaby`). **Frozen on 11.11.2026** (tag `dsl-v0.3.1`, spec `docs/spell-dsl-spec.md`): language, prompt and sampling don't change any more. **Then (06.–10.12.):** all study decisions O1–O13 settled (`experiments/decisions.md`); the corpus written by Artem (30 descriptions, `experiments/corpus/`), with checklists and reference programs drafted by Claude, reviewed by Artem and tried in the game; checklist scoring in `harness/checklist.py`. **Frozen with the tag `prereg-v1` on 10.12.2026**: plan, corpus, checklists, references. The first counted run (E1, E1-rerun, E2, E3) was started by Artem the night of 10.12.
 - **Packaged game:** a full cook works since 08.11. (C-36). The latest package holds the frozen v0.3.1 with the FF1 logging (11.11., `-SkipCook`; spell data checked against the repository; training test with 0 failures in the package). Not played yet. `package-game.ps1` writes to `Packaged/` in the repository since 11.11.; earlier packages went to a folder outside it.
 - **Git:** everything on `main`. Remote `origin` is `github.com/ArtART241/AbilityLab`, pushed up to v0.3.1 (11.11.). Each finished, working iteration or DSL version gets a tag; so far `iteration-2`, `iteration-3`, `iteration-4` and the freeze `dsl-v0.3.1`, all pushed.
 - **Not started:**
   - LaTeX thesis repo (the supervisor's template isn't cloned yet; it's meant to go in a private GitHub repo).
   - Thesis text, and an AI usage log (`ai-usage-log.md`, planned "from day 1" in the roadmap, doesn't exist yet).
-  - The evaluation corpus (30 descriptions × 3 levels) with reference programs. Artem writes the corpus; `data/dev/` must stay separate from it.
-  - Hypothesis thresholds, the frozen `prereg-v1` tag, and the actual experiments.
+  - E4 (hosted models; API access is Artem's to-do), E5 (the unattended in-game mode still has to be built) and the analysis script.
   - Artem's literature from Praxisprojekt V/VI (he'll share it).
 
 ## Iteration 3: v0.3 in the game

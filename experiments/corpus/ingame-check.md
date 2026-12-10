@@ -8,6 +8,15 @@ The validator and the checklist only see the JSON. This check shows whether each
 2. Console (`~`): `Spell.Cast <id>`, e.g. `Spell.Cast c3_swift_dash`. **Recast** = the same command again.
 3. Helpful: `spell.DebugDraw 1` shows zones, shapes and offsets as outlines.
 
+**Result (10.12., Artem):** every reference does what its description says, with the exceptions below; the Result column wasn't filled in row by row. No reference was changed.
+
+- **c2_tendril:** the enemy is rooted first and pulled toward a tendril right after, although the impulse comes first in the actions. The spell still does both; the order within one event isn't what the engine shows. The weakest reference in the game.
+- **c2_swamp:** the player isn't slowed (the state isn't implemented for the player character); a dummy in the swamp is slowed, in the log and in its animation.
+- **c2_dark_influence:** the slow shows in the log; the gravity change is neither logged nor visible, since the dummies don't walk or jump.
+- **c3_true_light:** works, but only if you run after the ball; whether the spell or the time ended the invisibility isn't obvious.
+- **c3_catch_this:** the recast push doesn't reliably hit the lifted box: it may have dropped by then, or `nearest` picks another box that is closer. The idea works.
+- **c3_swift_dash:** you land behind the dummy facing away from it; the delay leaves time to turn and see the push.
+
 Fill in the last column: **ok**, or what went wrong. A problem in a reference means either the reference changes (and still has to pass `python -m harness.checklist`) or it's an engine limit, noted for the thesis.
 
 ## Level 1

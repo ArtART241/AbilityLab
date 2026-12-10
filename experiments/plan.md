@@ -1,6 +1,6 @@
 # Experiment plan
 
-*Draft of 12.11.2026, for Artem to decide. Nothing has run yet. Everything marked **open** is a decision, tracked in `decisions.md`; the rest is a proposal that follows from the research questions and the development runs. Once it's decided, the plan is frozen with a tag (`prereg-v1`) before the first run that counts.*
+*Written 12.11.2026, decided by 10.12.2026 and frozen with the tag `prereg-v1`, together with the corpus, its checklists and reference programs, before the first run that counts. Every decision, with its date and reason, is in `decisions.md`; where this plan and `decisions.md` differ, `decisions.md` holds.*
 
 ## What is fixed
 
@@ -22,7 +22,7 @@ Proposal for the levels:
  "must_not": ["target caster with damage"]}
 ```
 
-The score is the share of `must` items met, and zero if any `must_not` item holds. How exactly the rules are written is **open**; a handful of rule kinds (body, element, effect with target, state, spawn depth, event) should cover the corpus.
+The main score is **fits**: every `must` met and no `must_not` (yes or no); the share of `must` items met is reported next to it (O2). The rule format and the scoring are in `harness/checklist.py`.
 
 Files: `experiments/corpus/descriptions.jsonl` and `experiments/corpus/checklists.jsonl`.
 
@@ -35,7 +35,7 @@ Times are estimated from the development runs (11.11.: 1.4–4.8 s median per ca
 | **E1** | FF2, FF3 | Gemma 3 4B, Gemma 4 E4B, Gemma 4 12B, Qwen3.5-9B, Nemotron 3 Nano 4B | decoding: free, constrained | 30 descriptions × 10 repetitions | 5 × 2 × 300 = **3,000** | ~2.5 h |
 | **E2** | FF2 | Gemma 3 4B, Qwen3.5-9B, Gemma 4 12B | temperature 0 and 1.0 (0.7 is E1); constrained | 30 × 10 | 3 × 2 × 300 = **1,800** | ~1.5 h |
 | **E3** | FF3, side question | Qwen3.5-9B | thinking on; constrained and free | 30 × 5 | 2 × 150 = **300** | ~1 h |
-| **E4** | baseline | 2 hosted models (**open** which) | free only | 30 × 10 | 2 × 300 = **600** | ~0.5 h, a few euros |
+| **E4** | baseline | GPT-6.2 Sol, Gemini 4 Neon (O7) | free only | 30 × 10 | 2 × 300 = **600** | ~0.5 h, a few euros |
 | **E5** | FF1 | Gemma 3 4B, Qwen3.5-9B, Gemma 4 12B | frame cap 30, 60, none; in the running game | 10 descriptions × 3 repetitions | 3 × 3 × 30 = **270** spells | ~3–4 h |
 
 **E1, the main experiment.** Every model in both decoding modes at the study's temperature. It answers FF3 (model and decoding against validity, fidelity and time) and gives FF2's consistency per model and mode. Nemotron is the odd one out (another family, a weak free mode) and is cheap to keep.
@@ -44,9 +44,9 @@ Times are estimated from the development runs (11.11.: 1.4–4.8 s median per ca
 
 **E3, thinking.** A side question, not a factor of the main design: the study holds chain of thought off. Only Qwen3.5-9B, because its thinking works with our grammar (`</think>`); Gemma 4 thinks in another format that hasn't been tried. Five repetitions, because a call takes 6–15 s. Expect cut-offs at 4096 tokens on level 3 (8 of 69 in development).
 
-**E4, hosted models.** The upper bound: how good does it get with a large model and the same prompt? Free mode only, since APIs take no grammar (`CAVEATS.md` C-42). This compares directly with E1's free mode. Which providers and models is **open**; a dated snapshot each, and the access date goes into the thesis.
+**E4, hosted models.** The upper bound: how good does it get with a large model and the same prompt? Free mode only, since APIs take no grammar (`CAVEATS.md` C-42). This compares directly with E1's free mode. GPT-6.2 Sol and Gemini 4 Neon at their lowest reasoning setting (O7); the exact model names and the access date go into the thesis.
 
-**E5, runtime cost in the game.** At home, at the machine, not remotely: the packaged game fullscreen at **1920×1080** (Artem's display), windowed or fullscreen **open**. Per model and frame cap: 10 descriptions from the corpus (a mix of all three levels), 3 repetitions, constrained, with a pause between spells so the "just before" figures show the idle game. `scripts/log-gpu.ps1` runs alongside. **Baselines:** the game alone for 5 minutes per frame cap (no model loaded, then a model loaded but idle), and the model alone from E1. Gemma 4 12B may not fit next to the game at 1080p (11.9 of 12.3 GB at 720p on 05.11.); if so, that's a result.
+**E5, runtime cost in the game.** At home, at the machine, not remotely: the packaged game in borderless fullscreen at **1920×1080** (Artem's display), VSync off (O8). Per model and frame cap: 10 descriptions from the corpus (a mix of all three levels), 3 repetitions, constrained, with a pause between spells so the "just before" figures show the idle game. `scripts/log-gpu.ps1` runs alongside. **Baselines:** the game alone for 5 minutes per frame cap (no model loaded, then a model loaded but idle), and the model alone from E1. Gemma 4 12B may not fit next to the game at 1080p (11.9 of 12.3 GB at 720p on 05.11.); if so, that's a result.
 
 **Total:** about 5,700 calls without the game, roughly 6 hours unattended, plus E5's 3–4 hours at the machine.
 

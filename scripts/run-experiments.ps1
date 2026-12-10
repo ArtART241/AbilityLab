@@ -8,8 +8,9 @@
 #   1. Checks: the corpus isn't empty, no llama-server or game is running, Claude Desktop is closed,
 #      the prereg-v1 tag exists and nothing is uncommitted. It asks before going on if one isn't met.
 #   2. A smoke test: one call per model and setting (a few minutes). If that fails, it stops.
-#   3. The real run. If something breaks during the night, start this script again: it continues
-#      where it stopped (calls already done are kept).
+#   3. The real run, with scripts\log-gpu.ps1 logging GPU and RAM once a second into
+#      experiments\runs\usage-<time>-gpu.csv and -ram.csv. If something breaks during the night,
+#      start this script again: it continues where it stopped (calls already done are kept).
 # Keeps Windows from going to sleep while it runs. Afterwards: .\scripts\run-experiments.ps1 -Status
 param(
     [string[]]$Experiments = @("E1", "E1-rerun", "E2", "E3"),
@@ -90,6 +91,12 @@ try {
     if ($SmokeOnly) { exit 0 }
 
     # ---- 3. the real run ----------------------------------------------------------------------
+    # GPU and RAM once a second alongside (FF1: each model's VRAM and RAM without the game)
+    $usage = Join-Path $root ("experiments\runs\usage-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+    $logger = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList @(
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $root "scripts\log-gpu.ps1"),
+        "-Output", "`"$usage`"", "-IntervalMs", "1000")
+    "GPU and RAM are logged to $usage-gpu.csv and -ram.csv"
     Step "The real run: $($Experiments -join ', '). Safe to leave now."
     & $python -m harness.experiment run @Experiments @extra
     $code = $LASTEXITCODE
@@ -99,4 +106,10 @@ try {
 }
 finally {
     [void][Spell.Power]::SetThreadExecutionState($ES_CONTINUOUS)
+    if ($logger -and -not $logger.HasExited) {
+        # its nvidia-smi first, which would otherwise outlive it; the files are flushed line by line
+        Get-CimInstance Win32_Process -Filter "ParentProcessId=$($logger.Id)" |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Stop-Process -Id $logger.Id -Force -ErrorAction SilentlyContinue
+    }
 }
