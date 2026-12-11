@@ -1,0 +1,60 @@
+{"item": 1, "fits": false, "note": ""}
+{"item": 2, "fits": false, "note": "uhh, would impulse inward mean down? Also there's no filter for the caster, so that sounds wrong"}
+{"item": 3, "fits": true, "note": ""}
+{"item": 4, "fits": false, "note": "idk, offset forward and motion return after distance sounds strange, I doubt it works anywhere as expected"}
+{"item": 5, "fits": true, "note": "a cone is pretty strange, but technically it would probably still work. The effects seem correct."}
+{"item": 6, "fits": false, "note": ""}
+{"item": 7, "fits": true, "note": ""}
+{"item": 8, "fits": false, "note": ""}
+{"item": 9, "fits": true, "note": "technically the description says \"whatever\" and not \"whoever\", so I'd let it pass"}
+{"item": 10, "fits": true, "note": ""}
+{"item": 11, "fits": true, "note": ""}
+{"item": 12, "fits": true, "note": "how does a ray with an offset up 1 look like? Wouldn't I miss targeting often times?"}
+{"item": 13, "fits": false, "note": ""}
+{"item": 14, "fits": false, "note": "I don't count on_stop as a delay, but otherwise it would have been good"}
+{"item": 15, "fits": true, "note": "Do I understand correctly that it tries to carry the targeted object to the same point I already aim?"}
+{"item": 16, "fits": false, "note": "WHERE IS MY BOUNCINESS"}
+{"item": 17, "fits": true, "note": ""}
+{"item": 18, "fits": false, "note": ""}
+{"item": 19, "fits": false, "note": "what??"}
+{"item": 20, "fits": true, "note": "I guess lol"}
+{"item": 21, "fits": false, "note": ""}
+{"item": 22, "fits": false, "note": "well, I as a player would expect, since I wrote it, that the spell would in fact teleport me behind the enemy, or at least behind the aim_point target. Doesn't fit."}
+{"item": 23, "fits": false, "note": "ah nice, no bounce and damaging myself the moment I cast. How nice of you, LLM."}
+{"item": 24, "fits": false, "note": ""}
+{"item": 25, "fits": true, "note": "wow, this is perfect"}
+{"item": 26, "fits": false, "note": "ah yes, the antigravity lantern."}
+{"item": 27, "fits": true, "note": ""}
+{"item": 28, "fits": false, "note": ""}
+{"item": 29, "fits": true, "note": "the well known moving swamp. I guess."}
+{"item": 30, "fits": false, "note": ""}
+{"item": 31, "fits": false, "note": "what"}
+{"item": 32, "fits": true, "note": ""}
+{"item": 33, "fits": true, "note": ""}
+{"item": 34, "fits": true, "note": ""}
+{"item": 35, "fits": false, "note": "yeeah lemme burn myself real quick"}
+{"item": 36, "fits": true, "note": ""}
+{"item": 37, "fits": false, "note": "kamikaze smoke or what"}
+{"item": 38, "fits": true, "note": ""}
+{"item": 39, "fits": true, "note": ""}
+{"item": 40, "fits": true, "note": ""}
+{"item": 41, "fits": false, "note": "i think you're missing something bro"}
+{"item": 42, "fits": true, "note": "a quite literal cloud. but okay"}
+{"item": 43, "fits": true, "note": ""}
+{"item": 44, "fits": true, "note": ""}
+{"item": 45, "fits": false, "note": "idk, what's up with that levitation and why a forward offset"}
+{"item": 46, "fits": false, "note": "I ain't feeling that \"around him\" part in this spell. I'd assume it ain't exactly as expected"}
+{"item": 47, "fits": true, "note": ""}
+{"item": 48, "fits": true, "note": ""}
+{"item": 49, "fits": false, "note": ""}
+{"item": 50, "fits": true, "note": ""}
+{"item": 51, "fits": true, "note": ""}
+{"item": 52, "fits": true, "note": ""}
+{"item": 53, "fits": true, "note": "range 1? So I have to literally stick my wand into the guy to make him a giant? xD"}
+{"item": 54, "fits": false, "note": ""}
+{"item": 55, "fits": true, "note": "surprisingly many of the photon star spells are well generated"}
+{"item": 56, "fits": true, "note": ""}
+{"item": 57, "fits": true, "note": "uhh, I mean yeah, but only the tallest allies? And water??"}
+{"item": 58, "fits": false, "note": ""}
+{"item": 59, "fits": true, "note": "right on the line man. but I'll allow it."}
+{"item": 60, "fits": false, "note": "I don't like that it added a random invisibility buff without asking"}

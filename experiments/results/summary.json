@@ -1,0 +1,943 @@
+{
+  "E1 · Nemotron 3 Nano 4B · constrained · t0.7": {
+    "all": {
+      "correct": 0.9966666666666667,
+      "castable": 0.9966666666666667,
+      "fits": 0.38,
+      "fits_ci": [
+        0.24,
+        0.52
+      ],
+      "identity": 0.11037037037037044,
+      "time_median": 1.406321399845183
+    },
+    "level 1": {
+      "correct": 0.99,
+      "castable": 0.99,
+      "fits": 0.72,
+      "fits_ci": [
+        0.5,
+        0.9
+      ],
+      "identity": 0.13111111111111112,
+      "time_median": 1.0595205998979509
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.29,
+      "fits_ci": [
+        0.09,
+        0.51
+      ],
+      "identity": 0.09999999999999999,
+      "time_median": 1.5246215499937534
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.13,
+      "fits_ci": [
+        0.02,
+        0.28
+      ],
+      "identity": 0.09999999999999999,
+      "time_median": 1.7168843997642398
+    }
+  },
+  "E1 · Nemotron 3 Nano 4B · free · t0.7": {
+    "all": {
+      "correct": 0.09666666666666666,
+      "castable": 0.16333333333333333,
+      "fits": 0.11333333333333333,
+      "fits_ci": [
+        0.06,
+        0.17
+      ],
+      "identity": 0.33749999999999997,
+      "time_median": 1.2837366499006748
+    },
+    "level 1": {
+      "correct": 0.24,
+      "castable": 0.31,
+      "fits": 0.24,
+      "fits_ci": [
+        0.13,
+        0.33
+      ],
+      "identity": 0.3574074074074074,
+      "time_median": 0.9990539001300931
+    },
+    "level 2": {
+      "correct": 0.02,
+      "castable": 0.12,
+      "fits": 0.08,
+      "fits_ci": [
+        0.01,
+        0.18
+      ],
+      "identity": 0.25,
+      "time_median": 1.3707330499310046
+    },
+    "level 3": {
+      "correct": 0.03,
+      "castable": 0.06,
+      "fits": 0.02,
+      "fits_ci": [
+        0.0,
+        0.04
+      ],
+      "identity": 0.3333333333333333,
+      "time_median": 1.5421361499466002
+    }
+  },
+  "E1 · Qwen3.5 9B · constrained · t0.7": {
+    "all": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.45666666666666667,
+      "fits_ci": [
+        0.31666666666666665,
+        0.5933333333333334
+      ],
+      "identity": 0.1466666666666667,
+      "time_median": 2.1425892000552267
+    },
+    "level 1": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.89,
+      "fits_ci": [
+        0.78,
+        1.0
+      ],
+      "identity": 0.23000000000000004,
+      "time_median": 1.5309049501083791
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.26,
+      "fits_ci": [
+        0.1,
+        0.46
+      ],
+      "identity": 0.09999999999999999,
+      "time_median": 2.4832624499686062
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.22,
+      "fits_ci": [
+        0.06,
+        0.41
+      ],
+      "identity": 0.10999999999999999,
+      "time_median": 2.775911150034517
+    }
+  },
+  "E1 · Qwen3.5 9B · free · t0.7": {
+    "all": {
+      "correct": 0.4033333333333333,
+      "castable": 0.49,
+      "fits": 0.29,
+      "fits_ci": [
+        0.16,
+        0.41333333333333333
+      ],
+      "identity": 0.2545031055900621,
+      "time_median": 2.170880449935794
+    },
+    "level 1": {
+      "correct": 0.62,
+      "castable": 0.73,
+      "fits": 0.67,
+      "fits_ci": [
+        0.46,
+        0.85
+      ],
+      "identity": 0.24638447971781308,
+      "time_median": 1.4352498000953346
+    },
+    "level 2": {
+      "correct": 0.38,
+      "castable": 0.44,
+      "fits": 0.13,
+      "fits_ci": [
+        0.03,
+        0.29
+      ],
+      "identity": 0.25520833333333337,
+      "time_median": 2.465671499958262
+    },
+    "level 3": {
+      "correct": 0.21,
+      "castable": 0.3,
+      "fits": 0.07,
+      "fits_ci": [
+        0.01,
+        0.14
+      ],
+      "identity": 0.2657407407407407,
+      "time_median": 2.556693100137636
+    }
+  },
+  "E1 · Gemma 3 4B · constrained · t0.7": {
+    "all": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.4066666666666667,
+      "fits_ci": [
+        0.24333333333333335,
+        0.5766666666666667
+      ],
+      "identity": 0.28999999999999987,
+      "time_median": 1.5542516997084022
+    },
+    "level 1": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.84,
+      "fits_ci": [
+        0.63,
+        0.99
+      ],
+      "identity": 0.39,
+      "time_median": 1.2154834996908903
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.25,
+      "fits_ci": [
+        0.03,
+        0.53
+      ],
+      "identity": 0.29000000000000004,
+      "time_median": 1.5816130498424172
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.13,
+      "fits_ci": [
+        0.0,
+        0.34
+      ],
+      "identity": 0.19,
+      "time_median": 1.9409078499302268
+    }
+  },
+  "E1 · Gemma 3 4B · free · t0.7": {
+    "all": {
+      "correct": 0.22666666666666666,
+      "castable": 0.3466666666666667,
+      "fits": 0.21,
+      "fits_ci": [
+        0.07333333333333333,
+        0.37
+      ],
+      "identity": 0.4653846153846154,
+      "time_median": 1.7914204499684274
+    },
+    "level 1": {
+      "correct": 0.28,
+      "castable": 0.56,
+      "fits": 0.5,
+      "fits_ci": [
+        0.2,
+        0.8
+      ],
+      "identity": 0.5333333333333333,
+      "time_median": 1.7795219500549138
+    },
+    "level 2": {
+      "correct": 0.37,
+      "castable": 0.43,
+      "fits": 0.13,
+      "fits_ci": [
+        0.01,
+        0.34
+      ],
+      "identity": 0.39166666666666666,
+      "time_median": 1.5474511999636889
+    },
+    "level 3": {
+      "correct": 0.03,
+      "castable": 0.05,
+      "fits": 0.0,
+      "fits_ci": [
+        0.0,
+        0.0
+      ],
+      "identity": 0.5,
+      "time_median": 2.08661530027166
+    }
+  },
+  "E1 · Gemma 4 12B · constrained · t0.7": {
+    "all": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.7,
+      "fits_ci": [
+        0.5433333333333333,
+        0.84
+      ],
+      "identity": 0.2999999999999999,
+      "time_median": 2.9057242998387665
+    },
+    "level 1": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 1.0,
+      "fits_ci": [
+        1.0,
+        1.0
+      ],
+      "identity": 0.41,
+      "time_median": 2.2168580999132246
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.56,
+      "fits_ci": [
+        0.3,
+        0.81
+      ],
+      "identity": 0.32000000000000006,
+      "time_median": 2.9858715999871492
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.54,
+      "fits_ci": [
+        0.29,
+        0.8
+      ],
+      "identity": 0.16999999999999998,
+      "time_median": 4.023485149955377
+    }
+  },
+  "E1 · Gemma 4 12B · free · t0.7": {
+    "all": {
+      "correct": 0.43666666666666665,
+      "castable": 0.48,
+      "fits": 0.36,
+      "fits_ci": [
+        0.22333333333333333,
+        0.49333333333333335
+      ],
+      "identity": 0.40947420634920645,
+      "time_median": 2.900894850026816
+    },
+    "level 1": {
+      "correct": 0.65,
+      "castable": 0.66,
+      "fits": 0.66,
+      "fits_ci": [
+        0.42,
+        0.88
+      ],
+      "identity": 0.38749999999999996,
+      "time_median": 2.146027500042692
+    },
+    "level 2": {
+      "correct": 0.39,
+      "castable": 0.44,
+      "fits": 0.25,
+      "fits_ci": [
+        0.09,
+        0.46
+      ],
+      "identity": 0.5444444444444444,
+      "time_median": 2.938861599890515
+    },
+    "level 3": {
+      "correct": 0.27,
+      "castable": 0.34,
+      "fits": 0.17,
+      "fits_ci": [
+        0.04,
+        0.33
+      ],
+      "identity": 0.26105442176870747,
+      "time_median": 3.926944050239399
+    }
+  },
+  "E1 · Gemma 4 E4B · constrained · t0.7": {
+    "all": {
+      "correct": 0.9966666666666667,
+      "castable": 0.9966666666666667,
+      "fits": 0.4533333333333333,
+      "fits_ci": [
+        0.2866666666666667,
+        0.6166666666666667
+      ],
+      "identity": 0.24444444444444427,
+      "time_median": 1.3624468999914825
+    },
+    "level 1": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.97,
+      "fits_ci": [
+        0.92,
+        1.0
+      ],
+      "identity": 0.48,
+      "time_median": 0.9882948498707265
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.28,
+      "fits_ci": [
+        0.04,
+        0.55
+      ],
+      "identity": 0.12000000000000002,
+      "time_median": 1.5219391998834908
+    },
+    "level 3": {
+      "correct": 0.99,
+      "castable": 0.99,
+      "fits": 0.11,
+      "fits_ci": [
+        0.0,
+        0.31
+      ],
+      "identity": 0.13333333333333336,
+      "time_median": 1.669376599835232
+    }
+  },
+  "E1 · Gemma 4 E4B · free · t0.7": {
+    "all": {
+      "correct": 0.49666666666666665,
+      "castable": 0.5433333333333333,
+      "fits": 0.28,
+      "fits_ci": [
+        0.14333333333333334,
+        0.4266666666666667
+      ],
+      "identity": 0.30453968253968255,
+      "time_median": 1.299711599946022
+    },
+    "level 1": {
+      "correct": 0.56,
+      "castable": 0.61,
+      "fits": 0.61,
+      "fits_ci": [
+        0.34,
+        0.84
+      ],
+      "identity": 0.4265873015873017,
+      "time_median": 0.95440120017156
+    },
+    "level 2": {
+      "correct": 0.7,
+      "castable": 0.74,
+      "fits": 0.21,
+      "fits_ci": [
+        0.04,
+        0.44
+      ],
+      "identity": 0.17345238095238097,
+      "time_median": 1.4108126498758793
+    },
+    "level 3": {
+      "correct": 0.23,
+      "castable": 0.28,
+      "fits": 0.02,
+      "fits_ci": [
+        0.0,
+        0.06
+      ],
+      "identity": 0.36160714285714285,
+      "time_median": 1.608985650120303
+    }
+  },
+  "E1-rerun · Qwen3.5 9B · constrained · t0.7": {
+    "all": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.45666666666666667,
+      "fits_ci": [
+        0.31666666666666665,
+        0.5933333333333334
+      ],
+      "identity": 0.1466666666666667,
+      "time_median": 2.145947099896148
+    },
+    "level 1": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.89,
+      "fits_ci": [
+        0.78,
+        1.0
+      ],
+      "identity": 0.23000000000000004,
+      "time_median": 1.5377752499189228
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.26,
+      "fits_ci": [
+        0.1,
+        0.46
+      ],
+      "identity": 0.09999999999999999,
+      "time_median": 2.4765145499259233
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.22,
+      "fits_ci": [
+        0.06,
+        0.41
+      ],
+      "identity": 0.10999999999999999,
+      "time_median": 2.7817970998585224
+    }
+  },
+  "E2 · Qwen3.5 9B · constrained · t0": {
+    "all": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.5666666666666667,
+      "fits_ci": [
+        0.4,
+        0.7333333333333333
+      ],
+      "identity": 1.0,
+      "time_median": 2.0763712499756366
+    },
+    "level 1": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 1.0,
+      "fits_ci": [
+        1.0,
+        1.0
+      ],
+      "identity": 1.0,
+      "time_median": 1.5292262502480298
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.3,
+      "fits_ci": [
+        0.1,
+        0.6
+      ],
+      "identity": 1.0,
+      "time_median": 2.244371950160712
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.4,
+      "fits_ci": [
+        0.1,
+        0.7
+      ],
+      "identity": 1.0,
+      "time_median": 2.7225422498304397
+    }
+  },
+  "E2 · Qwen3.5 9B · constrained · t1": {
+    "all": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.4533333333333333,
+      "fits_ci": [
+        0.31333333333333335,
+        0.59
+      ],
+      "identity": 0.14333333333333337,
+      "time_median": 2.2318418498616666
+    },
+    "level 1": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.87,
+      "fits_ci": [
+        0.79,
+        0.94
+      ],
+      "identity": 0.22000000000000003,
+      "time_median": 1.562313549919054
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.3,
+      "fits_ci": [
+        0.12,
+        0.51
+      ],
+      "identity": 0.09999999999999999,
+      "time_median": 2.5268351000268012
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.19,
+      "fits_ci": [
+        0.05,
+        0.39
+      ],
+      "identity": 0.10999999999999999,
+      "time_median": 2.966009550029412
+    }
+  },
+  "E2 · Gemma 3 4B · constrained · t0": {
+    "all": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.43333333333333335,
+      "fits_ci": [
+        0.26666666666666666,
+        0.6
+      ],
+      "identity": 1.0,
+      "time_median": 1.5734622501768172
+    },
+    "level 1": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.8,
+      "fits_ci": [
+        0.5,
+        1.0
+      ],
+      "identity": 1.0,
+      "time_median": 1.2926133000291884
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.3,
+      "fits_ci": [
+        0.1,
+        0.6
+      ],
+      "identity": 1.0,
+      "time_median": 1.6756354002282023
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.2,
+      "fits_ci": [
+        0.0,
+        0.5
+      ],
+      "identity": 1.0,
+      "time_median": 1.67081214976497
+    }
+  },
+  "E2 · Gemma 3 4B · constrained · t1": {
+    "all": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.37,
+      "fits_ci": [
+        0.21333333333333335,
+        0.5333333333333333
+      ],
+      "identity": 0.24666666666666662,
+      "time_median": 1.5583609996829182
+    },
+    "level 1": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.77,
+      "fits_ci": [
+        0.58,
+        0.94
+      ],
+      "identity": 0.33000000000000007,
+      "time_median": 1.237212949898094
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.21,
+      "fits_ci": [
+        0.01,
+        0.5
+      ],
+      "identity": 0.26,
+      "time_median": 1.5603408999741077
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.13,
+      "fits_ci": [
+        0.0,
+        0.31
+      ],
+      "identity": 0.15000000000000002,
+      "time_median": 1.945390700129792
+    }
+  },
+  "E2 · Gemma 4 12B · constrained · t0": {
+    "all": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.7633333333333333,
+      "fits_ci": [
+        0.5966666666666667,
+        0.9
+      ],
+      "identity": 0.9533333333333329,
+      "time_median": 2.8306875999551266
+    },
+    "level 1": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 1.0,
+      "fits_ci": [
+        1.0,
+        1.0
+      ],
+      "identity": 0.95,
+      "time_median": 2.222756650066003
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.69,
+      "fits_ci": [
+        0.4,
+        0.98
+      ],
+      "identity": 0.9800000000000001,
+      "time_median": 3.0006639000494033
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.6,
+      "fits_ci": [
+        0.3,
+        0.9
+      ],
+      "identity": 0.93,
+      "time_median": 3.7817353000864387
+    }
+  },
+  "E2 · Gemma 4 12B · constrained · t1": {
+    "all": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.69,
+      "fits_ci": [
+        0.53,
+        0.83
+      ],
+      "identity": 0.2266666666666666,
+      "time_median": 2.9193281999323517
+    },
+    "level 1": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.99,
+      "fits_ci": [
+        0.97,
+        1.0
+      ],
+      "identity": 0.30999999999999994,
+      "time_median": 2.2072214502841234
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.57,
+      "fits_ci": [
+        0.31,
+        0.82
+      ],
+      "identity": 0.23000000000000007,
+      "time_median": 3.0494140500668436
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.51,
+      "fits_ci": [
+        0.24,
+        0.78
+      ],
+      "identity": 0.14,
+      "time_median": 3.93226349982433
+    }
+  },
+  "E3 · Qwen3.5 9B · constrained · t0.7 · thinking": {
+    "all": {
+      "correct": 0.9666666666666667,
+      "castable": 0.9666666666666667,
+      "fits": 0.5266666666666666,
+      "fits_ci": [
+        0.38666666666666666,
+        0.6666666666666666
+      ],
+      "identity": 0.2833333333333334,
+      "time_median": 8.315529800020158
+    },
+    "level 1": {
+      "correct": 0.96,
+      "castable": 0.96,
+      "fits": 0.82,
+      "fits_ci": [
+        0.66,
+        0.96
+      ],
+      "identity": 0.43500000000000005,
+      "time_median": 4.426397350151092
+    },
+    "level 2": {
+      "correct": 0.98,
+      "castable": 0.98,
+      "fits": 0.4,
+      "fits_ci": [
+        0.18,
+        0.64
+      ],
+      "identity": 0.205,
+      "time_median": 7.947095199720934
+    },
+    "level 3": {
+      "correct": 0.96,
+      "castable": 0.96,
+      "fits": 0.36,
+      "fits_ci": [
+        0.16,
+        0.56
+      ],
+      "identity": 0.21000000000000002,
+      "time_median": 14.463392550125718
+    }
+  },
+  "E3 · Qwen3.5 9B · free · t0.7 · thinking": {
+    "all": {
+      "correct": 0.54,
+      "castable": 0.6333333333333333,
+      "fits": 0.3933333333333333,
+      "fits_ci": [
+        0.26,
+        0.5266666666666666
+      ],
+      "identity": 0.36666666666666664,
+      "time_median": 8.339712149929255
+    },
+    "level 1": {
+      "correct": 0.74,
+      "castable": 0.82,
+      "fits": 0.68,
+      "fits_ci": [
+        0.46,
+        0.86
+      ],
+      "identity": 0.4277777777777778,
+      "time_median": 4.3050985999871045
+    },
+    "level 2": {
+      "correct": 0.54,
+      "castable": 0.6,
+      "fits": 0.28,
+      "fits_ci": [
+        0.1,
+        0.5
+      ],
+      "identity": 0.2958333333333333,
+      "time_median": 8.069317700108513
+    },
+    "level 3": {
+      "correct": 0.34,
+      "castable": 0.48,
+      "fits": 0.22,
+      "fits_ci": [
+        0.08,
+        0.38
+      ],
+      "identity": 0.369047619047619,
+      "time_median": 14.35675194999203
+    }
+  },
+  "ted_vs_checklist": {
+    "n": 4445,
+    "rho": -0.6219345100291812,
+    "p": 0.0,
+    "by_model_and_temperature": {
+      "Gemma 3 4B t0.0": {
+        "n": 300,
+        "rho": -0.6125804116027233,
+        "ted_mean": 0.4746997651213989
+      },
+      "Gemma 3 4B t0.7": {
+        "n": 404,
+        "rho": -0.55235928593209,
+        "ted_mean": 0.45015170830551643
+      },
+      "Gemma 3 4B t1.0": {
+        "n": 300,
+        "rho": -0.6138542926268536,
+        "ted_mean": 0.48042310661508886
+      },
+      "Gemma 4 12B t0.0": {
+        "n": 300,
+        "rho": -0.5204840705999598,
+        "ted_mean": 0.2616310179586751
+      },
+      "Gemma 4 12B t0.7": {
+        "n": 444,
+        "rho": -0.5541311278652447,
+        "ted_mean": 0.2532475311472868
+      },
+      "Gemma 4 12B t1.0": {
+        "n": 300,
+        "rho": -0.5845938430908549,
+        "ted_mean": 0.2893917693193376
+      },
+      "Gemma 4 E4B t0.7": {
+        "n": 462,
+        "rho": -0.6745702128852068,
+        "ted_mean": 0.3299841027101867
+      },
+      "Nemotron 3 Nano 4B t0.7": {
+        "n": 348,
+        "rho": -0.4851188173268785,
+        "ted_mean": 0.4960238768612912
+      },
+      "Qwen3.5 9B t0.0": {
+        "n": 300,
+        "rho": -0.7196478345973122,
+        "ted_mean": 0.3235685510417811
+      },
+      "Qwen3.5 9B t0.7": {
+        "n": 987,
+        "rho": -0.5818508823461349,
+        "ted_mean": 0.34476312349817245
+      },
+      "Qwen3.5 9B t1.0": {
+        "n": 300,
+        "rho": -0.5972172796383168,
+        "ted_mean": 0.39508955963272885
+      }
+    }
+  },
+  "rerun": {
+    "pairs": 300,
+    "same_output": 300,
+    "same_program": 300
+  }
+}

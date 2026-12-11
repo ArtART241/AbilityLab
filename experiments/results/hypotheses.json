@@ -1,0 +1,231 @@
+{
+  "H1 Nemotron 3 Nano 4B": {
+    "claim": "constrained decoding gives higher validity than free decoding",
+    "test": "McNemar, exact",
+    "pairs": 300,
+    "free": 0.09666666666666666,
+    "constrained": 0.9966666666666667,
+    "only_constrained": 270,
+    "only_free": 0,
+    "direction_ok": true,
+    "p": 1.0542197943230523e-81,
+    "robustness": {
+      "test": "Wilcoxon signed-rank on per-description rates",
+      "descriptions": 30,
+      "p": 9.932295358180311e-07
+    },
+    "p_holm": 1.0542197943230523e-80,
+    "supported": true
+  },
+  "H2 Nemotron 3 Nano 4B": {
+    "claim": "constrained decoding doesn't lower fit by more than 5 points (both answers correct)",
+    "test": "non-inferiority: lower end of the 95 % interval (resampling descriptions) above -0.05",
+    "pairs": 29,
+    "descriptions": 13,
+    "same_text": 22,
+    "difference": 0.0,
+    "interval": [
+      0.0,
+      0.0
+    ],
+    "holds": true,
+    "supported": true
+  },
+  "H1 Qwen3.5 9B": {
+    "claim": "constrained decoding gives higher validity than free decoding",
+    "test": "McNemar, exact",
+    "pairs": 300,
+    "free": 0.4033333333333333,
+    "constrained": 1.0,
+    "only_constrained": 179,
+    "only_free": 0,
+    "direction_ok": true,
+    "p": 2.61012178719941e-54,
+    "robustness": {
+      "test": "Wilcoxon signed-rank on per-description rates",
+      "descriptions": 30,
+      "p": 2.4446031821822097e-06
+    },
+    "p_holm": 2.088097429759528e-53,
+    "supported": true
+  },
+  "H2 Qwen3.5 9B": {
+    "claim": "constrained decoding doesn't lower fit by more than 5 points (both answers correct)",
+    "test": "non-inferiority: lower end of the 95 % interval (resampling descriptions) above -0.05",
+    "pairs": 121,
+    "descriptions": 26,
+    "same_text": 110,
+    "difference": 0.0,
+    "interval": [
+      -0.03418803418803419,
+      0.03488372093023256
+    ],
+    "holds": true,
+    "supported": true
+  },
+  "H1 Gemma 3 4B": {
+    "claim": "constrained decoding gives higher validity than free decoding",
+    "test": "McNemar, exact",
+    "pairs": 300,
+    "free": 0.22666666666666666,
+    "constrained": 1.0,
+    "only_constrained": 232,
+    "only_free": 0,
+    "direction_ok": true,
+    "p": 2.897817305224548e-70,
+    "robustness": {
+      "test": "Wilcoxon signed-rank on per-description rates",
+      "descriptions": 30,
+      "p": 3.427059162214742e-06
+    },
+    "p_holm": 2.608035574702093e-69,
+    "supported": true
+  },
+  "H2 Gemma 3 4B": {
+    "claim": "constrained decoding doesn't lower fit by more than 5 points (both answers correct)",
+    "test": "non-inferiority: lower end of the 95 % interval (resampling descriptions) above -0.05",
+    "pairs": 68,
+    "descriptions": 12,
+    "same_text": 60,
+    "difference": 0.0,
+    "interval": [
+      0.0,
+      0.0
+    ],
+    "holds": true,
+    "supported": true
+  },
+  "H1 Gemma 4 12B": {
+    "claim": "constrained decoding gives higher validity than free decoding",
+    "test": "McNemar, exact",
+    "pairs": 300,
+    "free": 0.43666666666666665,
+    "constrained": 1.0,
+    "only_constrained": 169,
+    "only_free": 0,
+    "direction_ok": true,
+    "p": 2.6727647100921956e-51,
+    "robustness": {
+      "test": "Wilcoxon signed-rank on per-description rates",
+      "descriptions": 30,
+      "p": 7.763301708370334e-06
+    },
+    "p_holm": 1.870935297064537e-50,
+    "supported": true
+  },
+  "H2 Gemma 4 12B": {
+    "claim": "constrained decoding doesn't lower fit by more than 5 points (both answers correct)",
+    "test": "non-inferiority: lower end of the 95 % interval (resampling descriptions) above -0.05",
+    "pairs": 131,
+    "descriptions": 25,
+    "same_text": 112,
+    "difference": 0.03816793893129771,
+    "interval": [
+      0.0,
+      0.12396694214876033
+    ],
+    "holds": true,
+    "supported": true
+  },
+  "H1 Gemma 4 E4B": {
+    "claim": "constrained decoding gives higher validity than free decoding",
+    "test": "McNemar, exact",
+    "pairs": 300,
+    "free": 0.49666666666666665,
+    "constrained": 0.9966666666666667,
+    "only_constrained": 150,
+    "only_free": 0,
+    "direction_ok": true,
+    "p": 1.401298464324817e-45,
+    "robustness": {
+      "test": "Wilcoxon signed-rank on per-description rates",
+      "descriptions": 30,
+      "p": 8.071180684941812e-06
+    },
+    "p_holm": 7.006492321624085e-45,
+    "supported": true
+  },
+  "H2 Gemma 4 E4B": {
+    "claim": "constrained decoding doesn't lower fit by more than 5 points (both answers correct)",
+    "test": "non-inferiority: lower end of the 95 % interval (resampling descriptions) above -0.05",
+    "pairs": 149,
+    "descriptions": 26,
+    "same_text": 144,
+    "difference": 0.006711409395973154,
+    "interval": [
+      0.0,
+      0.023076923076923078
+    ],
+    "holds": true,
+    "supported": true
+  },
+  "H3 fit": {
+    "claim": "Gemma 4 12B fits more often than Gemma 4 E4B",
+    "test": "McNemar, exact",
+    "pairs": 300,
+    "small": 0.4533333333333333,
+    "large": 0.7,
+    "only_large": 76,
+    "only_small": 2,
+    "direction_ok": true,
+    "p": 2.039496518310745e-20,
+    "robustness": {
+      "test": "Wilcoxon signed-rank on per-description rates",
+      "descriptions": 30,
+      "p": 0.0017025670969212517
+    },
+    "p_holm": 8.15798607324298e-20,
+    "supported": true
+  },
+  "H3 time": {
+    "claim": "Gemma 4 12B takes longer than Gemma 4 E4B",
+    "test": "Wilcoxon signed-rank on the total time",
+    "pairs": 300,
+    "small_median": 1.3624468999914825,
+    "large_median": 2.9057242998387665,
+    "direction_ok": true,
+    "p": 6.20678899396639e-51,
+    "p_holm": 3.7240733963798344e-50,
+    "supported": true
+  },
+  "H4 Qwen3.5 9B": {
+    "claim": "identity falls as temperature rises (0 > 0.7 > 1.0)",
+    "test": "Friedman over descriptions",
+    "descriptions": 30,
+    "identity_t0": 1.0,
+    "identity_t07": 0.1466666666666667,
+    "identity_t1": 0.14333333333333337,
+    "direction_ok": true,
+    "p": 4.4907838419137365e-13,
+    "check_t0_all_identical": "30 of 30 descriptions",
+    "p_holm": 1.3472351525741209e-12,
+    "supported": true
+  },
+  "H4 Gemma 3 4B": {
+    "claim": "identity falls as temperature rises (0 > 0.7 > 1.0)",
+    "test": "Friedman over descriptions",
+    "descriptions": 30,
+    "identity_t0": 1.0,
+    "identity_t07": 0.28999999999999987,
+    "identity_t1": 0.24666666666666662,
+    "direction_ok": true,
+    "p": 6.170009398732721e-12,
+    "check_t0_all_identical": "30 of 30 descriptions",
+    "p_holm": 7.411755931559142e-12,
+    "supported": true
+  },
+  "H4 Gemma 4 12B": {
+    "claim": "identity falls as temperature rises (0 > 0.7 > 1.0)",
+    "test": "Friedman over descriptions",
+    "descriptions": 30,
+    "identity_t0": 0.9533333333333329,
+    "identity_t07": 0.2999999999999999,
+    "identity_t1": 0.2266666666666666,
+    "direction_ok": true,
+    "p": 3.705877965779571e-12,
+    "check_t0_all_identical": "16 of 30 descriptions",
+    "p_holm": 7.411755931559142e-12,
+    "supported": true
+  },
+  "note": "Holm's correction runs over the tests available so far; H5 (in the game, E5) joins the family later, which can only raise the adjusted p-values. H2 is judged by its interval, not a p-value."
+}
