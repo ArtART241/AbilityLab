@@ -4,7 +4,9 @@
 
 ## Open decisions
 
-None since 11.12.
+| # | Question | Options | Recommendation | Blocks |
+|---|---|---|---|---|
+| O19 | **H2 can barely fail as specified.** With the same seed, a free answer that is correct by itself is usually the *same text* as the constrained one (first full analysis, 11.12.: 112 of 131 pairs for Gemma 4 12B, 110 of 121 for Qwen3.5-9B, 60 of 68 for Gemma 3 4B), because the grammar only changes a token the model was about to write outside the language. So H2 (O15) compares mostly identical answers | keep H2 as specified and report the share of identical text next to it (done in the report); add a descriptive look at **where the grammar intervenes**: the pairs where the free answer is *not* correct by itself, comparing the constrained answer's fit with the free answer's fit after repair (a fizzled one doesn't fit) | both: H2 stays as preregistered and specified (O15), with the identical-text share shown, and the second comparison is added as a description, not a test. It answers the real worry behind H2 (does forcing the model onto the grammar's path cost meaning?) on exactly the answers the grammar changed | the results chapter |
 
 ## Decided
 
@@ -61,7 +63,7 @@ Everything else follows the exposé: each model with and without grammar, 30 des
 - [x] A runner for E1–E4 (07.12.): `harness/experiment.py` with `experiments/matrix.json`. Resumes where it stopped, `status.json` after every call, `runner.log`, `errors.jsonl`, server log per model, `environment.json` per session; retries a failed call twice, restarts a dead server up to 3 times, gives up a cell after 5 failed calls in a row, warns when nothing parses. `plan`, `run`, `run --smoke`, `status`.
 - [x] The night (11.12., 02:39–07:00): E1, E1-rerun, E2, E3, all 5400 calls, none failed, no warnings; GPU and RAM logged alongside (`experiments/runs/usage-20261211-023923-*.csv`). Outputs in `experiments/runs/` (not in git).
 - [ ] Overlap check of the corpus against the few-shot examples, the dev set and the depth-2 set.
-- [ ] The analysis script: the tables in `plan.md`, per level and overall, including the numbers gap; TED to the reference against the checklist (rank correlation, by model and temperature, the two kinds of disagreement listed for inspection); agreement between the checklist and the hand-rated sample.
+- [ ] The analysis script, **built 11.12.** (`harness/analysis.py`, `harness/stats.py`; `python -m harness.analysis` writes `experiments/results/`, about 10 minutes). Still to do: E4 and E5 rows, H5, and O19 once decided. Originally: the tables in `plan.md`, per level and overall, including the numbers gap; TED to the reference against the checklist (rank correlation, by model and temperature, the two kinds of disagreement listed for inspection); agreement between the checklist and the hand-rated sample.
 - [ ] Try the API backend against a real provider once (C-42).
 - [ ] **Later (Artem): API access for E4.** Two ways: (a) **OpenRouter**, one account, one prepaid top-up, one key for both models, OpenAI-style already (a small fee on top-ups; check its terms on unused credit); (b) **directly**: OpenAI (account exists, needs a top-up) plus Google's Gemini API (an API key from Google AI Studio with the Google account, billing switched on; Gemini also offers an OpenAI-compatible endpoint, to check). Recommendation: (a), fewer accounts, cost difference of cents. The key goes into an environment variable. Check prices on the providers' own pages first; E4 runs last.
 - [ ] Check that the API backend can set each hosted model's reasoning to the lowest level, and that `reasoning_tokens` are logged; note each model's exact name and the access date.
