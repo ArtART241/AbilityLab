@@ -1,0 +1,11 @@
+# E5 descriptions, drawn by harness/e5.py (seed 20261211): id, level, description
+c1_feather	1	Make me light like a feather
+c1_giant	1	Make whoever I point at a giant
+c1_poison_arrow	1	Shoot a poison arrow where I aim at
+c2_lantern	2	lantern that emits light and is placed on the ground in front of me
+c2_rainfall	2	make it rain in front of me that soaks everybody and puts out fire
+c2_tendril	2	throw a bunch of tendrils that stick to a surface, pull nearby enemies in toward them and make them immovable
+c3_crush	3	I make the enemy levitate first and then crush him mid air, compressing and damaging him
+c3_dynamite	3	throw dynamite in front of me that explodes after a delay
+c3_recall	3	mark the spot where I stand and turn invisible; after five seconds I'm pulled back to the mark
+c3_swift_dash	3	teleport me behind the enemy that I target, and a moment later push him away from me

@@ -34,7 +34,7 @@ struct FSpellLlmResult
  *  Address: http://127.0.0.1:8080, or -SpellLlmUrl=<address> on the command line.
  *
  *  DECISION: no fixed seed, so the same words can give a different spell, as a player would expect.
- *  The experiments set seeds, the game doesn't.
+ *  The experiments set seeds, the game doesn't, except in the unattended run E5 (SpellForgeSubsystem).
  */
 class FSpellLlmClient
 {
@@ -43,8 +43,11 @@ public:
 
 	~FSpellLlmClient();
 
-	/** False if a call is already running or the game's data files are missing. */
-	bool Start(const FString& Description, FOnFinished InOnFinished);
+	/**
+	 *  False if a call is already running or the game's data files are missing.
+	 *  Seed: -1 for none; E5 sends 42 + repetition, as harness/run.py does.
+	 */
+	bool Start(const FString& Description, FOnFinished InOnFinished, int64 Seed = -1);
 
 	/** Drops the running call; OnFinished is not called. */
 	void Cancel();

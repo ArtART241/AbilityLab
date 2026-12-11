@@ -27,6 +27,21 @@ struct FSpellLlmResult;
  *  then all five slots are cast. With -SpellUiTest: the player's way, with made-up input from
  *  inside the game (so the desktop's mouse and keyboard stay free) and screenshots in
  *  Saved/SpellUiTest. It needs a real window, so no -nullrhi.
+ *
+ *  The unattended run for experiment E5 (FF1), started by scripts/run-e5.ps1:
+ *      -SpellE5Out=<folder> -SpellE5Label=<name>   turns it on; every file starts with the label
+ *      -SpellE5=<file>      descriptions, one per line: id <tab> level <tab> text
+ *      -SpellE5Reps=3       every description this often, all of them once before the next round,
+ *                           repetition n with seed 42 + n (as harness/run.py)
+ *      -SpellE5Pause=15     seconds between the end of a spell and the next
+ *      -SpellE5Warmup=20    seconds before measuring, for loading and shader compiling
+ *      -SpellE5Idle=300     a baseline instead: no spells, just this many seconds of frames
+ *  Writes <label>-spells.csv (one row per spell), <label>-frames.csv (every frame's time) and
+ *  <label>-session.csv (the settings and when measuring began and ended), then quits.
+ *  Spells aren't cast: the game stays idle around the model, so only the model's load differs.
+ *
+ *  For any run: -SpellMaxFPS=<n> sets the frame cap (0 = none, default 60), -SpellBorderless
+ *  switches to borderless fullscreen at the desktop's resolution with VSync off (O8).
  */
 UCLASS()
 class USpellForgeSubsystem : public UTickableWorldSubsystem
@@ -60,8 +75,8 @@ private:
 	void HandlePromptSubmitted(const FString& Text);
 	void HandlePromptCancelled();
 
-	/** Starts building a spell. There is only one model slot, so one spell at a time. */
-	void BeginBuilding(const FString& Description);
+	/** Starts building a spell. There is only one model slot, so one spell at a time. Seed -1: none. */
+	void BeginBuilding(const FString& Description, int64 Seed = -1);
 	void HandleBuilt(const FSpellLlmResult& Result, FString Description);
 
 	/**
@@ -75,6 +90,12 @@ private:
 	void SetStatus(const FString& Text, const FLinearColor& Color);
 	void UpdateHud(bool bLookingAtAltar);
 	void TickTestRun(float DeltaTime, APawn* Caster);
+
+	void ApplyDisplaySettings();
+	void StartE5();
+	void TickE5(double Now);
+	void FinishE5(const FString& Why);
+	void WriteE5Session(const TCHAR* Key, const FString& Value) const;
 	void TickUiTest(float DeltaTime, APlayerController* Controller, APawn* Caster);
 	void UiTestScreenshot(const TCHAR* Name) const;
 
@@ -89,6 +110,8 @@ private:
 	FString BuildingDescription;
 	FSpellFrameRecorder FrameTimes;
 	double BuildStartSeconds = 0.0;
+	/** When the last spell finished: the "just before" frames of the next one never reach back past it. */
+	double LastBuildEndSeconds = 0.0;
 	FString Status;
 	FLinearColor StatusColor = FLinearColor::White;
 	double StatusUntil = 0.0;
@@ -98,6 +121,26 @@ private:
 	TArray<FString> TestDescriptions;
 	int32 TestNextCast = 0;
 	double TestTimer = 0.0;
+
+	struct FE5Item
+	{
+		FString Id;
+		int32 Level = 0;
+		FString Description;
+		int32 Repetition = 0;
+	};
+	bool bE5 = false;
+	FString E5Out;
+	FString E5Label;
+	TArray<FE5Item> E5Queue;
+	int32 E5Index = 0;
+	double E5PauseSeconds = 15.0;
+	double E5WarmupSeconds = 20.0;
+	double E5IdleSeconds = 0.0;
+	double E5StartSeconds = 0.0;
+	double E5MeasureSeconds = 0.0;  // when measuring began; 0 while warming up
+	double E5NextSeconds = 0.0;
+	TUniquePtr<FArchive> E5Frames;
 
 	bool bUiTest = false;
 	int32 UiTestStep = 0;

@@ -27,7 +27,7 @@ namespace
 		}
 	}
 
-	FString BuildBody(const FSpellData& Data, const FString& Description)
+	FString BuildBody(const FSpellData& Data, const FString& Description, int64 Seed)
 	{
 		FString Body = TEXT("{\"messages\":[");
 		const FSpellJson* Messages = Data.Runtime->Find(TEXT("messages"));
@@ -46,6 +46,10 @@ namespace
 			AppendNumberField(Body, *Sampling, TEXT("temperature"));
 			AppendNumberField(Body, *Sampling, TEXT("top_p"));
 			AppendNumberField(Body, *Sampling, TEXT("max_tokens"));
+		}
+		if (Seed >= 0)
+		{
+			Body += FString::Printf(TEXT(",\"seed\":%lld"), Seed);
 		}
 		// our grammar instead of the schema: llama.cpp's own grammar from a schema allows whitespace,
 		// which made spells a third to half slower (docs/dsl-v0.3-draft.md, decision 11)
@@ -73,7 +77,7 @@ FString FSpellLlmClient::ServerUrl() const
 	return Url;
 }
 
-bool FSpellLlmClient::Start(const FString& Description, FOnFinished InOnFinished)
+bool FSpellLlmClient::Start(const FString& Description, FOnFinished InOnFinished, int64 Seed)
 {
 	const FSpellData* Data = FSpellData::Get();
 	if (IsRunning() || !Data)
@@ -89,7 +93,7 @@ bool FSpellLlmClient::Start(const FString& Description, FOnFinished InOnFinished
 	Request->SetURL(ServerUrl() + TEXT("/v1/chat/completions"));
 	Request->SetVerb(TEXT("POST"));
 	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
-	Request->SetContentAsString(BuildBody(*Data, Description));
+	Request->SetContentAsString(BuildBody(*Data, Description, Seed));
 	Request->SetTimeout(TotalTimeoutSeconds);
 
 	// both called on the game thread, and only while this object owns the request (see Cancel)

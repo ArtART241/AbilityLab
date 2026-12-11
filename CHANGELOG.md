@@ -164,3 +164,12 @@ The language, the prompt (seven few-shot examples) and the sampling settings are
 Nothing here touches the language or the prompt.
 - **Experiment plan** `experiments/plan.md`, a draft for Artem to decide.
 - **`scripts/log-gpu.ps1` logs RAM too**, for FF1 as the exposé promises it: the system's RAM in use, and the working set, peak working set and private memory of llama-server and the game, in `<base>-ram.csv` next to `<base>-gpu.csv`. `-DurationSeconds` ends it without Ctrl+C. nvidia-smi's output now goes through a pipe, because its own file output lost the buffered lines when it was stopped.
+
+## E5 in the game: the unattended run (11.12.2026)
+
+No change to the language. For experiment E5 (FF1, `experiments/plan.md`):
+- The game runs E5 by itself: `-SpellE5Out`, `-SpellE5Label`, `-SpellE5=<descriptions>`, repetitions, a pause, a warm-up and an idle baseline mode (`SpellForgeSubsystem`). Every frame's time goes to a file, one row per spell with its seed and timings to another, the settings the run really got to a third. Spells are built, not cast.
+- The frame cap and the window come from the command line: `-SpellMaxFPS=`, `-SpellBorderless` (borderless fullscreen, VSync off; O8).
+- The game's request can carry a seed (42 + repetition, as the harness).
+- The "just before" frame figures never reach back past the previous spell's end (they showed the previous build when spells came back to back).
+- `scripts/run-e5.ps1` runs it all, with baselines, a warm-up call to the server and `log-gpu.ps1`, which now also logs shared GPU memory per process (O10); `start-llama-server.ps1` loads without mmap (O9). `harness/e5.py` drew the 10 descriptions and checks a run's files.
