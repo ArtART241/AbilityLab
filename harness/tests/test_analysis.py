@@ -95,3 +95,18 @@ def test_report_renders(tmp_path):
     result = analysis.analyse(analysis.load_answers(runs))
     text = analysis.report(result)
     assert "## Hypotheses" in text and "H1 m" in text
+
+
+def test_where_the_grammar_steps_in_and_creativity(tmp_path):
+    records = []
+    for rep in range(4):
+        free = "{ broken" if rep < 2 else REF["c1_lift"]
+        records.append(record("E1", "m", "free", 0.7, "c1_lift", rep, free))
+        records.append(record("E1", "m", "constrained", 0.7, "c1_lift", rep, REF["c1_lift"] if rep % 2 else lift_pushing_down()))
+    answers = analysis.load_answers(write_runs(tmp_path, records))
+    steps = analysis.grammar_steps_in(answers)["m"]
+    assert steps["pairs"] == 2 and steps["free_fits_after_repair"] == 0.0 and steps["constrained_fits"] == 0.5
+    c = analysis.creativity(answers)["m"]
+    assert c["descriptions"] == 1
+    assert c["free"]["distinct_per_description"] == 1 and c["constrained"]["distinct_per_description"] == 2
+    assert c["constrained_forms_also_free"] == 0.5 and c["free_forms_also_constrained"] == 1.0

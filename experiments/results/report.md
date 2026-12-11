@@ -175,6 +175,65 @@ Disagreements:
 - item 59, `c1_push_away`: Artem fits, checklist no. right on the line man. but I'll allow it.
 - item 60, `c2_lantern`: Artem no, checklist fits. I don't like that it added a random invisibility buff without asking
 
+## Where the grammar steps in (O19 b, descriptive)
+
+Pairs (same description and seed, E1) whose free answer isn't correct by itself.
+
+| Model | Pairs | Free repaired | Free fits after repair | Constrained fits | Difference (95 %) |
+|---|---|---|---|---|---|
+| Nemotron 3 Nano 4B | 271 | 7 % | 5 % | 35 % | 29.5 points (18.7 to 41.4) |
+| Qwen3.5 9B | 179 | 15 % | 6 % | 34 % | 27.9 points (17.2 to 41.1) |
+| Gemma 3 4B | 232 | 16 % | 11 % | 36 % | 25.4 points (10.8 to 42.1) |
+| Gemma 4 12B | 169 | 8 % | 4 % | 61 % | 57.4 points (39.4 to 73.9) |
+| Gemma 4 E4B | 151 | 9 % | 3 % | 37 % | 33.8 points (13.6 to 53.0) |
+
+## Creativity: the spread of each mode (O19 c, descriptive)
+
+Descriptions where both modes have at least 2 castable answers (E1, temperature 0.7). Per mode: castable answers and different spells per description, different spells per castable answer, identity, mean pairwise tree distance, and how often the castable ones fit.
+
+| Model | Descriptions | Mode | Castable | Different | Different per castable | Identity | Pairwise TED | Fit among castable |
+|---|---|---|---|---|---|---|---|---|
+| Nemotron 3 Nano 4B | 12 | free | 3.5 | 3.4 | 0.98 | 34 % | 0.34 | 74 % |
+| Nemotron 3 Nano 4B | 12 | constrained | 9.9 | 9.7 | 0.97 | 13 % | 0.49 | 66 % |
+| Qwen3.5 9B | 23 | free | 6.2 | 5.7 | 0.94 | 25 % | 0.31 | 60 % |
+| Qwen3.5 9B | 23 | constrained | 10.0 | 9.3 | 0.93 | 15 % | 0.36 | 52 % |
+| Gemma 3 4B | 13 | free | 7.5 | 4.3 | 0.67 | 47 % | 0.13 | 64 % |
+| Gemma 3 4B | 13 | constrained | 10.0 | 6.1 | 0.61 | 39 % | 0.18 | 52 % |
+| Gemma 4 12B | 24 | free | 6.0 | 4.1 | 0.74 | 41 % | 0.14 | 75 % |
+| Gemma 4 12B | 24 | constrained | 10.0 | 6.8 | 0.67 | 32 % | 0.18 | 69 % |
+| Gemma 4 E4B | 25 | free | 6.4 | 5.4 | 0.88 | 30 % | 0.24 | 52 % |
+| Gemma 4 E4B | 25 | constrained | 10.0 | 8.6 | 0.86 | 21 % | 0.28 | 43 % |
+
+Shared pool: Nemotron 3 Nano 4B: 29 % of the constrained spells also occur free, 83 % of the free ones constrained; Qwen3.5 9B: 53 % of the constrained spells also occur free, 86 % of the free ones constrained; Gemma 3 4B: 42 % of the constrained spells also occur free, 59 % of the free ones constrained; Gemma 4 12B: 48 % of the constrained spells also occur free, 80 % of the free ones constrained; Gemma 4 E4B: 62 % of the constrained spells also occur free, 97 % of the free ones constrained
+
+## Sensitivity: three checklist rules widened (O20)
+
+The frozen checklists are the main result. `checklists-v1.1.jsonl` widens three rules found too narrow by the hand rating.
+
+| Cell | Fits (frozen) | Fits (widened) | Answers that change |
+|---|---|---|---|
+| E1 · Nemotron 3 Nano 4B · constrained · t0.7 | 38 % | 39 % | 2 |
+| E1 · Nemotron 3 Nano 4B · free · t0.7 | 11 % | 11 % | 0 |
+| E1 · Qwen3.5 9B · constrained · t0.7 | 46 % | 47 % | 3 |
+| E1 · Qwen3.5 9B · free · t0.7 | 29 % | 30 % | 2 |
+| E1 · Gemma 3 4B · constrained · t0.7 | 41 % | 41 % | 0 |
+| E1 · Gemma 3 4B · free · t0.7 | 21 % | 22 % | 2 |
+| E1 · Gemma 4 12B · constrained · t0.7 | 70 % | 73 % | 10 |
+| E1 · Gemma 4 12B · free · t0.7 | 36 % | 37 % | 3 |
+| E1 · Gemma 4 E4B · constrained · t0.7 | 45 % | 46 % | 1 |
+| E1 · Gemma 4 E4B · free · t0.7 | 28 % | 28 % | 1 |
+| E1-rerun · Qwen3.5 9B · constrained · t0.7 | 46 % | 47 % | 3 |
+| E2 · Qwen3.5 9B · constrained · t0 | 57 % | 57 % | 0 |
+| E2 · Qwen3.5 9B · constrained · t1 | 45 % | 46 % | 1 |
+| E2 · Gemma 3 4B · constrained · t0 | 43 % | 43 % | 0 |
+| E2 · Gemma 3 4B · constrained · t1 | 37 % | 37 % | 0 |
+| E2 · Gemma 4 12B · constrained · t0 | 76 % | 80 % | 10 |
+| E2 · Gemma 4 12B · constrained · t1 | 69 % | 72 % | 8 |
+| E3 · Qwen3.5 9B · constrained · t0.7 · thinking | 53 % | 53 % | 1 |
+| E3 · Qwen3.5 9B · free · t0.7 · thinking | 39 % | 40 % | 1 |
+
+Hand rating under the widened rules: agreement 85 %, kappa 0.70.
+
 ## Failures (every issue of the failing level, free mode)
 
 - E1 · Nemotron 3 Nano 4B · free · t0.7: json_syntax 204, unknown_variant 39, additionalProperties 9, required 9, enum 7, type 3

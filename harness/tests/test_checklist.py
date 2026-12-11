@@ -218,3 +218,22 @@ def test_levels():
     assert level_of(ref("c2_remote_explosive")) == 2  # a projectile that stays
     assert level_of(ref("c3_dynamite")) == 3      # on_expire of a timed body
     assert level_of(ref("c3_fire_trail")) == 3    # a spawn
+
+
+# --- the widened checklists (O20), a sensitivity line ------------------------------------------
+
+def test_widened_checklists_differ_in_three_rules_only_and_every_reference_still_fits():
+    widened = load_checklists(CORPUS / "checklists-v1.1.jsonl")
+    assert set(widened) == set(CHECKLISTS)
+    changed = [(c, r["id"]) for c in CHECKLISTS for r, w in zip(CHECKLISTS[c]["must"], widened[c]["must"]) if r != w]
+    assert sorted(changed) == [("c1_push_away", "push_away"), ("c2_rainfall", "wet"), ("c3_true_light", "delayed_reveal")]
+    assert all(CHECKLISTS[c]["must_not"] == widened[c]["must_not"] for c in CHECKLISTS)
+    assert all(score(ref(c), widened[c]).fits for c in widened)
+
+
+def test_a_zone_pushing_whoever_enters_fits_only_the_widened_rule():
+    p = {"name": "x", "style": {"element": "wind"},
+         "body": {"type": "zone", "at": {"anchor": "caster"}, "shape": {"kind": "disc", "radius": 6}, "duration": 3,
+                  "on_enter": {"do": [{"effect": "impulse", "target": {"select": "subject"}, "direction": "away_from_caster", "strength": 10}]}}}
+    widened = load_checklists(CORPUS / "checklists-v1.1.jsonl")
+    assert not fits("c1_push_away", p) and score(p, widened["c1_push_away"]).fits

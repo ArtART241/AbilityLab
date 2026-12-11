@@ -71,6 +71,7 @@ class Answer:
     program: dict | None = field(default=None, repr=False)
     fits: bool = False
     share: float = 0.0
+    fits_v11: bool = False           # with the three widened rules (O20), a sensitivity line
     issues: tuple[str, ...] = ()      # every issue of the failing level (C-29)
     failed_level: str | None = None
     capped: int = 0
@@ -92,7 +93,8 @@ class Answer:
         return (self.experiment, self.model, self.mode, self.temperature, self.thinking)
 
 
-def score_answer(record: dict, checklists: dict, references: dict, ted_cache: dict) -> Answer:
+def score_answer(record: dict, checklists: dict, references: dict, ted_cache: dict,
+                 widened: dict | None = None) -> Answer:
     run_parts = record["run_id"].split("__")
     a = Answer(
         experiment=run_parts[0], run_id=record["run_id"], model=run_parts[1], mode=record["mode"],
@@ -116,6 +118,7 @@ def score_answer(record: dict, checklists: dict, references: dict, ted_cache: di
     if a.program is not None:
         s = score(a.program, checklists[a.description])
         a.fits, a.share = s.fits, s.share
+        a.fits_v11 = score(a.program, (widened or checklists)[a.description]).fits
         a.canon = canonical(a.program, strip_presentation=True)
         a.canon_masked = canonical(a.program, mask_numbers=True, strip_presentation=True)
         key = (a.description, a.canon_masked)
@@ -128,13 +131,15 @@ def score_answer(record: dict, checklists: dict, references: dict, ted_cache: di
 
 def load_answers(runs: Path = RUNS, corpus: Path = CORPUS) -> list[Answer]:
     checklists = load_checklists(corpus / "checklists.jsonl")
+    widened_path = corpus / "checklists-v1.1.jsonl"
+    widened = load_checklists(widened_path) if widened_path.exists() else None
     references = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (corpus / "references").glob("*.json")}
     ted_cache: dict = {}
     answers = []
     for path in sorted(runs.glob("E*/*.jsonl")):
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
-                answers.append(score_answer(json.loads(line), checklists, references, ted_cache))
+                answers.append(score_answer(json.loads(line), checklists, references, ted_cache, widened))
     return answers
 
 
@@ -236,6 +241,8 @@ def summarize(answers: list[Answer], with_distances: bool = True) -> dict:
         "strip_valid": _rate_row(answers, "strip_valid"),
         "repaired": sum(a.kind == "repaired" for a in answers),
         "fits": _rate_row(answers, "fits"),
+        "fits_v11": sum(a.fits_v11 for a in answers) / len(answers) if answers else math.nan,
+        "fits_changed_v11": sum(a.fits != a.fits_v11 for a in answers),
         "must_share": mean([a.share for a in answers]),
         "identity": mean(ids), "identity_masked": mean(ids_masked), "numbers_gap": mean(gaps),
         "identity_descriptions": len(ids),
@@ -426,7 +433,7 @@ def hand_rating(answers: list[Answer], folder: Path = ROOT / "experiments" / "ha
     key = {k["item"]: k for k in map(json.loads, (folder / "key.jsonl").read_text(encoding="utf-8").splitlines()) if k}
     ratings = [json.loads(l) for l in ratings_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     index = {(a.run_id, a.description, a.repetition): a for a in answers}
-    human, checklist, disagreements = [], [], []
+    human, checklist, widened, disagreements = [], [], [], []
     for r in ratings:
         k = key[r["item"]]
         a = index.get((k["run_id"], k["description_id"], k["repetition"]))
@@ -434,6 +441,7 @@ def hand_rating(answers: list[Answer], folder: Path = ROOT / "experiments" / "ha
             continue
         human.append(bool(r["fits"]))
         checklist.append(a.fits)
+        widened.append(a.fits_v11)
         if bool(r["fits"]) != a.fits:
             disagreements.append({"item": r["item"], "description": a.description, "human": r["fits"],
                                   "checklist": a.fits, "note": r.get("note", ""), "model": MODEL_NAMES.get(a.model, a.model),
@@ -442,6 +450,8 @@ def hand_rating(answers: list[Answer], folder: Path = ROOT / "experiments" / "ha
     table = Counter((h, c) for h, c in zip(human, checklist))
     return {"rated": n, "of": len(key), "agreement": sum(h == c for h, c in zip(human, checklist)) / n if n else math.nan,
             "kappa": stats.cohen_kappa(human, checklist),
+            "agreement_v11": sum(h == c for h, c in zip(human, widened)) / n if n else math.nan,
+            "kappa_v11": stats.cohen_kappa(human, widened),
             "table": {"both_fit": table[(True, True)], "both_not": table[(False, False)],
                       "human_yes_checklist_no": table[(True, False)], "human_no_checklist_yes": table[(False, True)]},
             "disagreements": disagreements}
@@ -466,6 +476,64 @@ def cell_name(cell: tuple) -> str:
     return f"{exp} · {MODEL_NAMES.get(model, model)} · {mode} · t{temp:g}{' · thinking' if thinking else ''}"
 
 
+
+def grammar_steps_in(answers: list[Answer]) -> dict:
+    """O19 (b): on the pairs whose free answer isn't correct by itself, the constrained answer's fit
+    against the free answer's fit after repair (a fizzled answer doesn't fit). Descriptive."""
+    result = {}
+    by_cell = cells(answers)
+    for m in sorted({a.model for a in answers if a.experiment == "E1"}):
+        free = _index(by_cell.get(("E1", m, "free", 0.7, False), []))
+        con = _index(by_cell.get(("E1", m, "constrained", 0.7, False), []))
+        keys = [k for k in sorted(set(free) & set(con)) if not free[k].correct]
+        if not keys:
+            continue
+        groups = defaultdict(list)
+        for k in keys:
+            groups[k[0]].append((float(free[k].fits), float(con[k].fits)))
+        diff, lo, hi = stats.paired_bootstrap_diff(groups)
+        result[MODEL_NAMES.get(m, m)] = {
+            "pairs": len(keys), "free_repaired": sum(free[k].kind == "repaired" for k in keys) / len(keys),
+            "free_fits_after_repair": sum(free[k].fits for k in keys) / len(keys),
+            "constrained_fits": sum(con[k].fits for k in keys) / len(keys),
+            "difference": diff, "interval": [lo, hi]}
+    return result
+
+
+def creativity(answers: list[Answer]) -> dict:
+    """O19 (c): the spread of what each mode produces, on descriptions where both modes have at least
+    2 castable answers (E1). Unpaired and descriptive."""
+    result = {}
+    by_cell = cells(answers)
+    for m in sorted({a.model for a in answers if a.experiment == "E1"}):
+        modes = {mode: _by_description(by_cell.get(("E1", m, mode, 0.7, False), [])) for mode in ("free", "constrained")}
+        shared = [d for d in sorted(modes["free"]) if d in modes["constrained"]
+                  and sum(a.castable for a in modes["free"][d]) >= 2 and sum(a.castable for a in modes["constrained"][d]) >= 2]
+        if not shared:
+            continue
+        row = {"descriptions": len(shared)}
+        pools = {}
+        for mode in ("free", "constrained"):
+            castable_sets = {d: [a for a in modes[mode][d] if a.castable] for d in shared}
+            pools[mode] = {d: {a.canon for a in g} for d, g in castable_sets.items()}
+            mean = lambda xs: sum(xs) / len(xs)
+            row[mode] = {
+                "castable_per_description": mean([len(g) for g in castable_sets.values()]),
+                "distinct_per_description": mean([len(pools[mode][d]) for d in shared]),
+                "distinct_per_castable": mean([len(pools[mode][d]) / len(castable_sets[d]) for d in shared]),
+                "identity": mean([identity(castable_sets[d])[0] / identity(castable_sets[d])[1] for d in shared]),
+                "pairwise_ted": mean([pairwise_mean(castable_sets[d], "ted") for d in shared]),
+                "fits_among_castable": sum(a.fits for g in castable_sets.values() for a in g) / sum(len(g) for g in castable_sets.values()),
+            }
+        con_forms = sum(len(pools["constrained"][d]) for d in shared)
+        free_forms = sum(len(pools["free"][d]) for d in shared)
+        overlap = sum(len(pools["constrained"][d] & pools["free"][d]) for d in shared)
+        row["constrained_forms_also_free"] = overlap / con_forms if con_forms else math.nan
+        row["free_forms_also_constrained"] = overlap / free_forms if free_forms else math.nan
+        result[MODEL_NAMES.get(m, m)] = row
+    return result
+
+
 def analyse(answers: list[Answer]) -> dict:
     table = {}
     for cell, group in cells(answers).items():
@@ -474,7 +542,8 @@ def analyse(answers: list[Answer]) -> dict:
             rows[f"level {level}"] = summarize([a for a in group if a.level == level])
         table[cell] = rows
     return {"cells": table, "hypotheses": hypotheses(answers), "ted_vs_checklist": ted_against_checklist(answers),
-            "rerun": rerun_check(answers), "thresholds": thresholds(answers), "hand_rating": hand_rating(answers)}
+            "rerun": rerun_check(answers), "thresholds": thresholds(answers), "hand_rating": hand_rating(answers),
+            "grammar_steps_in": grammar_steps_in(answers), "creativity": creativity(answers)}
 
 
 def write(result: dict, out: Path = RESULTS) -> None:
@@ -572,6 +641,32 @@ def report(result: dict) -> str:
         L += [f"- item {d['item']}, `{d['description']}`: Artem {'fits' if d['human'] else 'no'}, checklist {'fits' if d['checklist'] else 'no'}. {d['note']}" for d in hr["disagreements"]]
     else:
         L.append("Not rated yet.")
+    L += ["", "## Where the grammar steps in (O19 b, descriptive)", "",
+          "Pairs (same description and seed, E1) whose free answer isn't correct by itself.", "",
+          "| Model | Pairs | Free repaired | Free fits after repair | Constrained fits | Difference (95 %) |", "|---|---|---|---|---|---|"]
+    for name, r in result["grammar_steps_in"].items():
+        L.append(f"| {name} | {r['pairs']} | {_pct(r['free_repaired'])} | {_pct(r['free_fits_after_repair'])} | {_pct(r['constrained_fits'])} | "
+                 f"{_num(100 * r['difference'], 1)} points ({_num(100 * r['interval'][0], 1)} to {_num(100 * r['interval'][1], 1)}) |")
+    L += ["", "## Creativity: the spread of each mode (O19 c, descriptive)", "",
+          "Descriptions where both modes have at least 2 castable answers (E1, temperature 0.7). Per mode: castable answers and different spells per description, "
+          "different spells per castable answer, identity, mean pairwise tree distance, and how often the castable ones fit.", "",
+          "| Model | Descriptions | Mode | Castable | Different | Different per castable | Identity | Pairwise TED | Fit among castable |",
+          "|---|---|---|---|---|---|---|---|---|"]
+    for name, r in result["creativity"].items():
+        for mode in ("free", "constrained"):
+            x = r[mode]
+            L.append(f"| {name} | {r['descriptions']} | {mode} | {_num(x['castable_per_description'], 1)} | {_num(x['distinct_per_description'], 1)} | "
+                     f"{_num(x['distinct_per_castable'])} | {_pct(x['identity'])} | {_num(x['pairwise_ted'])} | {_pct(x['fits_among_castable'])} |")
+    L += ["", "Shared pool: " + "; ".join(f"{n}: {_pct(r['constrained_forms_also_free'])} of the constrained spells also occur free, "
+                                         f"{_pct(r['free_forms_also_constrained'])} of the free ones constrained" for n, r in result["creativity"].items())]
+    L += ["", "## Sensitivity: three checklist rules widened (O20)", "",
+          "The frozen checklists are the main result. `checklists-v1.1.jsonl` widens three rules found too narrow by the hand rating.", "",
+          "| Cell | Fits (frozen) | Fits (widened) | Answers that change |", "|---|---|---|---|"]
+    for cell, rows in result["cells"].items():
+        a = rows["all"]
+        L.append(f"| {cell_name(cell)} | {_pct(a['fits']['rate'])} | {_pct(a['fits_v11'])} | {a['fits_changed_v11']} |")
+    if hr:
+        L += ["", f"Hand rating under the widened rules: agreement {_pct(hr['agreement_v11'])}, kappa {_num(hr['kappa_v11'])}."]
     L += ["", "## Failures (every issue of the failing level, free mode)", ""]
     for cell, rows in result["cells"].items():
         if cell[2] == "free" and rows["all"]["issues"]:
