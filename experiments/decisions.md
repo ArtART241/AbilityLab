@@ -4,7 +4,15 @@
 
 ## Open decisions
 
-None since 10.12.
+| # | Question | Options | Recommendation | Blocks |
+|---|---|---|---|---|
+| O14 | What counts as **valid** in the main figures? The record holds strict validity (L0–L2), both fence policies, and whether salvage (L3) repairs it; the game itself plays salvaged programs (`SpellForgeSubsystem`) | strict only; after salvage only; both | both, with different roles: **strict** (no fence stripping, no salvage) is the validity of H1 and FF3, since it is the merit of the language and the grammar; **usable** (strict, else salvaged, as the game does) is reported next to it and is what T3's fizzle rate judges. The strip policy is one line of sensitivity | the analysis script |
+| O15 | Over which outputs is **fit** counted? | all outputs, an unusable one counting as not fitting; only valid ones | main figure over **all** outputs, scored on the program the game would play (strict, else salvaged; fizzled = not fitting): what a player gets. **H2** (does the grammar cost meaning?) only on the pairs where free and constrained are both strictly valid for the same description and seed; otherwise H2 is trivially true, because most of free mode's gap is JSON that doesn't parse | the analysis script, H2 |
+| O16 | **Identity rate** when some of the 10 repetitions are invalid | among valid ones only; all 10, each invalid one counting as different from everything | all 10, so a model can't look consistent by failing; constrained is all valid, so H4 is unaffected | the analysis script |
+| O17 | The 10 repetitions of one description **aren't independent**: Wilson intervals over 300 outputs come out too narrow, and McNemar treats every pair as independent | keep as decided and name it; intervals by resampling descriptions (cluster bootstrap); tests on per-description rates | keep the decided tests (prereg), and add (a) intervals by resampling the 30 descriptions for the main rates and (b) a sensitivity check of H1–H3 on per-description rates (Wilcoxon signed-rank, 30 pairs). Where the two disagree, the text says so | the analysis script |
+| O18 | How the **hand-rated sample** is drawn and rated | random over everything; stratified | 60 usable outputs (an unusable one has nothing to rate), 20 per level, spread evenly over the five models and both modes, drawn by the script with a fixed seed. Artem rates "fits" yes or no from the description, blind to model, mode and checklist result. Reported: Cohen's kappa, raw agreement, and the 2×2 table | the sample |
+
+*O14–O18 come up on 11.12., after the first count of the night's outputs (notes below). They are decided on principle, and no further results are computed until they are; the method chapter names them as specified after the first look.*
 
 ## Decided
 
