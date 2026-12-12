@@ -13,7 +13,7 @@
 | RAM | 16 GB, 2 × 8 GB DDR4-3200 CL16 |
 | Mainboard | ASRock B450M-HDV R4.0, BIOS P10.10 |
 | Storage | models on a hard disk (only affects loading time, not measured) |
-| Displays | ViewSonic VX2458, 1920×1080 at 144 Hz (the game's screen). A second screen, TERRA 2445W, 1920×1080 at 60 Hz, was connected to the same card on 12.12.; whether it was on during the runs is open (decisions.md, E5 first look) |
+| Displays | ViewSonic VX2458, 1920×1080 at 144 Hz (the game's screen). A second screen, TERRA 2445W, 1920×1080 at 60 Hz, is connected to the same card but was switched off during E5 (Artem, 12.12.) |
 
 ## Software and settings
 
@@ -25,7 +25,7 @@
 | CUDA system-memory fallback | driver default (NVIDIA Control Panel, as found, O10) |
 | Windows power plan | High performance |
 | Windows Game Mode | off (`AutoGameModeEnabled = 0`) |
-| Running in the background | NVIDIA App with its overlay, MSI Afterburner and RivaTuner Statistics Server (no saved frame limit, no profile for the game; the uncapped game was limited by the GPU: 96 % load, frame times 12.8–14.8 ms, not a flat limit), Parsec (`parsecd`, its virtual display inactive). Claude Desktop is to be closed during runs (decision of 12.11.); for E5, Artem to confirm |
+| Running in the background | NVIDIA App with its overlay, MSI Afterburner and RivaTuner Statistics Server (no saved frame limit, no profile for the game; the uncapped game was limited by the GPU: 96 % load, frame times 12.8–14.8 ms, not a flat limit), Parsec (`parsecd`, started with Windows; nobody connected, its virtual display inactive). Claude Desktop closed (decision of 12.11.; confirmed for E5 by Artem, 12.12.) |
 | llama.cpp | llama-server build 11669 (commit 620d2225c), the CUDA 13 build for Windows; `--n-gpu-layers 99 --parallel 1 --jinja --load-mode none --ctx-size 8192 --reasoning off` (`experiments/matrix.json`) |
 | Models (E5) | gemma-3-4b-it Q4_K_M, Qwen3.5-9B Q4_K_M, gemma-4-12b-it QAT q4_0; their SHA-256 are in every E1–E3 record (`model_sha256`) |
 | Game | AbilityLab, Unreal Engine 5.8, packaged Development build (Shipping has no debug drawing, CAVEATS C-17), borderless 1920×1080, VSync off, frame cap from the command line (O8) |
