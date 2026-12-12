@@ -40,7 +40,7 @@ Bachelor thesis (B.Sc. Informatik, IU, dual studies) by Artem. A local LLM trans
 - **Not started:**
   - LaTeX thesis repo (the supervisor's template isn't cloned yet; it's meant to go in a private GitHub repo).
   - Thesis text, and an AI usage log (`ai-usage-log.md`, planned "from day 1" in the roadmap, doesn't exist yet).
-  - E4 (hosted models; API access is Artem's to-do) and E5's real run. E5 is built and dry-run (11.12.): `.\scripts\run-e5.ps1` at the machine, Claude Desktop closed, about 6–7 h; `python -m harness.e5 check <folder>` afterwards. The analysis script exists (`python -m harness.analysis`); E4 and E5 rows are still to add.
+  - E4 (hosted models; API access is Artem's to-do). E5 ran on 12.12. (00:12–04:19, 270 spells, nothing failed; first look in `experiments/decisions.md`, thesis notes; T5's reading is O22). The analysis script exists (`python -m harness.analysis`); E4 and E5 rows are still to add.
   - Artem's literature from Praxisprojekt V/VI (he'll share it).
 
 ## Iteration 3: v0.3 in the game
