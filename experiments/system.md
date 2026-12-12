@@ -33,4 +33,4 @@
 
 ## Memory on the card (E5)
 
-Peak dedicated memory: llama-server 7.5 GB (Gemma 4 12B) + game 3.2 GB of 12 GB. llama-server also holds a fixed amount of shared GPU memory from load to exit (636 / 668 / 908 MB), the same without the game; see O22.
+Peak dedicated memory: llama-server 7.5 GB (Gemma 4 12B) + game 3.2 GB of 12 GB. llama-server also holds a fixed amount of shared GPU memory from load to exit (636 / 668 / 908 MB), the same without the game, so none of the models spilled (T5 met by its aim, O22).
