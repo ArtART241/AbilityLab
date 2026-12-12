@@ -69,8 +69,11 @@
 | H4 Qwen3.5 9B | t0 100 %, t0.7 15 %, t1 14 %; all identical at t0: 30 of 30 descriptions | 0.0000 | 0.0000 | yes |
 | H4 Gemma 3 4B | t0 100 %, t0.7 29 %, t1 25 %; all identical at t0: 30 of 30 descriptions | 0.0000 | 0.0000 | yes |
 | H4 Gemma 4 12B | t0 95 %, t0.7 30 %, t1 23 %; all identical at t0: 16 of 30 descriptions | 0.0000 | 0.0000 | yes |
+| H5 Gemma 3 4B | tokens/s cap 30 38.6 → cap 60 9.0 → uncapped 4.2 (10 descriptions) | 0.0000 | 0.0001 | yes |
+| H5 Gemma 4 12B | tokens/s cap 30 18.6 → cap 60 3.7 → uncapped 1.8 (10 descriptions) | 0.0000 | 0.0001 | yes |
+| H5 Qwen3.5 9B | tokens/s cap 30 25.2 → cap 60 5.2 → uncapped 2.5 (10 descriptions) | 0.0000 | 0.0001 | yes |
 
-*Holm's correction runs over the tests available so far; H5 (in the game, E5) joins the family later, which can only raise the adjusted p-values. H2 is judged by its interval, not a p-value.*
+*Holm's correction runs over every test in this table, H5 included when E5 is there. H2 is judged by its interval, not a p-value.*
 
 **Robustness (O17), per-description rates:**
 
@@ -80,6 +83,9 @@
 - H1 Gemma 4 12B: Wilcoxon signed-rank on per-description rates, 30 descriptions, p = 0.0000
 - H1 Gemma 4 E4B: Wilcoxon signed-rank on per-description rates, 30 descriptions, p = 0.0000
 - H3 fit: Wilcoxon signed-rank on per-description rates, 30 descriptions, p = 0.0017
+- H5 Gemma 3 4B: Friedman over single spells, 30 spells, p = 0.0000
+- H5 Gemma 4 12B: Friedman over single spells, 30 spells, p = 0.0000
+- H5 Qwen3.5 9B: Friedman over single spells, 30 spells, p = 0.0000
 
 ## Distance to the reference against the checklist (O1)
 
@@ -149,7 +155,85 @@ Spearman's rho over 4445 castable answers: **-0.62** (p = 0.0000). Negative mean
 | Gemma 4 E4B level 2 | 0 % | yes |
 | Gemma 4 E4B level 3 | 1 % | yes |
 
-*T1, T2 and T5 come from E5 (in the game); T4 needs the hosted models (E4).*
+*T1, T2 and T5 are in the section on the game (E5); T4 needs the hosted models (E4).*
+
+## In the game (E5)
+
+Run `20261212-001243`, 270 spells. Answers identical at all three frame caps: Gemma 3 4B 30 of 30; Gemma 4 12B 30 of 30; Qwen3.5 9B 30 of 30.
+
+**Time until the spell is ready** (T1: median ≤ 5 s and 95th percentile ≤ 10 s), median / 95th percentile in seconds; without the game = E1, same descriptions and seeds:
+
+| Model | Level | Without the game | Cap 30 | Cap 60 | Uncapped |
+|---|---|---|---|---|---|
+| Gemma 3 4B | 1 | 1.3 | 2.6 / 3.4 ✓ | 10.3 / 14.6 | 23.6 / 32.2 |
+| Gemma 3 4B | 2 | 1.8 | 3.5 / 3.7 ✓ | 16.0 / 17.6 | 33.0 / 35.7 |
+| Gemma 3 4B | 3 | 1.6 | 3.1 / 3.8 ✓ | 13.3 / 16.6 | 27.5 / 33.4 |
+| Gemma 3 4B | all | 1.6 | 3.0 / 3.8 ✓ | 12.8 / 17.6 | 27.4 / 34.0 |
+| Gemma 4 12B | 1 | 2.3 | 4.7 / 5.6 ✓ | 21.1 / 27.5 | 47.0 / 58.3 |
+| Gemma 4 12B | 2 | 3.7 | 7.4 / 10.5 | 37.5 / 52.4 | 75.6 / 109.3 |
+| Gemma 4 12B | 3 | 3.8 | 7.1 / 8.9 | 34.0 / 44.1 | 70.6 / 93.7 |
+| Gemma 4 12B | all | 3.5 | 6.2 / 9.9 | 30.3 / 48.2 | 62.3 / 101.9 |
+| Qwen3.5 9B | 1 | 1.5 | 3.1 / 4.0 ✓ | 14.1 / 19.7 | 30.6 / 41.8 |
+| Qwen3.5 9B | 2 | 2.6 | 4.7 / 7.9 ✓ | 23.7 / 35.6 | 45.3 / 81.4 |
+| Qwen3.5 9B | 3 | 2.2 | 4.5 / 5.8 ✓ | 20.5 / 26.5 | 44.0 / 59.6 |
+| Qwen3.5 9B | all | 2.1 | 4.0 / 6.7 ✓ | 19.8 / 29.7 | 41.7 / 67.4 |
+
+✓ = T1 met.
+
+**Speed and frames while building** (all levels): tokens per second, as a share of E1's; the game's median fps while building and just before; frames slower than 33.3 ms while building:
+
+| Model | Frame cap | Tokens/s | Share of E1 | fps building | fps just before | 99th pct. frame ms | Slow frames |
+|---|---|---|---|---|---|---|---|
+| Gemma 3 4B | cap 30 | 39.5 | 51 % | 30.0 | 30.0 | 33.4 | – |
+| Gemma 3 4B | cap 60 | 9.0 | 12 % | 60.0 | 60.0 | 16.7 | 0 % |
+| Gemma 3 4B | uncapped | 4.2 | 5 % | 67.3 | 72.2 | 16.6 | 0 % |
+| Gemma 4 12B | cap 30 | 18.7 | 51 % | 30.0 | 30.0 | 33.3 | – |
+| Gemma 4 12B | cap 60 | 3.7 | 10 % | 60.0 | 60.0 | 16.7 | 0 % |
+| Gemma 4 12B | uncapped | 1.8 | 5 % | 67.0 | 72.0 | 16.7 | 0 % |
+| Qwen3.5 9B | cap 30 | 25.2 | 50 % | 30.0 | 30.0 | 33.3 | – |
+| Qwen3.5 9B | cap 60 | 5.2 | 10 % | 60.0 | 60.0 | 16.7 | 0 % |
+| Qwen3.5 9B | uncapped | 2.5 | 5 % | 67.0 | 72.0 | 16.8 | 0 % |
+
+Slow frames: none shown at cap 30, where every frame takes 33.3 ms and timing jitter puts many a hair over the line; T2 is judged at cap 60.
+
+**Baselines** (5 minutes each): the game alone, and the game next to a loaded, idle model:
+
+| Next to | Frame cap | fps | 99th pct. frame ms | Slow frames |
+|---|---|---|---|---|
+| nothing (game alone) | cap 30 | 30.0 | 33.3 | – |
+| nothing (game alone) | cap 60 | 60.0 | 16.7 | 0 % |
+| nothing (game alone) | uncapped | 72.6 | 15.2 | 0 % |
+| Gemma 3 4B | cap 30 | 30.0 | 33.3 | – |
+| Gemma 3 4B | cap 60 | 60.0 | 16.7 | 0 % |
+| Gemma 3 4B | uncapped | 72.1 | 15.3 | 0 % |
+| Gemma 4 12B | cap 30 | 30.0 | 33.3 | – |
+| Gemma 4 12B | cap 60 | 60.0 | 16.7 | 0 % |
+| Gemma 4 12B | uncapped | 72.0 | 15.3 | 0 % |
+| Qwen3.5 9B | cap 30 | 30.0 | 33.3 | – |
+| Qwen3.5 9B | cap 60 | 60.0 | 16.7 | 0 % |
+| Qwen3.5 9B | uncapped | 71.8 | 15.6 | 0 % |
+
+**Memory on the card** (T5, read by its aim: dedicated memory below the card's, shared memory at its load-time level; O22):
+
+| Model | llama-server dedicated, peak | With the game, peak | Card | llama-server shared (lowest–highest) | T5 (aim) | T5 (literal: no shared memory) |
+|---|---|---|---|---|---|---|
+| Gemma 3 4B | 2914 MB | 6140 MB | 12288 MB | 636–636 MB | met | not met |
+| Gemma 4 12B | 7506 MB | 10730 MB | 12288 MB | 908–908 MB | met | not met |
+| Qwen3.5 9B | 5408 MB | 8634 MB | 12288 MB | 668–668 MB | met | not met |
+
+**Practical?** (O3), judged at cap 60, where T1 and T2 are both defined; T3 from E1 (≤ 5 % fizzled) and E5; T4 waits for the hosted models (E4):
+
+| Model and level | T1 time | T2 frames | T3 fizzles | T5 memory | Practical so far |
+|---|---|---|---|---|---|
+| Gemma 3 4B level 1 | not met | met | met | met | no |
+| Gemma 3 4B level 2 | not met | met | met | met | no |
+| Gemma 3 4B level 3 | not met | met | met | met | no |
+| Gemma 4 12B level 1 | not met | met | met | met | no |
+| Gemma 4 12B level 2 | not met | met | met | met | no |
+| Gemma 4 12B level 3 | not met | met | met | met | no |
+| Qwen3.5 9B level 1 | not met | met | met | met | no |
+| Qwen3.5 9B level 2 | not met | met | met | met | no |
+| Qwen3.5 9B level 3 | not met | met | met | met | no |
 
 ## Hand-rated sample (O18)
 

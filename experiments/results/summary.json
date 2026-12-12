@@ -939,5 +939,259 @@
     "pairs": 300,
     "same_output": 300,
     "same_program": 300
+  },
+  "E5": {
+    "Gemma 3 4B cap 30 level 1": {
+      "time_median": 2.603,
+      "time_p95": 3.3772,
+      "tokens_per_s": 39.37,
+      "fps_building": 30.00030000300003,
+      "T1_met": true
+    },
+    "Gemma 3 4B cap 30 level 2": {
+      "time_median": 3.47,
+      "time_p95": 3.6976,
+      "tokens_per_s": 41.62,
+      "fps_building": 30.00030000300003,
+      "T1_met": true
+    },
+    "Gemma 3 4B cap 30 level 3": {
+      "time_median": 3.12,
+      "time_p95": 3.84515,
+      "tokens_per_s": 37.4,
+      "fps_building": 30.00030000300003,
+      "T1_met": true
+    },
+    "Gemma 3 4B cap 30 level all": {
+      "time_median": 3.0365,
+      "time_p95": 3.7556,
+      "tokens_per_s": 39.455,
+      "fps_building": 30.00030000300003,
+      "T1_met": true
+    },
+    "Gemma 3 4B cap 60 level 1": {
+      "time_median": 10.253,
+      "time_p95": 14.6038,
+      "tokens_per_s": 9.26,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Gemma 3 4B cap 60 level 2": {
+      "time_median": 15.954,
+      "time_p95": 17.633599999999998,
+      "tokens_per_s": 8.73,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Gemma 3 4B cap 60 level 3": {
+      "time_median": 13.3285,
+      "time_p95": 16.59715,
+      "tokens_per_s": 8.955,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Gemma 3 4B cap 60 level all": {
+      "time_median": 12.753499999999999,
+      "time_p95": 17.560299999999994,
+      "tokens_per_s": 9.024999999999999,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Gemma 3 4B uncapped level 1": {
+      "time_median": 23.558,
+      "time_p95": 32.1982,
+      "tokens_per_s": 4.18,
+      "fps_building": 67.50371270419873,
+      "T1_met": false
+    },
+    "Gemma 3 4B uncapped level 2": {
+      "time_median": 33.041,
+      "time_p95": 35.71,
+      "tokens_per_s": 4.25,
+      "fps_building": 66.99718611818304,
+      "T1_met": false
+    },
+    "Gemma 3 4B uncapped level 3": {
+      "time_median": 27.4695,
+      "time_p95": 33.40615,
+      "tokens_per_s": 4.175000000000001,
+      "fps_building": 67.35821096591674,
+      "T1_met": false
+    },
+    "Gemma 3 4B uncapped level all": {
+      "time_median": 27.411,
+      "time_p95": 34.02175,
+      "tokens_per_s": 4.195,
+      "fps_building": 67.28569506122999,
+      "T1_met": false
+    },
+    "Gemma 4 12B cap 30 level 1": {
+      "time_median": 4.703,
+      "time_p95": 5.603,
+      "tokens_per_s": 18.66,
+      "fps_building": 30.00030000300003,
+      "T1_met": true
+    },
+    "Gemma 4 12B cap 30 level 2": {
+      "time_median": 7.37,
+      "time_p95": 10.458,
+      "tokens_per_s": 18.81,
+      "fps_building": 30.00030000300003,
+      "T1_met": false
+    },
+    "Gemma 4 12B cap 30 level 3": {
+      "time_median": 7.0865,
+      "time_p95": 8.927,
+      "tokens_per_s": 18.564999999999998,
+      "fps_building": 30.00030000300003,
+      "T1_met": false
+    },
+    "Gemma 4 12B cap 30 level all": {
+      "time_median": 6.1865000000000006,
+      "time_p95": 9.91785,
+      "tokens_per_s": 18.66,
+      "fps_building": 30.00030000300003,
+      "T1_met": false
+    },
+    "Gemma 4 12B cap 60 level 1": {
+      "time_median": 21.136,
+      "time_p95": 27.5338,
+      "tokens_per_s": 3.83,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Gemma 4 12B cap 60 level 2": {
+      "time_median": 37.538,
+      "time_p95": 52.352599999999995,
+      "tokens_per_s": 3.65,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Gemma 4 12B cap 60 level 3": {
+      "time_median": 34.0125,
+      "time_p95": 44.11855,
+      "tokens_per_s": 3.62,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Gemma 4 12B cap 60 level all": {
+      "time_median": 30.346,
+      "time_p95": 48.23419999999999,
+      "tokens_per_s": 3.675,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Gemma 4 12B uncapped level 1": {
+      "time_median": 47.04,
+      "time_p95": 58.3206,
+      "tokens_per_s": 1.76,
+      "fps_building": 67.24949562878278,
+      "T1_met": false
+    },
+    "Gemma 4 12B uncapped level 2": {
+      "time_median": 75.617,
+      "time_p95": 109.31819999999999,
+      "tokens_per_s": 1.75,
+      "fps_building": 66.75121820973233,
+      "T1_met": false
+    },
+    "Gemma 4 12B uncapped level 3": {
+      "time_median": 70.59800000000001,
+      "time_p95": 93.6542,
+      "tokens_per_s": 1.76,
+      "fps_building": 67.0690811535882,
+      "T1_met": false
+    },
+    "Gemma 4 12B uncapped level all": {
+      "time_median": 62.3105,
+      "time_p95": 101.90714999999999,
+      "tokens_per_s": 1.755,
+      "fps_building": 66.99718611818304,
+      "T1_met": false
+    },
+    "Qwen3.5 9B cap 30 level 1": {
+      "time_median": 3.136,
+      "time_p95": 3.9762,
+      "tokens_per_s": 25.51,
+      "fps_building": 30.00030000300003,
+      "T1_met": true
+    },
+    "Qwen3.5 9B cap 30 level 2": {
+      "time_median": 4.703,
+      "time_p95": 7.9444,
+      "tokens_per_s": 25.16,
+      "fps_building": 30.00030000300003,
+      "T1_met": true
+    },
+    "Qwen3.5 9B cap 30 level 3": {
+      "time_median": 4.453,
+      "time_p95": 5.802149999999999,
+      "tokens_per_s": 24.765,
+      "fps_building": 30.00030000300003,
+      "T1_met": true
+    },
+    "Qwen3.5 9B cap 30 level all": {
+      "time_median": 3.9695,
+      "time_p95": 6.663999999999996,
+      "tokens_per_s": 25.165,
+      "fps_building": 30.00030000300003,
+      "T1_met": true
+    },
+    "Qwen3.5 9B cap 60 level 1": {
+      "time_median": 14.086,
+      "time_p95": 19.656599999999997,
+      "tokens_per_s": 5.32,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Qwen3.5 9B cap 60 level 2": {
+      "time_median": 23.72,
+      "time_p95": 35.6254,
+      "tokens_per_s": 5.13,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Qwen3.5 9B cap 60 level 3": {
+      "time_median": 20.4535,
+      "time_p95": 26.501649999999998,
+      "tokens_per_s": 5.16,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Qwen3.5 9B cap 60 level all": {
+      "time_median": 19.8365,
+      "time_p95": 29.74719999999999,
+      "tokens_per_s": 5.16,
+      "fps_building": 59.998800023999515,
+      "T1_met": false
+    },
+    "Qwen3.5 9B uncapped level 1": {
+      "time_median": 30.647,
+      "time_p95": 41.8124,
+      "tokens_per_s": 2.5,
+      "fps_building": 66.92096633875393,
+      "T1_met": false
+    },
+    "Qwen3.5 9B uncapped level 2": {
+      "time_median": 45.319,
+      "time_p95": 81.4138,
+      "tokens_per_s": 2.47,
+      "fps_building": 67.0331143584931,
+      "T1_met": false
+    },
+    "Qwen3.5 9B uncapped level 3": {
+      "time_median": 44.0125,
+      "time_p95": 59.5873,
+      "tokens_per_s": 2.44,
+      "fps_building": 66.95681285570807,
+      "T1_met": false
+    },
+    "Qwen3.5 9B uncapped level all": {
+      "time_median": 41.708,
+      "time_p95": 67.37034999999997,
+      "tokens_per_s": 2.45,
+      "fps_building": 66.97699340276615,
+      "T1_met": false
+    }
   }
 }

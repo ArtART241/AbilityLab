@@ -14,7 +14,7 @@
       "descriptions": 30,
       "p": 9.932295358180311e-07
     },
-    "p_holm": 1.0542197943230523e-80,
+    "p_holm": 1.370485732619968e-80,
     "supported": true
   },
   "H2 Nemotron 3 Nano 4B": {
@@ -46,7 +46,7 @@
       "descriptions": 30,
       "p": 2.4446031821822097e-06
     },
-    "p_holm": 2.088097429759528e-53,
+    "p_holm": 2.871133965919351e-53,
     "supported": true
   },
   "H2 Qwen3.5 9B": {
@@ -78,7 +78,7 @@
       "descriptions": 30,
       "p": 3.427059162214742e-06
     },
-    "p_holm": 2.608035574702093e-69,
+    "p_holm": 3.4773807662694575e-69,
     "supported": true
   },
   "H2 Gemma 3 4B": {
@@ -110,7 +110,7 @@
       "descriptions": 30,
       "p": 7.763301708370334e-06
     },
-    "p_holm": 1.870935297064537e-50,
+    "p_holm": 2.6727647100921956e-50,
     "supported": true
   },
   "H2 Gemma 4 12B": {
@@ -142,7 +142,7 @@
       "descriptions": 30,
       "p": 8.071180684941812e-06
     },
-    "p_holm": 7.006492321624085e-45,
+    "p_holm": 1.1210387714598537e-44,
     "supported": true
   },
   "H2 Gemma 4 E4B": {
@@ -174,7 +174,7 @@
       "descriptions": 30,
       "p": 0.0017025670969212517
     },
-    "p_holm": 8.15798607324298e-20,
+    "p_holm": 1.4276475628175215e-19,
     "supported": true
   },
   "H3 time": {
@@ -185,7 +185,7 @@
     "large_median": 2.9057242998387665,
     "direction_ok": true,
     "p": 6.20678899396639e-51,
-    "p_holm": 3.7240733963798344e-50,
+    "p_holm": 5.586110094569751e-50,
     "supported": true
   },
   "H4 Qwen3.5 9B": {
@@ -198,7 +198,7 @@
     "direction_ok": true,
     "p": 4.4907838419137365e-13,
     "check_t0_all_identical": "30 of 30 descriptions",
-    "p_holm": 1.3472351525741209e-12,
+    "p_holm": 2.6944703051482418e-12,
     "supported": true
   },
   "H4 Gemma 3 4B": {
@@ -211,7 +211,7 @@
     "direction_ok": true,
     "p": 6.170009398732721e-12,
     "check_t0_all_identical": "30 of 30 descriptions",
-    "p_holm": 7.411755931559142e-12,
+    "p_holm": 2.4680037594930883e-11,
     "supported": true
   },
   "H4 Gemma 4 12B": {
@@ -224,8 +224,62 @@
     "direction_ok": true,
     "p": 3.705877965779571e-12,
     "check_t0_all_identical": "16 of 30 descriptions",
-    "p_holm": 7.411755931559142e-12,
+    "p_holm": 1.8529389828897855e-11,
     "supported": true
   },
-  "note": "Holm's correction runs over the tests available so far; H5 (in the game, E5) joins the family later, which can only raise the adjusted p-values. H2 is judged by its interval, not a p-value."
+  "H5 Gemma 3 4B": {
+    "claim": "in the game, tokens per second fall as the frame cap rises (30 > 60 > uncapped)",
+    "test": "Friedman over descriptions",
+    "descriptions": 10,
+    "tokens_per_s_cap30": 38.64,
+    "tokens_per_s_cap60": 9.040000000000001,
+    "tokens_per_s_uncapped": 4.193333333333333,
+    "direction_ok": true,
+    "p": 4.539992976248486e-05,
+    "robustness": {
+      "test": "Friedman over single spells",
+      "descriptions": 30,
+      "unit": "spells",
+      "p": 9.357622968840163e-14
+    },
+    "p_holm": 0.00013619978928745458,
+    "supported": true
+  },
+  "H5 Gemma 4 12B": {
+    "claim": "in the game, tokens per second fall as the frame cap rises (30 > 60 > uncapped)",
+    "test": "Friedman over descriptions",
+    "descriptions": 10,
+    "tokens_per_s_cap30": 18.638333333333332,
+    "tokens_per_s_cap60": 3.6933333333333334,
+    "tokens_per_s_uncapped": 1.7533333333333332,
+    "direction_ok": true,
+    "p": 4.539992976248486e-05,
+    "robustness": {
+      "test": "Friedman over single spells",
+      "descriptions": 30,
+      "unit": "spells",
+      "p": 9.357622968840163e-14
+    },
+    "p_holm": 0.00013619978928745458,
+    "supported": true
+  },
+  "H5 Qwen3.5 9B": {
+    "claim": "in the game, tokens per second fall as the frame cap rises (30 > 60 > uncapped)",
+    "test": "Friedman over descriptions",
+    "descriptions": 10,
+    "tokens_per_s_cap30": 25.216666666666665,
+    "tokens_per_s_cap60": 5.216666666666667,
+    "tokens_per_s_uncapped": 2.466666666666667,
+    "direction_ok": true,
+    "p": 4.539992976248486e-05,
+    "robustness": {
+      "test": "Friedman over single spells",
+      "descriptions": 30,
+      "unit": "spells",
+      "p": 9.357622968840163e-14
+    },
+    "p_holm": 0.00013619978928745458,
+    "supported": true
+  },
+  "note": "Holm's correction runs over every test in this table, H5 included when E5 is there. H2 is judged by its interval, not a p-value."
 }

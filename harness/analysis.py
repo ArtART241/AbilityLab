@@ -26,7 +26,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from harness import stats
+from harness import e5, stats
 from harness.checklist import CORPUS, load_checklists, score
 from apted import APTED
 
@@ -277,7 +277,7 @@ def _per_description_rate(answers: list[Answer], attr: str) -> dict[str, float]:
     return {d: sum(bool(getattr(a, attr)) for a in g) / len(g) for d, g in _by_description(answers).items()}
 
 
-def hypotheses(answers: list[Answer]) -> dict:
+def hypotheses(answers: list[Answer], game: dict | None = None) -> dict:
     by_cell = cells(answers)
     e1 = lambda model, mode: by_cell.get(("E1", model, mode, 0.7, False), [])
     models = sorted({a.model for a in answers if a.experiment == "E1"})
@@ -361,6 +361,8 @@ def hypotheses(answers: list[Answer]) -> dict:
             "p": stats.friedman(*[[p[d] for d in ds] for p in per]),
             "check_t0_all_identical": f"{all_identical_at_0} of {len(ds)} descriptions"}
 
+    tests.update(h5_tests(game))  # H5, in the game (E5)
+
     tested = {name: t["p"] for name, t in tests.items() if "p" in t}
     for name, p in stats.holm(tested).items():
         tests[name]["p_holm"] = p
@@ -368,8 +370,8 @@ def hypotheses(answers: list[Answer]) -> dict:
     for name, t in tests.items():
         if name.startswith("H2"):
             t["supported"] = t["holds"]
-    tests["note"] = ("Holm's correction runs over the tests available so far; H5 (in the game, E5) joins the family "
-                     "later, which can only raise the adjusted p-values. H2 is judged by its interval, not a p-value.")
+    tests["note"] = ("Holm's correction runs over every test in this table, H5 included when E5 is there. "
+                     "H2 is judged by its interval, not a p-value.")
     return tests
 
 
@@ -423,7 +425,132 @@ def thresholds(answers: list[Answer]) -> dict:
             g = [a for a in group if a.level == level]
             fizzled = sum(not a.castable for a in g) / len(g) if g else math.nan
             rows[f"{MODEL_NAMES.get(model, model)} level {level}"] = {"fizzle_rate": fizzled, "T3_met": fizzled <= 0.05}
-    return {"T3": rows, "pending": "T1, T2 and T5 come from E5 (in the game); T4 needs the hosted models (E4)."}
+    return {"T3": rows, "pending": "T1, T2 and T5 are in the section on the game (E5); T4 needs the hosted models (E4)."}
+
+
+# --- in the game (E5, FF1) ------------------------------------------------------------------------------
+
+T1_MEDIAN_S, T1_P95_S = 5.0, 10.0      # O3: time until the spell is ready
+T2_FPS, T2_SLOW, T2_CAP = 57.0, 0.01, 60  # O3: at a frame cap of 60, while building
+T5_DRIFT_MB = 64.0                      # O22: shared memory must stay at its load-time level; a rise beyond
+                                        # this (spill-over) would show as growth while VRAM is short
+
+
+def _cap_name(cap: int) -> str:
+    return "uncapped" if cap == 0 else f"cap {cap}"
+
+
+def _models_in(spells: list[dict]) -> list[str]:
+    present = {s["model"] for s in spells}
+    return [m for m in MODEL_NAMES if m in present] + sorted(present - set(MODEL_NAMES))
+
+
+def h5_tests(game: dict | None) -> dict:
+    """H5: in the game, the model's tokens per second fall as the frame cap rises, 30 > 60 > uncapped.
+
+    Friedman per model, the descriptions as blocks (each the mean of its repetitions, as O17 treats the
+    repetitions of a description as one unit); the same over the single spells as a robustness line.
+    """
+    tests = {}
+    if not game:
+        return tests
+    spells = game["spells"]
+    for m in _models_in(spells):
+        per_cap = []
+        for cap in e5.CAPS:
+            by_desc = defaultdict(list)
+            for s in spells:
+                if s["model"] == m and s["cap"] == cap:
+                    by_desc[s["description"]].append(s["tokens_per_s"])
+            per_cap.append({d: sum(v) / len(v) for d, v in by_desc.items()})
+        ds = sorted(set.intersection(*(set(p) for p in per_cap)))
+        if len(ds) < 2:
+            continue
+        single = [{(s["description"], s["repetition"]): s["tokens_per_s"] for s in spells if s["model"] == m and s["cap"] == cap}
+                  for cap in e5.CAPS]
+        ks = sorted(set.intersection(*(set(p) for p in single)))
+        medians = [statistics.median(p[d] for d in ds) for p in per_cap]
+        tests[f"H5 {MODEL_NAMES.get(m, m)}"] = {
+            "claim": "in the game, tokens per second fall as the frame cap rises (30 > 60 > uncapped)",
+            "test": "Friedman over descriptions", "descriptions": len(ds),
+            "tokens_per_s_cap30": medians[0], "tokens_per_s_cap60": medians[1], "tokens_per_s_uncapped": medians[2],
+            "direction_ok": medians[0] > medians[1] > medians[2],
+            "p": stats.friedman(*[[p[d] for d in ds] for p in per_cap]),
+            "robustness": {"test": "Friedman over single spells", "descriptions": len(ks), "unit": "spells",
+                           "p": stats.friedman(*[[p[k] for k in ks] for p in single])}}
+    return tests
+
+
+def in_game(game: dict | None, answers: list[Answer]) -> dict | None:
+    """E5: times, speed and frames per model, frame cap and level; the thresholds T1, T2, T3 and T5 (O3, O22)."""
+    if not game or not game["spells"]:
+        return None
+    spells = game["spells"]
+    models = _models_in(spells)
+    e5_descriptions = {s["description"] for s in spells}
+    reps = {s["repetition"] for s in spells}
+    e1 = defaultdict(list)  # the same descriptions and seeds without the game
+    for a in answers:
+        if a.cell[:4] == ("E1", a.model, "constrained", 0.7) and not a.thinking and a.description in e5_descriptions and a.repetition in reps:
+            e1[a.model].append(a)
+    e1_outputs = {(a.model, a.description, a.repetition): a.output for a in answers if a.cell == ("E1", a.model, "constrained", 0.7, False)}
+
+    rows = []
+    for m in models:
+        e1_speed = statistics.median(a.tokens_per_s for a in e1[m]) if e1[m] else math.nan
+        for cap in e5.CAPS:
+            for level in (*LEVELS, "all"):
+                g = [s for s in spells if s["model"] == m and s["cap"] == cap and (level == "all" or s["level"] == level)]
+                if not g:
+                    continue
+                times = [s["total_s"] for s in g]
+                median, p95 = statistics.median(times), stats.quantile(times, 0.95)
+                building = e5.frame_figures([ms for s in g for ms in s["building_ms"]])
+                before = e5.frame_figures([ms for s in g for ms in s["before_ms"]])
+                speed = statistics.median(s["tokens_per_s"] for s in g)
+                fizzled = sum(s["verdict"] not in ("valid", "repaired") for s in g)
+                row = {"model": m, "cap": cap, "level": level, "n": len(g), "time_median": median, "time_p95": p95,
+                       "time_max": max(times), "T1_met": median <= T1_MEDIAN_S and p95 <= T1_P95_S,
+                       "tokens_per_s": speed, "speed_share_of_e1": speed / e1_speed if e1_speed else math.nan,
+                       "e1_time_median": statistics.median(a.total_s for a in e1[m] if level == "all" or a.level == level) if e1[m] else math.nan,
+                       "fizzled": fizzled, "same_as_e1": sum(e1_outputs.get((m, s["description"], s["repetition"])) == s["output"] for s in g),
+                       "building": building, "before": before}
+                if cap == T2_CAP:
+                    row["T2_met"] = building["fps_median"] >= T2_FPS and building["slow_share"] <= T2_SLOW
+                rows.append(row)
+
+    baselines = [{"model": model, "cap": cap, **e5.frame_figures(ms)} for (model, cap), ms in
+                 sorted(game["baselines"].items(), key=lambda kv: (kv[0][0] != "game", models.index(kv[0][0]) if kv[0][0] in models else -1, e5.CAPS.index(kv[0][1])))]
+
+    memory = {}
+    for m, x in game["memory"].items():
+        drift = x["llama_shared_max_mb"] - x["llama_shared_min_mb"]
+        fits = x["card_mb"] is None or x["both_dedicated_peak_mb"] < x["card_mb"]
+        memory[m] = {**x, "shared_drift_mb": drift, "T5_met": fits and drift <= T5_DRIFT_MB,
+                     "T5_literal_met": x["llama_shared_max_mb"] == 0}
+
+    same_across_caps = {}
+    for m in models:
+        by_cap = [{(s["description"], s["repetition"]): s["output"] for s in spells if s["model"] == m and s["cap"] == cap} for cap in e5.CAPS]
+        keys = set.intersection(*(set(b) for b in by_cap))
+        same_across_caps[m] = {"spells": len(keys), "identical": sum(len({b[k] for b in by_cap}) == 1 for k in keys)}
+
+    # practical (O3): judged at cap 60, where T1 and T2 are both defined (O23); T3 from E1 (100 answers a
+    # level) and E5; T4 needs the hosted models
+    t3 = thresholds(answers)["T3"]
+    practical = {}
+    for r in rows:
+        if r["cap"] != T2_CAP or r["level"] == "all":
+            continue
+        e1_t3 = t3.get(f"{MODEL_NAMES.get(r['model'], r['model'])} level {r['level']}", {}).get("T3_met")
+        t5 = memory.get(r["model"], {}).get("T5_met")
+        t3_met = bool(e1_t3) and r["fizzled"] / r["n"] <= 0.05
+        met = [r["T1_met"], r["T2_met"], t3_met, bool(t5)]
+        practical[f"{MODEL_NAMES.get(r['model'], r['model'])} level {r['level']}"] = {
+            "T1": r["T1_met"], "T2": r["T2_met"], "T3": t3_met, "T5": t5, "T4": None,
+            "practical_without_T4": all(met)}
+    return {"folder": game["folder"], "spells": len(spells), "rows": rows, "baselines": baselines, "memory": memory,
+            "same_across_caps": same_across_caps, "practical": practical}
 
 
 def hand_rating(answers: list[Answer], folder: Path = ROOT / "experiments" / "hand_rating") -> dict | None:
@@ -534,14 +661,14 @@ def creativity(answers: list[Answer]) -> dict:
     return result
 
 
-def analyse(answers: list[Answer]) -> dict:
+def analyse(answers: list[Answer], game: dict | None = None) -> dict:
     table = {}
     for cell, group in cells(answers).items():
         rows = {"all": summarize(group)}
         for level in LEVELS:
             rows[f"level {level}"] = summarize([a for a in group if a.level == level])
         table[cell] = rows
-    return {"cells": table, "hypotheses": hypotheses(answers), "ted_vs_checklist": ted_against_checklist(answers),
+    return {"cells": table, "hypotheses": hypotheses(answers, game), "in_game": in_game(game, answers), "ted_vs_checklist": ted_against_checklist(answers),
             "rerun": rerun_check(answers), "thresholds": thresholds(answers), "hand_rating": hand_rating(answers),
             "grammar_steps_in": grammar_steps_in(answers), "creativity": creativity(answers)}
 
@@ -563,14 +690,86 @@ def write(result: dict, out: Path = RESULTS) -> None:
                             s["identity"], s["identity_masked"], s["numbers_gap"], s["identity_descriptions"],
                             s["pairwise_ted"], s["pairwise_jaccard"], s["ted_reference"], s["time_median"], s["time_p95"],
                             s["ttft_median"], s["tokens_per_s_median"], s["output_tokens_median"], s["capped"], s["cut_off"]])
+    game = result.get("in_game")
+    if game:
+        with (out / "e5.csv").open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["model", "frame_cap", "level", "n", "time_median", "time_p95", "time_max", "T1_met", "e1_time_median",
+                        "tokens_per_s_median", "speed_share_of_e1", "fps_building", "p99_ms_building", "slow_share_building",
+                        "fps_before", "T2_met", "fizzled", "same_as_e1"])
+            for r in game["rows"]:
+                b, pre = r["building"], r["before"]
+                w.writerow([r["model"], r["cap"] or "none", r["level"], r["n"], r["time_median"], r["time_p95"], r["time_max"],
+                            r["T1_met"], r["e1_time_median"], r["tokens_per_s"], r["speed_share_of_e1"], b["fps_median"],
+                            b["p99_ms"], b["slow_share"], pre["fps_median"], r.get("T2_met", ""), r["fizzled"], r["same_as_e1"]])
     (out / "hypotheses.json").write_text(json.dumps(result["hypotheses"], indent=2, ensure_ascii=False), encoding="utf-8")
     summary = {cell_name(c): {lvl: {"correct": s["correct"]["rate"], "castable": s["castable"]["rate"], "fits": s["fits"]["rate"],
                                     "fits_ci": s["fits"]["cluster"], "identity": s["identity"], "time_median": s["time_median"]}
                               for lvl, s in rows.items()} for c, rows in result["cells"].items()}
     summary["ted_vs_checklist"] = {k: v for k, v in result["ted_vs_checklist"].items() if k in ("n", "rho", "p", "by_model_and_temperature")}
     summary["rerun"] = result["rerun"]
+    if game:
+        summary["E5"] = {f"{MODEL_NAMES.get(r['model'], r['model'])} {_cap_name(r['cap'])} level {r['level']}":
+                         {"time_median": r["time_median"], "time_p95": r["time_p95"], "tokens_per_s": r["tokens_per_s"],
+                          "fps_building": r["building"]["fps_median"], "T1_met": r["T1_met"]} for r in game["rows"]}
     (out / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     (out / "report.md").write_text(report(result), encoding="utf-8", newline="\n")
+
+
+def _slow(share: float, cap: int) -> str:
+    return "–" if cap == 30 else _pct(share)
+
+
+def in_game_report(g: dict | None) -> list[str]:
+    L = ["", "## In the game (E5)", ""]
+    if not g:
+        return L + ["No E5 run yet."]
+    name = lambda m: MODEL_NAMES.get(m, m)
+    same = "; ".join(f"{name(m)} {x['identical']} of {x['spells']}" for m, x in g["same_across_caps"].items())
+    L += [f"Run `{g['folder']}`, {g['spells']} spells. Answers identical at all three frame caps: {same}.", "",
+          "**Time until the spell is ready** (T1: median ≤ 5 s and 95th percentile ≤ 10 s), median / 95th percentile in seconds; "
+          "without the game = E1, same descriptions and seeds:", "",
+          "| Model | Level | Without the game | Cap 30 | Cap 60 | Uncapped |", "|---|---|---|---|---|---|"]
+    rows = {(r["model"], r["cap"], r["level"]): r for r in g["rows"]}
+    models = list(dict.fromkeys(r["model"] for r in g["rows"]))
+    cell = lambda r: f"{_num(r['time_median'], 1)} / {_num(r['time_p95'], 1)}{' ✓' if r['T1_met'] else ''}" if r else "–"
+    for m in models:
+        for level in (*LEVELS, "all"):
+            r0 = rows.get((m, e5.CAPS[0], level))
+            L.append(f"| {name(m)} | {level} | {_num(r0['e1_time_median'], 1) if r0 else '–'} | "
+                     + " | ".join(cell(rows.get((m, cap, level))) for cap in e5.CAPS) + " |")
+    L += ["", "✓ = T1 met.", "", "**Speed and frames while building** (all levels): tokens per second, as a share of E1's; "
+          "the game's median fps while building and just before; frames slower than 33.3 ms while building:", "",
+          "| Model | Frame cap | Tokens/s | Share of E1 | fps building | fps just before | 99th pct. frame ms | Slow frames |",
+          "|---|---|---|---|---|---|---|---|"]
+    for m in models:
+        for cap in e5.CAPS:
+            r = rows.get((m, cap, "all"))
+            if r:
+                L.append(f"| {name(m)} | {_cap_name(cap)} | {_num(r['tokens_per_s'], 1)} | {_pct(r['speed_share_of_e1'])} | "
+                         f"{_num(r['building']['fps_median'], 1)} | {_num(r['before']['fps_median'], 1)} | "
+                         f"{_num(r['building']['p99_ms'], 1)} | {_slow(r['building']['slow_share'], cap)} |")
+    L += ["", "Slow frames: none shown at cap 30, where every frame takes 33.3 ms and timing jitter puts many a hair over the line; "
+          "T2 is judged at cap 60."]
+    L += ["", "**Baselines** (5 minutes each): the game alone, and the game next to a loaded, idle model:", "",
+          "| Next to | Frame cap | fps | 99th pct. frame ms | Slow frames |", "|---|---|---|---|---|"]
+    for b in g["baselines"]:
+        L.append(f"| {'nothing (game alone)' if b['model'] == 'game' else name(b['model'])} | {_cap_name(b['cap'])} | "
+                 f"{_num(b['fps_median'], 1)} | {_num(b['p99_ms'], 1)} | {_slow(b['slow_share'], b['cap'])} |")
+    L += ["", "**Memory on the card** (T5, read by its aim: dedicated memory below the card's, shared memory at its load-time level; O22):", "",
+          "| Model | llama-server dedicated, peak | With the game, peak | Card | llama-server shared (lowest–highest) | T5 (aim) | T5 (literal: no shared memory) |",
+          "|---|---|---|---|---|---|---|"]
+    for m, x in g["memory"].items():
+        L.append(f"| {name(m)} | {x['llama_dedicated_peak_mb']:.0f} MB | {x['both_dedicated_peak_mb']:.0f} MB | "
+                 f"{x['card_mb']:.0f} MB | {x['llama_shared_min_mb']:.0f}–{x['llama_shared_max_mb']:.0f} MB | "
+                 f"{'met' if x['T5_met'] else 'not met'} | {'met' if x['T5_literal_met'] else 'not met'} |")
+    L += ["", "**Practical?** (O3), judged at cap 60, where T1 and T2 are both defined; T3 from E1 (≤ 5 % fizzled) and E5; "
+          "T4 waits for the hosted models (E4):", "",
+          "| Model and level | T1 time | T2 frames | T3 fizzles | T5 memory | Practical so far |", "|---|---|---|---|---|---|"]
+    yn = lambda v: "–" if v is None else ("met" if v else "not met")
+    for k, v in g["practical"].items():
+        L.append(f"| {k} | {yn(v['T1'])} | {yn(v['T2'])} | {yn(v['T3'])} | {yn(v['T5'])} | {'yes' if v['practical_without_T4'] else 'no'} |")
+    return L
 
 
 def report(result: dict) -> str:
@@ -604,6 +803,9 @@ def report(result: dict) -> str:
             res = f"E4B {_pct(t['small'])} → 12B {_pct(t['large'])} ({t['only_large']} vs {t['only_small']} discordant)"
         elif name == "H3 time":
             res = f"median E4B {_num(t['small_median'], 2)} s → 12B {_num(t['large_median'], 2)} s"
+        elif name.startswith("H5"):
+            res = (f"tokens/s cap 30 {_num(t['tokens_per_s_cap30'], 1)} → cap 60 {_num(t['tokens_per_s_cap60'], 1)} → "
+                   f"uncapped {_num(t['tokens_per_s_uncapped'], 1)} ({t['descriptions']} descriptions)")
         else:
             res = f"t0 {_pct(t['identity_t0'])}, t0.7 {_pct(t['identity_t07'])}, t1 {_pct(t['identity_t1'])}; all identical at t0: {t['check_t0_all_identical']}"
         p = _num(t.get("p"), 4) if "p" in t else "–"
@@ -611,7 +813,7 @@ def report(result: dict) -> str:
     L += ["", f"*{result['hypotheses']['note']}*", "", "**Robustness (O17), per-description rates:**", ""]
     for name, t in result["hypotheses"].items():
         if isinstance(t, dict) and "robustness" in t:
-            L.append(f"- {name}: {t['robustness']['test']}, {t['robustness']['descriptions']} descriptions, p = {_num(t['robustness']['p'], 4)}")
+            L.append(f"- {name}: {t['robustness']['test']}, {t['robustness']['descriptions']} {t['robustness'].get('unit', 'descriptions')}, p = {_num(t['robustness']['p'], 4)}")
     tc = result["ted_vs_checklist"]
     L += ["", "## Distance to the reference against the checklist (O1)", "",
           f"Spearman's rho over {tc['n']} castable answers: **{_num(tc['rho'])}** (p = {_num(tc['p'], 4)}). "
@@ -630,6 +832,7 @@ def report(result: dict) -> str:
     L += ["", "## Thresholds", "", "| Model and level | Fizzle rate (constrained) | T3 met (≤ 5 %) |", "|---|---|---|"]
     L += [f"| {k} | {_pct(v['fizzle_rate'])} | {'yes' if v['T3_met'] else 'no'} |" for k, v in th["T3"].items()]
     L += ["", f"*{th['pending']}*"]
+    L += in_game_report(result.get("in_game"))
     hr = result["hand_rating"]
     L += ["", "## Hand-rated sample (O18)", ""]
     if hr:
@@ -680,7 +883,9 @@ def main(argv: list[str]) -> int:
     if not answers:
         print("no runs in experiments/runs")
         return 1
-    result = analyse(answers)
+    folder = e5.latest_run()
+    game = e5.load_run(folder) if folder else None
+    result = analyse(answers, game)
     write(result)
     print(f"{len(answers)} answers analysed; wrote {RESULTS.relative_to(ROOT)}/report.md, cells.csv, hypotheses.json, summary.json")
     return 0
