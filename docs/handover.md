@@ -97,7 +97,7 @@ Player's text → local LLM → validator → inventory → interpreter. Choices
 
 ## The development machine
 
-**Hardware:** RTX 3060 12 GB, 16 GB RAM, Ryzen 5 3600, Windows 11. The project sits on a slow, old HDD; the system SSD has little room, so models, caches and builds go on the project drive.
+**Hardware:** GTX 1060 6 GB since 12.12. (the borrowed RTX 3060 12 GB, on which every counted run ran, went back that day; the test system is in `experiments/system.md`), 16 GB RAM, Ryzen 5 3600, Windows 11. Gemma 4 12B doesn't fit on the 1060 next to the game, and no time or frame figure measured on it is comparable with the study's; the GPU-bound measurements are finished. The project sits on a slow, old HDD; the system SSD has little room, so models, caches and builds go on the project drive.
 
 **Building C++:** the editor must be closed. Don't use Live Coding (Artem rejected it after a 12-minute stall).
 ```powershell
