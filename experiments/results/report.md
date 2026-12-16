@@ -25,6 +25,8 @@
 | E2 · Gemma 4 12B · constrained · t1 | 100 % | 100 % | 69 % | 53–83 | 99 % / 57 % / 51 % | 23 % (30) | 2.9 |
 | E3 · Qwen3.5 9B · constrained · t0.7 · thinking | 97 % | 97 % | 53 % | 39–67 | 82 % / 40 % / 36 % | 28 % (30) | 8.3 |
 | E3 · Qwen3.5 9B · free · t0.7 · thinking | 54 % | 63 % | 39 % | 26–53 | 68 % / 28 % / 22 % | 37 % (24) | 8.3 |
+| E4 · Gemini 4 Neon · free · t0.7 | 97 % | 97 % | 94 % | 85–100 | 90 % / 99 % / 92 % | 40 % (29) | 7.5 |
+| E4 · GPT-6.2 Sol · free · t0.7 | 97 % | 97 % | 96 % | 88–100 | 90 % / 100 % / 97 % | 36 % (29) | 2.4 |
 
 ## Consistency, numbers and distances (all levels)
 
@@ -49,6 +51,8 @@
 | E2 · Gemma 4 12B · constrained · t1 | 23 % | 43 % | 20 % | 0.24 | 0.77 | 0.29 | 86 % |
 | E3 · Qwen3.5 9B · constrained · t0.7 · thinking | 28 % | 36 % | 8 % | 0.38 | 0.62 | 0.36 | 77 % |
 | E3 · Qwen3.5 9B · free · t0.7 · thinking | 37 % | 45 % | 8 % | 0.30 | 0.66 | 0.28 | 51 % |
+| E4 · Gemini 4 Neon · free · t0.7 | 40 % | 69 % | 30 % | 0.09 | 0.92 | 0.20 | 96 % |
+| E4 · GPT-6.2 Sol · free · t0.7 | 36 % | 62 % | 26 % | 0.15 | 0.90 | 0.22 | 96 % |
 
 ## Hypotheses
 
@@ -89,10 +93,12 @@
 
 ## Distance to the reference against the checklist (O1)
 
-Spearman's rho over 4445 castable answers: **-0.62** (p = 0.0000). Negative means: the closer to the reference, the more of the checklist is met.
+Spearman's rho over 5026 castable answers: **-0.62** (p = 0.0000). Negative means: the closer to the reference, the more of the checklist is met.
 
 | Model, temperature | n | rho | mean TED |
 |---|---|---|---|
+| GPT-6.2 Sol t0.7 | 291 | -0.09 | 0.22 |
+| Gemini 4 Neon t0.7 | 290 | -0.26 | 0.20 |
 | Gemma 3 4B t0.0 | 300 | -0.61 | 0.47 |
 | Gemma 3 4B t0.7 | 404 | -0.55 | 0.45 |
 | Gemma 3 4B t1.0 | 300 | -0.61 | 0.48 |
@@ -155,7 +161,37 @@ Spearman's rho over 4445 castable answers: **-0.62** (p = 0.0000). Negative mean
 | Gemma 4 E4B level 2 | 0 % | yes |
 | Gemma 4 E4B level 3 | 1 % | yes |
 
-*T1, T2 and T5 are in the section on the game (E5); T4 needs the hosted models (E4).*
+**The hosted models (E4, free mode), fit per level**, the reference for T4 (fit ≥ 80% of theirs):
+
+| Level | Gemini 4 Neon | GPT-6.2 Sol | Both together | T4 bar | Bar against the better one |
+|---|---|---|---|---|---|
+| 1 | 90 % | 90 % | 90 % | 72 % | 72 % |
+| 2 | 99 % | 100 % | 100 % | 80 % | 80 % |
+| 3 | 92 % | 97 % | 94 % | 76 % | 78 % |
+
+**T4** (E1, constrained, t0.7; fit as a share of both hosted models' fit on the same level):
+
+| Model and level | Fit | Hosted fit | Share | T4 met | Against the better one |
+|---|---|---|---|---|---|
+| Nemotron 3 Nano 4B level 1 | 72 % | 90 % | 80 % | yes | yes |
+| Nemotron 3 Nano 4B level 2 | 29 % | 100 % | 29 % | no | no |
+| Nemotron 3 Nano 4B level 3 | 13 % | 94 % | 14 % | no | no |
+| Qwen3.5 9B level 1 | 89 % | 90 % | 99 % | yes | yes |
+| Qwen3.5 9B level 2 | 26 % | 100 % | 26 % | no | no |
+| Qwen3.5 9B level 3 | 22 % | 94 % | 23 % | no | no |
+| Gemma 3 4B level 1 | 84 % | 90 % | 93 % | yes | yes |
+| Gemma 3 4B level 2 | 25 % | 100 % | 25 % | no | no |
+| Gemma 3 4B level 3 | 13 % | 94 % | 14 % | no | no |
+| Gemma 4 12B level 1 | 100 % | 90 % | 111 % | yes | yes |
+| Gemma 4 12B level 2 | 56 % | 100 % | 56 % | no | no |
+| Gemma 4 12B level 3 | 54 % | 94 % | 57 % | no | no |
+| Gemma 4 E4B level 1 | 97 % | 90 % | 108 % | yes | yes |
+| Gemma 4 E4B level 2 | 28 % | 100 % | 28 % | no | no |
+| Gemma 4 E4B level 3 | 11 % | 94 % | 12 % | no | no |
+
+*GPT-6.2 Sol takes no temperature or top_p, so it ran at its provider's default; its cell is named t0.7 because that is what was sent. Both hosted models reasoned at their lowest setting (`low`), with up to 4096 tokens.*
+
+*T1, T2 and T5 are in the section on the game (E5).*
 
 ## In the game (E5)
 
@@ -221,19 +257,19 @@ Slow frames: none shown at cap 30, where every frame takes 33.3 ms and timing ji
 | Gemma 4 12B | 7506 MB | 10730 MB | 12288 MB | 908–908 MB | met | not met |
 | Qwen3.5 9B | 5408 MB | 8634 MB | 12288 MB | 668–668 MB | met | not met |
 
-**Practical?** (O3), judged at cap 60, where T1 and T2 are both defined; T3 from E1 (≤ 5 % fizzled) and E5; T4 waits for the hosted models (E4):
+**Practical?** (O3), judged at cap 60, where T1 and T2 are both defined; T3 from E1 (≤ 5 % fizzled) and E5; T4 from E1 against the hosted models (E4):
 
-| Model and level | T1 time | T2 frames | T3 fizzles | T5 memory | Practical so far |
-|---|---|---|---|---|---|
-| Gemma 3 4B level 1 | not met | met | met | met | no |
-| Gemma 3 4B level 2 | not met | met | met | met | no |
-| Gemma 3 4B level 3 | not met | met | met | met | no |
-| Gemma 4 12B level 1 | not met | met | met | met | no |
-| Gemma 4 12B level 2 | not met | met | met | met | no |
-| Gemma 4 12B level 3 | not met | met | met | met | no |
-| Qwen3.5 9B level 1 | not met | met | met | met | no |
-| Qwen3.5 9B level 2 | not met | met | met | met | no |
-| Qwen3.5 9B level 3 | not met | met | met | met | no |
+| Model and level | T1 time | T2 frames | T3 fizzles | T4 fit | T5 memory | Practical |
+|---|---|---|---|---|---|---|
+| Gemma 3 4B level 1 | not met | met | met | met | met | no |
+| Gemma 3 4B level 2 | not met | met | met | not met | met | no |
+| Gemma 3 4B level 3 | not met | met | met | not met | met | no |
+| Gemma 4 12B level 1 | not met | met | met | met | met | no |
+| Gemma 4 12B level 2 | not met | met | met | not met | met | no |
+| Gemma 4 12B level 3 | not met | met | met | not met | met | no |
+| Qwen3.5 9B level 1 | not met | met | met | met | met | no |
+| Qwen3.5 9B level 2 | not met | met | met | not met | met | no |
+| Qwen3.5 9B level 3 | not met | met | met | not met | met | no |
 
 ## Hand-rated sample (O18)
 
@@ -315,6 +351,8 @@ The frozen checklists are the main result. `checklists-v1.1.jsonl` widens three 
 | E2 · Gemma 4 12B · constrained · t1 | 69 % | 72 % | 8 |
 | E3 · Qwen3.5 9B · constrained · t0.7 · thinking | 53 % | 53 % | 1 |
 | E3 · Qwen3.5 9B · free · t0.7 · thinking | 39 % | 40 % | 1 |
+| E4 · Gemini 4 Neon · free · t0.7 | 94 % | 94 % | 0 |
+| E4 · GPT-6.2 Sol · free · t0.7 | 96 % | 96 % | 0 |
 
 Hand rating under the widened rules: agreement 85 %, kappa 0.70.
 
@@ -326,3 +364,5 @@ Hand rating under the widened rules: agreement 85 %, kappa 0.70.
 - E1 · Gemma 4 12B · free · t0.7: json_syntax 126, unknown_variant 33, additionalProperties 10
 - E1 · Gemma 4 E4B · free · t0.7: json_syntax 74, unknown_variant 28, required 19, type 12, enum 12, additionalProperties 5
 - E3 · Qwen3.5 9B · free · t0.7 · thinking: json_syntax 26, unknown_variant 14, additionalProperties 11, type 8, required 5, enum 5
+- E4 · Gemini 4 Neon · free · t0.7: unknown_variant 10
+- E4 · GPT-6.2 Sol · free · t0.7: unknown_variant 9

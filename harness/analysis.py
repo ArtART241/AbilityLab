@@ -24,6 +24,7 @@ import statistics
 import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 
 from harness import e5, stats
@@ -47,6 +48,8 @@ MODEL_NAMES = {
     "gemma-4-12b-it-qat-q4_0": "Gemma 4 12B",
     "Qwen3.5-9B-Q4_K_M": "Qwen3.5 9B",
     "NVIDIA-Nemotron3-Nano-4B-Q4_K_M": "Nemotron 3 Nano 4B",
+    "gpt-6.2-sol": "GPT-6.2 Sol",  # E4, hosted
+    "gemini-4-neon": "Gemini 4 Neon",
 }
 SMALL, LARGE = "gemma-4-E4B_q4_0-it", "gemma-4-12b-it-qat-q4_0"  # H3
 
@@ -415,17 +418,54 @@ def rerun_check(answers: list[Answer]) -> dict | None:
             "same_program": sum(x.canon == y.canon for x, y in pairs)}
 
 
+T4_SHARE = Fraction(4, 5)  # O3: fit at least 80 % of the hosted models' fit rate on the same level; a
+                           # fraction, so a rate exactly on the bar meets it (0.8 * 0.9 > 0.72 in floats)
+
+
+def hosted_fit(answers: list[Answer]) -> dict:
+    """E4 per level: each hosted model's fit rate, and both together, the reference for T4.
+
+    DECISION 16.12. (Claude, reading O3): "the hosted models' fit rate" is both models' answers together
+    (each has 100 a level, so it's their mean). Against the better of the two is reported as the
+    stricter reading next to it."""
+    hosted = [a for a in answers if a.experiment == "E4"]
+    if not hosted:
+        return {}
+    result = {}
+    for level in LEVELS:
+        g = [a for a in hosted if a.level == level]
+        if not g:
+            continue
+        counts = {m: Fraction(sum(a.fits for a in g if a.model == m), sum(a.model == m for a in g))
+                  for m in sorted({a.model for a in g})}
+        pooled, best = Fraction(sum(a.fits for a in g), len(g)), max(counts.values())
+        result[level] = {"models": {MODEL_NAMES.get(m, m): float(r) for m, r in counts.items()}, "n": len(g),
+                         "fit": float(pooled), "bar": float(T4_SHARE * pooled), "best": float(best),
+                         "bar_best": float(T4_SHARE * best), "_exact": (T4_SHARE * pooled, T4_SHARE * best)}
+    return result
+
+
 def thresholds(answers: list[Answer]) -> dict:
-    """T3 (fizzle rate at most 5 %, castable) per model and level, E1 constrained. T1, T2, T5 need E5; T4 needs E4."""
-    rows = {}
+    """T3 (fizzle rate at most 5 %, castable) and T4 (fit against the hosted models, E4) per model and level,
+    E1 constrained. T1, T2, T5 need E5."""
+    rows, t4 = {}, {}
+    hosted = hosted_fit(answers)
     for (exp, model, mode, temp, thinking), group in cells(answers).items():
         if exp != "E1" or mode != "constrained":
             continue
         for level in LEVELS:
             g = [a for a in group if a.level == level]
             fizzled = sum(not a.castable for a in g) / len(g) if g else math.nan
-            rows[f"{MODEL_NAMES.get(model, model)} level {level}"] = {"fizzle_rate": fizzled, "T3_met": fizzled <= 0.05}
-    return {"T3": rows, "pending": "T1, T2 and T5 are in the section on the game (E5); T4 needs the hosted models (E4)."}
+            key = f"{MODEL_NAMES.get(model, model)} level {level}"
+            rows[key] = {"fizzle_rate": fizzled, "T3_met": fizzled <= 0.05}
+            if level in hosted and g:
+                fit, h = Fraction(sum(a.fits for a in g), len(g)), hosted[level]
+                bar, bar_best = h["_exact"]
+                t4[key] = {"fit": float(fit), "hosted_fit": h["fit"], "share_of_hosted": float(fit) / h["fit"] if h["fit"] else math.nan,
+                           "T4_met": fit >= bar, "T4_met_best": fit >= bar_best}
+    pending = "T1, T2 and T5 are in the section on the game (E5)." + ("" if hosted else " T4 needs the hosted models (E4).")
+    hosted = {level: {k: v for k, v in h.items() if k != "_exact"} for level, h in hosted.items()}
+    return {"T3": rows, "T4": t4, "hosted": hosted, "pending": pending}
 
 
 # --- in the game (E5, FF1) ------------------------------------------------------------------------------
@@ -536,8 +576,9 @@ def in_game(game: dict | None, answers: list[Answer]) -> dict | None:
         same_across_caps[m] = {"spells": len(keys), "identical": sum(len({b[k] for b in by_cap}) == 1 for k in keys)}
 
     # practical (O3): judged at cap 60, where T1 and T2 are both defined (O23); T3 from E1 (100 answers a
-    # level) and E5; T4 needs the hosted models
-    t3 = thresholds(answers)["T3"]
+    # level) and E5; T4 from E1 against the hosted models (E4)
+    th = thresholds(answers)
+    t3, t4 = th["T3"], th["T4"]
     practical = {}
     for r in rows:
         if r["cap"] != T2_CAP or r["level"] == "all":
@@ -546,9 +587,11 @@ def in_game(game: dict | None, answers: list[Answer]) -> dict | None:
         t5 = memory.get(r["model"], {}).get("T5_met")
         t3_met = bool(e1_t3) and r["fizzled"] / r["n"] <= 0.05
         met = [r["T1_met"], r["T2_met"], t3_met, bool(t5)]
-        practical[f"{MODEL_NAMES.get(r['model'], r['model'])} level {r['level']}"] = {
-            "T1": r["T1_met"], "T2": r["T2_met"], "T3": t3_met, "T5": t5, "T4": None,
-            "practical_without_T4": all(met)}
+        key = f"{MODEL_NAMES.get(r['model'], r['model'])} level {r['level']}"
+        t4_met = t4.get(key, {}).get("T4_met")
+        practical[key] = {
+            "T1": r["T1_met"], "T2": r["T2_met"], "T3": t3_met, "T5": t5, "T4": t4_met,
+            "practical_without_T4": all(met), "practical": None if t4_met is None else all(met) and t4_met}
     return {"folder": game["folder"], "spells": len(spells), "rows": rows, "baselines": baselines, "memory": memory,
             "same_across_caps": same_across_caps, "practical": practical}
 
@@ -764,11 +807,14 @@ def in_game_report(g: dict | None) -> list[str]:
                  f"{x['card_mb']:.0f} MB | {x['llama_shared_min_mb']:.0f}–{x['llama_shared_max_mb']:.0f} MB | "
                  f"{'met' if x['T5_met'] else 'not met'} | {'met' if x['T5_literal_met'] else 'not met'} |")
     L += ["", "**Practical?** (O3), judged at cap 60, where T1 and T2 are both defined; T3 from E1 (≤ 5 % fizzled) and E5; "
-          "T4 waits for the hosted models (E4):", "",
-          "| Model and level | T1 time | T2 frames | T3 fizzles | T5 memory | Practical so far |", "|---|---|---|---|---|---|"]
+          "T4 from E1 against the hosted models (E4):", "",
+          "| Model and level | T1 time | T2 frames | T3 fizzles | T4 fit | T5 memory | Practical |", "|---|---|---|---|---|---|---|"]
     yn = lambda v: "–" if v is None else ("met" if v else "not met")
     for k, v in g["practical"].items():
-        L.append(f"| {k} | {yn(v['T1'])} | {yn(v['T2'])} | {yn(v['T3'])} | {yn(v['T5'])} | {'yes' if v['practical_without_T4'] else 'no'} |")
+        verdict = v["practical"] if v.get("practical") is not None else v["practical_without_T4"]
+        suffix = "" if v.get("practical") is not None else " (without T4)"
+        L.append(f"| {k} | {yn(v['T1'])} | {yn(v['T2'])} | {yn(v['T3'])} | {yn(v['T4'])} | {yn(v['T5'])} | "
+                 f"{'yes' if verdict else 'no'}{suffix} |")
     return L
 
 
@@ -831,6 +877,20 @@ def report(result: dict) -> str:
     th = result["thresholds"]
     L += ["", "## Thresholds", "", "| Model and level | Fizzle rate (constrained) | T3 met (≤ 5 %) |", "|---|---|---|"]
     L += [f"| {k} | {_pct(v['fizzle_rate'])} | {'yes' if v['T3_met'] else 'no'} |" for k, v in th["T3"].items()]
+    if th["hosted"]:
+        names = list(next(iter(th["hosted"].values()))["models"])
+        L += ["", f"**The hosted models (E4, free mode), fit per level**, the reference for T4 (fit ≥ {float(T4_SHARE):.0%} of theirs):", "",
+              "| Level | " + " | ".join(names) + " | Both together | T4 bar | Bar against the better one |",
+              "|---|" + "---|" * (len(names) + 3)]
+        for level, h in th["hosted"].items():
+            L.append(f"| {level} | " + " | ".join(_pct(h["models"][n]) for n in names)
+                     + f" | {_pct(h['fit'])} | {_pct(h['bar'])} | {_pct(h['bar_best'])} |")
+        L += ["", "**T4** (E1, constrained, t0.7; fit as a share of both hosted models' fit on the same level):", "",
+              "| Model and level | Fit | Hosted fit | Share | T4 met | Against the better one |", "|---|---|---|---|---|---|"]
+        L += [f"| {k} | {_pct(v['fit'])} | {_pct(v['hosted_fit'])} | {_pct(v['share_of_hosted'])} | "
+              f"{'yes' if v['T4_met'] else 'no'} | {'yes' if v['T4_met_best'] else 'no'} |" for k, v in th["T4"].items()]
+        L += ["", "*GPT-6.2 Sol takes no temperature or top_p, so it ran at its provider's default; its cell is named t0.7 "
+              "because that is what was sent. Both hosted models reasoned at their lowest setting (`low`), with up to 4096 tokens.*"]
     L += ["", f"*{th['pending']}*"]
     L += in_game_report(result.get("in_game"))
     hr = result["hand_rating"]

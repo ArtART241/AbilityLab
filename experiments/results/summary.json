@@ -873,11 +873,113 @@
       "time_median": 14.35675194999203
     }
   },
+  "E4 · Gemini 4 Neon · free · t0.7": {
+    "all": {
+      "correct": 0.9666666666666667,
+      "castable": 0.9666666666666667,
+      "fits": 0.9366666666666666,
+      "fits_ci": [
+        0.8466666666666667,
+        1.0
+      ],
+      "identity": 0.396551724137931,
+      "time_median": 7.539879799999881
+    },
+    "level 1": {
+      "correct": 0.9,
+      "castable": 0.9,
+      "fits": 0.9,
+      "fits_ci": [
+        0.7,
+        1.0
+      ],
+      "identity": 0.6222222222222222,
+      "time_median": 6.145397300000013
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.99,
+      "fits_ci": [
+        0.97,
+        1.0
+      ],
+      "identity": 0.35,
+      "time_median": 7.484540999999808
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.92,
+      "fits_ci": [
+        0.76,
+        1.0
+      ],
+      "identity": 0.24000000000000005,
+      "time_median": 9.171626849999939
+    }
+  },
+  "E4 · GPT-6.2 Sol · free · t0.7": {
+    "all": {
+      "correct": 0.97,
+      "castable": 0.97,
+      "fits": 0.9566666666666667,
+      "fits_ci": [
+        0.88,
+        1.0
+      ],
+      "identity": 0.36206896551724116,
+      "time_median": 2.3939097499999207
+    },
+    "level 1": {
+      "correct": 0.91,
+      "castable": 0.91,
+      "fits": 0.9,
+      "fits_ci": [
+        0.7,
+        1.0
+      ],
+      "identity": 0.6444444444444444,
+      "time_median": 1.9352645499999426
+    },
+    "level 2": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 1.0,
+      "fits_ci": [
+        1.0,
+        1.0
+      ],
+      "identity": 0.3300000000000001,
+      "time_median": 2.477695199999971
+    },
+    "level 3": {
+      "correct": 1.0,
+      "castable": 1.0,
+      "fits": 0.97,
+      "fits_ci": [
+        0.93,
+        1.0
+      ],
+      "identity": 0.13999999999999999,
+      "time_median": 2.857746349999843
+    }
+  },
   "ted_vs_checklist": {
-    "n": 4445,
-    "rho": -0.6219345100291812,
+    "n": 5026,
+    "rho": -0.6240701327632457,
     "p": 0.0,
     "by_model_and_temperature": {
+      "GPT-6.2 Sol t0.7": {
+        "n": 291,
+        "rho": -0.09331569018865012,
+        "ted_mean": 0.22000024302981305
+      },
+      "Gemini 4 Neon t0.7": {
+        "n": 290,
+        "rho": -0.26282927241758625,
+        "ted_mean": 0.20497709796720276
+      },
       "Gemma 3 4B t0.0": {
         "n": 300,
         "rho": -0.6125804116027233,

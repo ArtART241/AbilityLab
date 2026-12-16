@@ -184,3 +184,9 @@ No change to the language or the prompt. For experiment E4 (`experiments/decisio
 - A 429 or 5xx before the answer starts is waited out (10, 30, 60, 120, 180 s), so a rate limit doesn't use up the runner's retries in seconds; the measured time starts with the attempt that answered.
 - E4 in `experiments/matrix.json` filled in: OpenRouter, the dated model names, the key `OPENROUTER_E4`, reasoning `low`, one provider each, and `max_tokens` 4096 per hosted model (O24; `Cell.sampling` reads it).
 - Tried 15.12. on OpenRouter: the stream (comment lines, reasoning summaries in `delta.reasoning`, usage in the last chunk) fits the parser as it was. Learned: GPT-6.2 Sol takes no temperature or top_p; both E4 models always reason (`low` is the lowest); Google AI Studio was rate-limited and Vertex wasn't; with the schema as structured output, OpenAI counts about 10,500 more prompt tokens.
+
+## E4 run and its analysis (16.12.2026)
+
+No change to the language or the prompt.
+- The run: 600 calls through OpenRouter, none failed (`experiments/decisions.md`, To do). OpenRouter's record of every call is kept in `experiments/runs/E4/openrouter/`, a subfolder, because the analysis reads every `E*/*.jsonl` in a run folder as answers.
+- `harness/analysis.py`: the hosted models' names; their fit per level as the reference for T4; T4 per local model and level (E1 constrained against 80 % of both hosted models' fit together, compared exactly with fractions, the stricter reading against the better one next to it); T4 in the "practical?" verdict, which now says "practical" instead of "practical so far". `experiments/results/` regenerated: the E4 cells are new, nothing else changed.
