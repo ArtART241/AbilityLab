@@ -42,6 +42,10 @@ def test_the_matrix_gives_the_planned_cells():
     assert len(cells_of(matrix, "E2")) == 6   # 3 models x 2 temperatures
     assert all(c.thinking for c in cells_of(matrix, "E3"))
     assert [c.model for c in cells_of(matrix, "E4")] == ["gpt-6.2-sol", "gemini-4-neon"]
+    # O24: the hosted models reason, so they get 4096 tokens; everything else keeps its limit
+    assert {c.sampling()["max_tokens"] for c in cells_of(matrix, "E4")} == {4096}
+    assert {c.sampling()["max_tokens"] for c in cells_of(matrix, "E1")} == {1024}
+    assert all(c.api["request"]["reasoning"] == {"effort": "low"} for c in cells_of(matrix, "E4"))
     ids = [c.id for name in matrix["experiments"] for c in cells_of(matrix, name)]
     assert len(ids) == len(set(ids))
 

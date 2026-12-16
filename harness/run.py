@@ -112,6 +112,7 @@ def run_one(backend, description: dict, mode: str, repetition: int, sampling: di
         "reasoning_chars": completion.reasoning_chars,
         "reasoning": completion.reasoning,
         "reasoning_tokens": completion.reasoning_tokens,
+        "api": completion.api,  # hosted models: provider, model as served, generation id, cost
         # cold: the static prefix had to be processed; warm: it came from the prompt cache
         "cold": not completion.cached_tokens,
         **evaluate(completion.text, fence_policy),
@@ -192,6 +193,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="--backend api: the environment variable that holds the key (never logged)")
     parser.add_argument("--api-strict", action="store_true",
                         help="--backend api: ask the provider to enforce the schema (strict structured output); off by default")
+    parser.add_argument("--api-request", type=json.loads, default={},
+                        help="--backend api: extra JSON fields for every request, e.g. "
+                             "'{\"reasoning\": {\"effort\": \"low\"}, \"provider\": {\"only\": [\"openai\"]}}'")
     parser.add_argument("--mode", choices=[FREE, CONSTRAINED, "both"], default="both")
     parser.add_argument("--fence", choices=FENCE_POLICIES, default=REJECT,
                         help="reject: output must be pure JSON; strip: remove one code fence around it first")
@@ -214,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         if not args.url or not args.api_model:
             parser.error("--backend api needs --url and --api-model")
-        backend = OpenAiApiBackend(args.url, args.api_model, args.api_key_env, args.api_strict)
+        backend = OpenAiApiBackend(args.url, args.api_model, args.api_key_env, args.api_strict, args.api_request)
     info = backend.info()
     print(f"model: {info.get('model_file')} ({info.get('quantisation')}), context {info.get('context_size')}", flush=True)
 

@@ -64,7 +64,7 @@ class Cell:
     temperature: float
     reps: int
     thinking: bool = False
-    api: dict | None = None  # url, model, key_env for a hosted model
+    api: dict | None = None  # url, model, key_env, request, max_tokens for a hosted model
 
     @property
     def id(self) -> str:
@@ -81,6 +81,8 @@ class Cell:
 
     def sampling(self) -> dict:
         max_tokens = THINKING_MAX_TOKENS if self.thinking else DEFAULT_SAMPLING["max_tokens"]
+        # O24: a hosted model that always reasons gets its own limit, since the reasoning counts against it
+        max_tokens = (self.api or {}).get("max_tokens") or max_tokens
         return {"temperature": self.temperature, "top_p": DEFAULT_SAMPLING["top_p"], "max_tokens": max_tokens}
 
 
@@ -377,7 +379,8 @@ def run_experiments(names: list[str], matrix_path: Path, descriptions_path: Path
     try:
         for cell in cells:
             if cell.api:
-                make = lambda c: OpenAiApiBackend(c.api["url"], c.api["model"], c.api.get("key_env", "OPENAI_API_KEY"))
+                make = lambda c: OpenAiApiBackend(c.api["url"], c.api["model"], c.api.get("key_env", "OPENAI_API_KEY"),
+                                                  request=c.api.get("request") or {})
                 run_cell(cell, descriptions, make, monitor, runs, matrix["base_seed"])
                 continue
             if not use_server:

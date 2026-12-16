@@ -174,3 +174,13 @@ No change to the language. For experiment E5 (FF1, `experiments/plan.md`):
 - The "just before" frame figures never reach back past the previous spell's end (they showed the previous build when spells came back to back).
 - `scripts/run-e5.ps1` runs it all, with baselines, a warm-up call to the server and `log-gpu.ps1`, which now also logs shared GPU memory per process (O10); `start-llama-server.ps1` loads without mmap (O9). `harness/e5.py` drew the 10 descriptions and checks a run's files.
 - 12.12.: the run itself (270 spells, nothing failed) and its analysis: `harness/e5.py` reads a run (`load_run`), `harness/analysis.py` reports times per model, frame cap and level against E1, the speed and the frames while building, the baselines, the memory on the card, the thresholds T1, T2, T3 and T5 (practical judged at cap 60, O23) and hypothesis H5 within Holm's family; `experiments/results/e5.csv`.
+
+## The API baseline against a real provider (15.12.2026)
+
+No change to the language or the prompt. For experiment E4 (`experiments/decisions.md`, Decided 15.12.):
+- `harness/backends/openai_api.py` takes the key from the git-ignored `.env` at the top when the environment variable isn't set; never logged.
+- Extra request fields (`--api-request` in `harness.run`, `request` per hosted model in `matrix.json`) go into every request as they are: on OpenRouter the reasoning effort and the provider. The log records them as `api_request`.
+- Each record gets `api`: the provider that served the call, the model name it reports, the generation id, the cost in US dollars, and how often it waited.
+- A 429 or 5xx before the answer starts is waited out (10, 30, 60, 120, 180 s), so a rate limit doesn't use up the runner's retries in seconds; the measured time starts with the attempt that answered.
+- E4 in `experiments/matrix.json` filled in: OpenRouter, the dated model names, the key `OPENROUTER_E4`, reasoning `low`, one provider each, and `max_tokens` 4096 per hosted model (O24; `Cell.sampling` reads it).
+- Tried 15.12. on OpenRouter: the stream (comment lines, reasoning summaries in `delta.reasoning`, usage in the last chunk) fits the parser as it was. Learned: GPT-6.2 Sol takes no temperature or top_p; both E4 models always reason (`low` is the lowest); Google AI Studio was rate-limited and Vertex wasn't; with the schema as structured output, OpenAI counts about 10,500 more prompt tokens.

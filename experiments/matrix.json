@@ -40,10 +40,14 @@
       "thinking": true
     },
     "E4": {
-      "about": "upper bound: two hosted models, free mode only (O7). Fill in url and model once API access exists.",
+      "about": "upper bound: two hosted models, free mode only (O7). Through OpenRouter, dated model names, lowest reasoning, one provider each without fallbacks, 4096 tokens because the reasoning counts against them (decisions.md, 15.12., O24, O25).",
       "api": [
-        {"name": "gpt-6.2-sol", "url": null, "model": null, "key_env": "OPENAI_API_KEY"},
-        {"name": "gemini-4-neon", "url": null, "model": null, "key_env": "OPENAI_API_KEY"}
+        {"name": "gpt-6.2-sol", "url": "https://openrouter.ai/api/v1", "model": "openai/gpt-6.2-sol-20261117",
+         "key_env": "OPENROUTER_E4", "max_tokens": 4096,
+         "request": {"reasoning": {"effort": "low"}, "provider": {"only": ["openai"], "allow_fallbacks": false}}},
+        {"name": "gemini-4-neon", "url": "https://openrouter.ai/api/v1", "model": "google/gemini-4-neon-20261118",
+         "key_env": "OPENROUTER_E4", "max_tokens": 4096,
+         "request": {"reasoning": {"effort": "low"}, "provider": {"only": ["google-ai-studio"], "allow_fallbacks": false}}}
       ],
       "modes": ["free"],
       "temperatures": [0.7],

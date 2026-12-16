@@ -22,15 +22,6 @@ Not about the language, so they don't block the DSL freeze, but each has to be s
 - **Failure statistics** must count every issue of a program, not just the first (C-29).
 - ~~**The game should log which model answered**~~ *Done 11.11.:* every spell adds a row to `Saved/SpellMeasurements.csv` (model, server build, timings, verdict, frame cap, window, frame times while building and just before), and `scripts/log-gpu.ps1` logs VRAM and load. For FF1 the frame cap is part of every measurement (C-32). ~~**Mind the "before" columns**~~ *Fixed 11.12.:* they cover the same length of time just before the spell, but never reach back past the end of the previous spell, so they always show the game without the model (shorter when spells come back to back, as in `-SpellForgeTest`). E5 waits 15 s between spells.
 
-### C-42 – The API baseline is built but untried against a real provider
-*Noted 11.11.2026*
-
-`harness.run --backend api --url <base> --api-model <name>` talks to any OpenAI-style chat completions API (`harness/backends/openai_api.py`). So far it has only run against llama-server's own OpenAI endpoint; no provider or key has been chosen.
-- **The key** comes from an environment variable (`--api-key-env`, default `OPENAI_API_KEY`) and is never logged. Prompts hold no personal data.
-- **Constrained isn't the same as locally:** APIs take no grammar, so the schema goes as structured output, `strict: false` by default. OpenAI's strict mode accepts no `oneOf` and wants every key required, so our schema would need a converted form for it; `--api-strict` asks for strict mode anyway, and a provider may reject the schema. Whatever a provider enforces, report it; the log records `constraint` per call.
-- **Also differs:** the seed is best effort, prompt caching is the provider's, thinking is `reasoning_effort` and usually comes back as `reasoning_tokens` without text, and the time includes the network. FF1's VRAM and frame rate don't apply.
-- **Before the runs that count:** pick providers and dated model snapshots, and note access dates.
-
 ### C-40 – Play test 08.11.: the game doesn't carry out what the spells say
 *Noted 08.11.2026, from Artem's 31 descriptions in the packaged game (its log, `Saved/Logs/AbilityLab.log` next to the game; not in the repository).*
 
@@ -249,6 +240,15 @@ Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfigu
 ---
 
 ## Resolved
+
+### C-42 – The API baseline is built but untried against a real provider
+*Noted 11.11.2026 · Resolved 15.12.2026: tried on OpenRouter (GPT-6 Luna, then one call each to GPT-6.2 Sol and Gemini 4 Neon, all valid). Provider, model names, reasoning setting and what differs are in `experiments/decisions.md` (Decided 15.12., O24, O25); the backend changes in `CHANGELOG.md`. The key now also comes from the git-ignored `.env`. Strict mode stays untried: E4 runs free mode only.*
+
+`harness.run --backend api --url <base> --api-model <name>` talks to any OpenAI-style chat completions API (`harness/backends/openai_api.py`). So far it has only run against llama-server's own OpenAI endpoint; no provider or key has been chosen.
+- **The key** comes from an environment variable (`--api-key-env`, default `OPENAI_API_KEY`) and is never logged. Prompts hold no personal data.
+- **Constrained isn't the same as locally:** APIs take no grammar, so the schema goes as structured output, `strict: false` by default. OpenAI's strict mode accepts no `oneOf` and wants every key required, so our schema would need a converted form for it; `--api-strict` asks for strict mode anyway, and a provider may reject the schema. Whatever a provider enforces, report it; the log records `constraint` per call.
+- **Also differs:** the seed is best effort, prompt caching is the provider's, thinking is `reasoning_effort` and usually comes back as `reasoning_tokens` without text, and the time includes the network. FF1's VRAM and frame rate don't apply.
+- **Before the runs that count:** pick providers and dated model snapshots, and note access dates.
 
 ### C-39 – The spec file still describes v0.2
 *Noted 08.11.2026 · Resolved 11.11.2026: rewritten as `docs/spell-dsl-spec.md` for v0.3.1, with the old section numbers, so references such as "spec §4.3" in the code still fit.*

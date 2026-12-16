@@ -122,3 +122,90 @@ def test_an_http_error_says_why(monkeypatch):
     backend = OpenAiApiBackend("https://example.invalid/v1", "nope")
     with pytest.raises(RuntimeError, match="404.*bad model"):
         backend.generate([{"role": "user", "content": "x"}], None, {})
+
+
+def test_parse_stream_reads_openrouters_stream():
+    # as recorded from OpenRouter on 15.12.2026 (GPT-6 Luna), shortened: comment lines while it waits,
+    # reasoning summaries in delta.reasoning, and the usage report in the chunk that ends the answer
+    base = {"id": "gen-1-abc", "object": "chat.completion.chunk", "model": "openai/gpt-6-luna", "provider": "OpenAI"}
+    lines = [b": OPENROUTER PROCESSING", b""] + sse(
+        {**base, "choices": [{"delta": {"content": "", "role": "assistant", "reasoning": "**Deciding**"}}]},
+        {**base, "choices": [{"delta": {"content": "{}", "role": "assistant"}}]},
+        {**base, "choices": [{"delta": {"content": "", "role": "assistant"}, "finish_reason": "stop"}],
+         "usage": {"prompt_tokens": 3064, "completion_tokens": 100, "cost": 0.000432925,
+                   "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 3061},
+                   "completion_tokens_details": {"reasoning_tokens": 29}}},
+    )
+    completion = parse_stream(lines, started=0.0, clock=lambda: 1.0)
+    assert completion.text == "{}" and completion.finish_reason == "stop"
+    assert completion.reasoning == "**Deciding**" and completion.reasoning_tokens == 29
+    assert completion.prompt_tokens == 3064 and completion.cached_tokens == 0 and completion.output_tokens == 100
+    assert completion.api == {"provider": "OpenAI", "model": "openai/gpt-6-luna", "generation_id": "gen-1-abc",
+                              "cost_usd": 0.000432925}
+
+
+def test_extra_request_fields_go_into_every_body_and_the_log(api):
+    backend, recorder = api
+    backend.request = {"reasoning": {"effort": "low"}, "provider": {"only": ["openai"], "allow_fallbacks": False}}
+    out = io.StringIO()
+    records = run(backend, DEV[:1], [FREE], 1, {"temperature": 0.7}, 42, "test", out)
+    body = recorder.calls[0]["body"]
+    assert body["reasoning"] == {"effort": "low"} and body["provider"]["only"] == ["openai"]
+    assert records[0]["api_request"] == backend.request
+    assert "api" in records[0]
+
+
+def test_the_key_comes_from_dotenv_when_the_variable_is_unset(monkeypatch, tmp_path):
+    dotenv = tmp_path / ".env"
+    dotenv.write_text('# a comment\n\nOTHER=1\nTEST_SPELL_DOTENV_KEY="sk-from-file"\n', encoding="utf-8")
+    monkeypatch.setattr(openai_api, "DOTENV", dotenv)
+    monkeypatch.delenv("TEST_SPELL_DOTENV_KEY", raising=False)
+    recorder = Recorder(GLACIUS)
+    monkeypatch.setattr(openai_api.requests, "post", recorder)
+    backend = OpenAiApiBackend("https://example.invalid/v1", "m", key_variable="TEST_SPELL_DOTENV_KEY")
+    backend.generate([{"role": "user", "content": "x"}], None, {})
+    assert recorder.calls[0]["headers"]["Authorization"] == "Bearer sk-from-file"
+    assert "sk-from-file" not in json.dumps(backend.info()) and "sk-from-file" not in repr(backend)
+
+    # the environment wins over the file
+    monkeypatch.setenv("TEST_SPELL_DOTENV_KEY", "sk-from-env")
+    backend = OpenAiApiBackend("https://example.invalid/v1", "m", key_variable="TEST_SPELL_DOTENV_KEY")
+    backend.generate([{"role": "user", "content": "x"}], None, {})
+    assert recorder.calls[1]["headers"]["Authorization"] == "Bearer sk-from-env"
+
+
+def test_a_missing_dotenv_gives_nothing(tmp_path):
+    assert openai_api.read_dotenv(tmp_path / "nope.env") == {}
+
+
+def test_a_rate_limit_is_waited_out_and_counted(monkeypatch):
+    answers = iter([429, 503, 200])
+
+    class Flaky(Recorder):
+        def __call__(self, url, json, headers, stream, timeout):
+            self.status = next(answers)
+            return super().__call__(url, json, headers, stream, timeout)
+
+    recorder = Flaky(GLACIUS)
+    monkeypatch.setattr(openai_api.requests, "post", recorder)
+    pauses = []
+    backend = OpenAiApiBackend("https://example.invalid/v1", "m", sleep=pauses.append)
+    completion = backend.generate([{"role": "user", "content": "x"}], None, {})
+    assert completion.text == GLACIUS and completion.api["waits"] == 2
+    assert pauses == [10.0, 30.0] and len(recorder.calls) == 3
+
+
+def test_a_rate_limit_that_lasts_ends_in_an_error(monkeypatch):
+    monkeypatch.setattr(openai_api.requests, "post", Recorder("", status=429))
+    backend = OpenAiApiBackend("https://example.invalid/v1", "m", backoff_s=(1.0, 2.0), sleep=lambda s: None)
+    with pytest.raises(RuntimeError, match="429"):
+        backend.generate([{"role": "user", "content": "x"}], None, {})
+
+
+def test_a_client_error_is_not_retried(monkeypatch):
+    recorder = Recorder("", status=400)
+    monkeypatch.setattr(openai_api.requests, "post", recorder)
+    backend = OpenAiApiBackend("https://example.invalid/v1", "m", sleep=lambda s: pytest.fail("waited on a 400"))
+    with pytest.raises(RuntimeError, match="400"):
+        backend.generate([{"role": "user", "content": "x"}], None, {})
+    assert len(recorder.calls) == 1

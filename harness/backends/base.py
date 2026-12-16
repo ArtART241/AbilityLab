@@ -19,3 +19,4 @@ class Completion:
     reasoning_chars: int = 0  # thinking the model did before answering; 0 unless a run asks for thinking
     reasoning: str = ""  # that thinking as text, kept for reading, never validated
     reasoning_tokens: int | None = None  # hosted models report how much they thought without the text
+    api: dict | None = None  # hosted models only: who served the call, what it cost, its id at the provider

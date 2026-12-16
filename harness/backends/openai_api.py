@@ -22,7 +22,16 @@ What differs, and has to be reported (thesis context, "frontier-model comparison
 - **FF1 doesn't apply:** inference runs off the machine, so only the end-to-end time, network
   included, compares with local models.
 
-The API key comes from an environment variable and is never logged or written anywhere.
+The API key comes from an environment variable, or from the git-ignored `.env` at the top of the
+repository when the variable isn't set; it is never logged or written anywhere.
+
+**Extra request fields** (`request`) go into every request body as they are, for settings that
+only some providers know: on OpenRouter, `reasoning` (the effort; the lowest a model offers, O7)
+and `provider` (which provider serves the model, without fallbacks). The log records them.
+**What the provider says about each call** goes into the log as `api`: the provider that served it,
+the model name it reports, the generation id, and the cost in US dollars, where the response has them
+(OpenRouter sends all four), and `waits`, how often the call waited out a rate limit or an overloaded
+provider (429, 5xx) first; the time measured starts with the attempt that answered.
 """
 
 from __future__ import annotations
@@ -30,8 +39,9 @@ from __future__ import annotations
 import json
 import os
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Iterable
+from pathlib import Path
 from urllib.parse import urlparse
 
 import requests
@@ -39,6 +49,22 @@ import requests
 from harness.backends.base import Completion
 
 DEFAULT_KEY_VARIABLE = "OPENAI_API_KEY"
+RETRY_STATUS = {429, 500, 502, 503, 504}
+DOTENV = Path(__file__).resolve().parents[2] / ".env"
+
+
+def read_dotenv(path: Path = DOTENV) -> dict[str, str]:
+    """NAME=value lines of a .env file; comments, blank lines and a missing file give nothing."""
+    if not path.is_file():
+        return {}
+    values = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        values[name.strip().removeprefix("export ").strip()] = value.strip().strip('"').strip("'")
+    return values
 
 
 def parse_stream(lines: Iterable[bytes], started: float, clock=time.perf_counter) -> Completion:
@@ -48,6 +74,7 @@ def parse_stream(lines: Iterable[bytes], started: float, clock=time.perf_counter
     ttft = None
     finish_reason = None
     usage: dict = {}
+    api: dict = {}
 
     for raw in lines:
         if not raw.startswith(b"data: "):
@@ -59,6 +86,9 @@ def parse_stream(lines: Iterable[bytes], started: float, clock=time.perf_counter
         if chunk.get("error"):
             raise RuntimeError(f"the API reported an error: {chunk['error']}")
         usage = chunk.get("usage") or usage
+        for key, name in (("provider", "provider"), ("model", "model"), ("id", "generation_id")):
+            if chunk.get(key):
+                api[name] = chunk[key]
         for choice in chunk.get("choices", []):
             delta = choice.get("delta") or {}
             # providers that stream thoughts use one of these two names
@@ -88,6 +118,7 @@ def parse_stream(lines: Iterable[bytes], started: float, clock=time.perf_counter
         reasoning_chars=len("".join(reasoning)),
         reasoning="".join(reasoning),
         reasoning_tokens=(usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
+        api={**api, "cost_usd": usage.get("cost")},
     )
 
 
@@ -97,13 +128,18 @@ class OpenAiApiBackend:
     model: str  # the provider's model name, e.g. a dated snapshot
     key_variable: str = DEFAULT_KEY_VARIABLE
     strict: bool = False
+    request: dict = field(default_factory=dict)  # extra body fields, e.g. OpenRouter's reasoning and provider
     name: str = "openai-api"
     timeout_s: float = 600.0
+    # DECISION 15.12. (Claude): on 429 or 5xx before the answer starts, wait and ask again, up to 5 times
+    # (about 6 minutes in all); then the runner's own retries take over. The log records the waits.
+    backoff_s: tuple = (10.0, 30.0, 60.0, 120.0, 180.0)
+    sleep: object = field(default=time.sleep, repr=False)
     _key: str | None = field(default=None, repr=False)
 
     def __post_init__(self):
         self.url = self.url.rstrip("/")
-        self._key = os.environ.get(self.key_variable)
+        self._key = os.environ.get(self.key_variable) or read_dotenv(DOTENV).get(self.key_variable)
 
     def info(self) -> dict:
         """What the log records about the model. Never the key."""
@@ -115,6 +151,7 @@ class OpenAiApiBackend:
             "server_build": None,
             "api_host": urlparse(self.url).netloc,
             "api_strict": self.strict,
+            "api_request": self.request or None,
         }
 
     def generate(self, messages: list[dict], schema: dict | None, sampling: dict, grammar: str | None = None,
@@ -132,14 +169,20 @@ class OpenAiApiBackend:
                                        "json_schema": {"name": "spell", "schema": schema, "strict": self.strict}}
         if thinking:
             body["reasoning_effort"] = "medium"
+        body.update(self.request)
 
         headers = {"Content-Type": "application/json"}
         if self._key:
             headers["Authorization"] = f"Bearer {self._key}"
-        started = time.perf_counter()
-        with requests.post(f"{self.url}/chat/completions", json=body, headers=headers, stream=True,
-                           timeout=self.timeout_s) as response:
-            if response.status_code >= 400:
-                # the body explains why (wrong model name, schema rejected); it holds no secrets
-                raise RuntimeError(f"the API answered {response.status_code}: {response.text[:500]}")
-            return parse_stream(response.iter_lines(), started)
+        for waited, pause in enumerate([*self.backoff_s, None]):
+            started = time.perf_counter()  # per attempt: waiting for a rate limit isn't the model's time
+            with requests.post(f"{self.url}/chat/completions", json=body, headers=headers, stream=True,
+                               timeout=self.timeout_s) as response:
+                if response.status_code in RETRY_STATUS and pause is not None:
+                    self.sleep(pause)  # rate-limited or overloaded upstream: wait and ask again
+                    continue
+                if response.status_code >= 400:
+                    # the body explains why (wrong model name, schema rejected); it holds no secrets
+                    raise RuntimeError(f"the API answered {response.status_code}: {response.text[:500]}")
+                completion = parse_stream(response.iter_lines(), started)
+                return replace(completion, api={**(completion.api or {}), "waits": waited})
