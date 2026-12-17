@@ -190,3 +190,9 @@ No change to the language or the prompt. For experiment E4 (`experiments/decisio
 No change to the language or the prompt.
 - The run: 600 calls through OpenRouter, none failed (`experiments/decisions.md`, To do). OpenRouter's record of every call is kept in `experiments/runs/E4/openrouter/`, a subfolder, because the analysis reads every `E*/*.jsonl` in a run folder as answers.
 - `harness/analysis.py`: the hosted models' names; their fit per level as the reference for T4; T4 per local model and level (E1 constrained against 80 % of both hosted models' fit together, compared exactly with fractions, the stricter reading against the better one next to it); T4 in the "practical?" verdict, which now says "practical" instead of "practical so far". `experiments/results/` regenerated: the E4 cells are new, nothing else changed.
+
+## Overlap check of the corpus (17.12.2026)
+
+No change to the language or the prompt.
+- `harness/overlap.py` (`python -m harness.overlap`): every corpus description against the few-shot examples, the dev set and the depth-2 set, by content-word overlap and letter trigrams; writes `experiments/results/overlap.md`. The verdict on the close pairs is read by hand and recorded in `experiments/decisions.md` (17.12.).
+- Found on the way: at L1 the validator reports one issue per `oneOf`, so the failure counts are a lower bound (`decisions.md`, failure statistics; open for Artem).
