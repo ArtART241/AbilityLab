@@ -358,11 +358,13 @@ Hand rating under the widened rules: agreement 85 %, kappa 0.70.
 
 ## Failures (every issue of the failing level, free mode)
 
-- E1 · Nemotron 3 Nano 4B · free · t0.7: json_syntax 204, unknown_variant 39, additionalProperties 9, required 9, enum 7, type 3
-- E1 · Qwen3.5 9B · free · t0.7: json_syntax 95, additionalProperties 28, unknown_variant 24, enum 13, required 10, type 8
-- E1 · Gemma 3 4B · free · t0.7: json_syntax 169, unknown_variant 24, additionalProperties 16, enum 13, required 8, type 4
-- E1 · Gemma 4 12B · free · t0.7: json_syntax 126, unknown_variant 33, additionalProperties 10
-- E1 · Gemma 4 E4B · free · t0.7: json_syntax 74, unknown_variant 28, required 19, type 12, enum 12, additionalProperties 5
-- E3 · Qwen3.5 9B · free · t0.7 · thinking: json_syntax 26, unknown_variant 14, additionalProperties 11, type 8, required 5, enum 5
+Each rule counted once per place it is broken. At L1 the validator reports one issue per body and effect; these counts take every one (`harness/every_issue.py`), so a program with two wrong effects counts twice.
+
+- E1 · Nemotron 3 Nano 4B · free · t0.7: json_syntax 204, unknown_variant 65, additionalProperties 16, required 13, enum 10, type 5
+- E1 · Qwen3.5 9B · free · t0.7: json_syntax 95, unknown_variant 42, additionalProperties 30, enum 28, required 14, type 9
+- E1 · Gemma 3 4B · free · t0.7: json_syntax 169, unknown_variant 38, additionalProperties 30, enum 24, required 13, type 4
+- E1 · Gemma 4 12B · free · t0.7: json_syntax 126, unknown_variant 37, additionalProperties 13, enum 6, const 4, required 1
+- E1 · Gemma 4 E4B · free · t0.7: json_syntax 74, unknown_variant 36, required 19, enum 15, type 14, additionalProperties 6
+- E3 · Qwen3.5 9B · free · t0.7 · thinking: json_syntax 26, unknown_variant 21, additionalProperties 11, type 9, required 8, enum 7
 - E4 · Gemini 4 Neon · free · t0.7: unknown_variant 10
 - E4 · GPT-6.2 Sol · free · t0.7: unknown_variant 9

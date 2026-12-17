@@ -195,4 +195,5 @@ No change to the language or the prompt.
 
 No change to the language or the prompt.
 - `harness/overlap.py` (`python -m harness.overlap`): every corpus description against the few-shot examples, the dev set and the depth-2 set, by content-word overlap and letter trigrams; writes `experiments/results/overlap.md`. The verdict on the close pairs is read by hand and recorded in `experiments/decisions.md` (17.12.).
-- Found on the way: at L1 the validator reports one issue per `oneOf`, so the failure counts are a lower bound (`decisions.md`, failure statistics; open for Artem).
+- Found on the way: at L1 the validator reports one issue per `oneOf`, so the failure counts are a lower bound (`decisions.md`, failure statistics).
+- `harness/every_issue.py`: every L1 issue of a program, once per rule and place, without touching the frozen validator (Artem's option b); the analysis's failure counts use it. Only those counts changed in `experiments/results/report.md`.

@@ -145,3 +145,14 @@ def test_without_hosted_models_t4_stays_open(tmp_path):
     runs = write_runs(tmp_path, [record("E1", "m", "constrained", 0.7, "c1_lift", 0, REF["c1_lift"])])
     th = analysis.thresholds(analysis.load_answers(runs))
     assert th["T4"] == {} and "T4 needs the hosted models" in th["pending"]
+
+
+def test_failure_counts_take_every_l1_issue_not_only_the_validators(tmp_path):
+    # a ray with two effects the language doesn't have: the validator reports one, the analysis counts both
+    program = json.loads(REF["c1_green_laser"])
+    program["body"]["on_hit"] = [{"effect": "explode", "target": {"select": "subject"}},
+                                 {"effect": "zap", "target": {"select": "subject"}}]
+    runs = write_runs(tmp_path, [record("E1", "m", "free", 0.7, "c1_green_laser", 0, json.dumps(program))])
+    a = analysis.load_answers(runs)[0]
+    assert a.failed_level == "L1" and a.issues == ("unknown_variant", "unknown_variant")
+    assert analysis.summarize([a])["issues"] == {"unknown_variant": 2}

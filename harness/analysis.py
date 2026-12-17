@@ -36,6 +36,7 @@ from harness.dsl.fence import STRIP, apply_policy
 from harness.dsl.metrics import _Costs, _size, _to_tree, jaccard, normalized_tree_edit_distance
 from harness.dsl.salvage import salvage
 from harness.dsl.validate import validate
+from harness.every_issue import every_l1_issue
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "experiments" / "runs"
@@ -75,7 +76,7 @@ class Answer:
     fits: bool = False
     share: float = 0.0
     fits_v11: bool = False           # with the three widened rules (O20), a sensitivity line
-    issues: tuple[str, ...] = ()      # every issue of the failing level (C-29)
+    issues: tuple[str, ...] = ()      # every issue of the failing level (C-29); at L1 from every_issue.py
     failed_level: str | None = None
     capped: int = 0
     total_s: float = math.nan
@@ -108,7 +109,8 @@ def score_answer(record: dict, checklists: dict, references: dict, ted_cache: di
         finish_reason=record.get("finish_reason") or "")
     strict = validate(a.output)
     a.correct = strict.valid
-    a.issues = tuple(i.rule for i in strict.issues)
+    # C-29: at L1 the validator keeps one issue per oneOf; count every one (every_issue.py, 17.12.)
+    a.issues = tuple(i.rule for i in (every_l1_issue(strict.program) if strict.level == "L1" else strict.issues))
     a.failed_level = strict.level
     a.capped = len(strict.capped)
     a.strip_valid = validate(apply_policy(a.output, STRIP)[0]).valid
@@ -930,7 +932,9 @@ def report(result: dict) -> str:
         L.append(f"| {cell_name(cell)} | {_pct(a['fits']['rate'])} | {_pct(a['fits_v11'])} | {a['fits_changed_v11']} |")
     if hr:
         L += ["", f"Hand rating under the widened rules: agreement {_pct(hr['agreement_v11'])}, kappa {_num(hr['kappa_v11'])}."]
-    L += ["", "## Failures (every issue of the failing level, free mode)", ""]
+    L += ["", "## Failures (every issue of the failing level, free mode)", "",
+          "Each rule counted once per place it is broken. At L1 the validator reports one issue per body and effect; "
+          "these counts take every one (`harness/every_issue.py`), so a program with two wrong effects counts twice.", ""]
     for cell, rows in result["cells"].items():
         if cell[2] == "free" and rows["all"]["issues"]:
             top = ", ".join(f"{k} {v}" for k, v in list(rows["all"]["issues"].items())[:6])
