@@ -1,0 +1,13 @@
+[
+  {
+    "session_started": "2026-12-16T15:29:41",
+    "commit": "0450524cc367ace4a443e8f5dc0b0c3d3c152678",
+    "tree_clean": true,
+    "prereg_tag": true,
+    "gpu": "NVIDIA GeForce GTX 1060 6GB, 582.66, 6144 MiB",
+    "python": "3.11.9",
+    "matrix_sha256": "6d45ff8cd9154837d40b1828ab67a84ca0130919bdf7061512ca0666094e4d87",
+    "descriptions": "experiments\\corpus\\descriptions.jsonl",
+    "descriptions_sha256": "fd346491641c9821217bf0f888b3d9d859224d522d3f55d9fd236756700d7a22"
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "session_started": "2026-12-11T02:39:25",
+    "commit": "512e918215da1a4b487268dbecf035d6849a28a0",
+    "tree_clean": true,
+    "prereg_tag": true,
+    "gpu": "NVIDIA GeForce RTX 3060, 621.01, 12288 MiB",
+    "python": "3.11.9",
+    "matrix_sha256": "906e6f714205e839fcd1b8eff4c14fbfba260bf27cb6c7931f4e9cf1fbf82cf3",
+    "descriptions": "experiments\\corpus\\descriptions.jsonl",
+    "descriptions_sha256": "fd346491641c9821217bf0f888b3d9d859224d522d3f55d9fd236756700d7a22"
+  }
+]

@@ -37,8 +37,12 @@ results/smoke/
 *.sdf
 .vsconfig
 
-runs/
-experiments/runs/
+# Development runs of harness.run (regenerated on demand)
+/runs/
+# The measurement runs in experiments/runs/ are versioned (19.12.); the smoke tests and
+# E5's dry run aren't measurements, and the dry run's hardware snapshot lists local processes.
+experiments/runs/smoke/
+experiments/runs/E5-dryrun/
 
 # Fab content: licensed for use, not for redistribution (docs/findings/vfx-sources.md)
 AbilityLab/Content/NiagaraExamples/
