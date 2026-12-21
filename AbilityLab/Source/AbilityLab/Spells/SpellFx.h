@@ -9,7 +9,7 @@ class UWorld;
 
 /**
  *  The visual effects of spells (Iteration 4), built on Epic's free Niagara Examples Pack
- *  (Content/NiagaraExamples, not in git: docs/findings/vfx-sources.md).
+ *  (Content/NiagaraExamples, not in git: README.md says how to add it).
  *
  *  Generic on purpose: a model can write any spell, so effects are chosen from what the program
  *  says, not made per spell. The element picks a family (fire burns, lightning crackles, earth

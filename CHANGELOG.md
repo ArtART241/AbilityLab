@@ -197,3 +197,17 @@ No change to the language or the prompt.
 - `harness/overlap.py` (`python -m harness.overlap`): every corpus description against the few-shot examples, the dev set and the depth-2 set, by content-word overlap and letter trigrams; writes `experiments/results/overlap.md`. The verdict on the close pairs is read by hand and recorded in `experiments/decisions.md` (17.12.).
 - Found on the way: at L1 the validator reports one issue per `oneOf`, so the failure counts are a lower bound (`decisions.md`, failure statistics).
 - `harness/every_issue.py`: every L1 issue of a program, once per rule and place, without touching the frozen validator (Artem's option b); the analysis's failure counts use it. Only those counts changed in `experiments/results/report.md`.
+
+## The measurement runs in the repository (19.12.2026)
+
+No change to the language or the prompt.
+- `experiments/runs/` is versioned: the raw logs of E1–E5, the runner's log and status, and the GPU and memory logs. The analysis can now be redone from a fresh clone.
+- Left out: the smoke tests and E5's dry run. They aren't measurements, and the dry run's hardware snapshot lists local processes.
+
+## Cleanup before publication (22.12.2026)
+
+No change to the language, the prompt, the corpus, the runs or the results.
+- **Epic's assets are no longer in the repository** (Third Person template and mannequins). `README.md` says how to add them from Unreal.
+- `README.md` rewritten for readers from outside, with setup, results, layout and the use of AI.
+- Removed: `docs/handover.md`, the notes for development sessions (what is still needed is in `README.md`), and `docs/findings/vfx-sources.md`, a list of effect packs.
+- `CAVEATS.md`: every open point is closed, either as resolved or as a known limitation.

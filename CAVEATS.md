@@ -1,29 +1,19 @@
-# Caveats & do-not-forget
+# Caveats
 
-Known limitations, deferred issues and reminders for the prototype and the thesis.
+Known limitations of the prototype and the study, and the problems solved on the way. The project is finished: **no caveat is open** (22.12.2026).
 
-**How to maintain:**
-- Add an entry as soon as something comes up.
-- When an entry is resolved, move it to **Resolved** with the date and how it was settled. Don't delete it: resolved entries are material for the thesis (build–evaluate cycles, limitations).
+- **Known limitations** stay as they are. They describe what the prototype and its tests don't do.
+- **Resolved** entries are kept as a record of the build–evaluate cycles. Each says how it was settled; the text below that line is the original note.
+- The numbers (C-01 and so on) are stable, because code comments and documents refer to them.
 
 ---
 
-## Open
-
-### C-43 – Before the experiments: open points of the study design
-*Noted 11.11.2026, collected from C-29, C-37 and C-38 when they were resolved*
-
-Not about the language, so they don't block the DSL freeze, but each has to be settled before the runs that count. **Tracked since 12.11. in `experiments/decisions.md`** (open decisions with a recommendation each, and the to-dos).
-- **Fidelity:** validity is 97–100 % under constrained decoding on all five models, so it no longer tells models apart. The evaluation corpus needs reference programs or a checklist of what each spell must contain (C-27).
-- **Temperature** has been 0.7 since the start and was never varied. Identity across three seeds is 33–64 % per model (11.11.), so FF2's result depends on it. Decide whether it's fixed or a factor.
-- **Models for FF3:** family seems to matter at least as much as size. Five are tried: Gemma 3 4B, Gemma 4 E4B and 12B, Nemotron 3 Nano 4B, Qwen3.5-9B. A size series within one family isolates size better.
-- **Freeze the prompt** (system text, language section, seven few-shot examples) together with the DSL: one changed line moved results by several points (C-29). Also the sampling settings and the token limit.
-- **Which complexity level real players type** hasn't been checked; it matters for how the corpus's three levels are weighted (C-37).
-- **Failure statistics** must count every issue of a program, not just the first (C-29).
-- ~~**The game should log which model answered**~~ *Done 11.11.:* every spell adds a row to `Saved/SpellMeasurements.csv` (model, server build, timings, verdict, frame cap, window, frame times while building and just before), and `scripts/log-gpu.ps1` logs VRAM and load. For FF1 the frame cap is part of every measurement (C-32). ~~**Mind the "before" columns**~~ *Fixed 11.12.:* they cover the same length of time just before the spell, but never reach back past the end of the previous spell, so they always show the game without the model (shorter when spells come back to back, as in `-SpellForgeTest`). E5 waits 15 s between spells.
+## Known limitations
 
 ### C-40 – Play test 08.11.: the game doesn't carry out what the spells say
 *Noted 08.11.2026, from Artem's 31 descriptions in the packaged game (its log, `Saved/Logs/AbilityLab.log` next to the game; not in the repository).*
+
+**Accepted 22.12.2026:** barriers and the player's health are fixed, and `on_near` firing once per body is decided and stated in the prompt. What remains: effects ignore `look`, except for `column`.
 
 - ~~**Barriers don't stop the shooters' attacks.**~~ *Fixed 08.11.* A barrier with `blocks: projectiles` only blocked the WorldDynamic channel, and the attack shots are PhysicsBody. All six walls and shields he built were correct spells, and none of them blocked anything. Now it blocks both, and a blocked shot shows an impact and reports "attack blocked by …". The training test checks it.
 - ~~**The player has no health.**~~ *Fixed 08.11.* Shots that hit the player vanished without a message. All 61 logged hits were on training targets. Now `USpellHealthComponent` gives the player 100 health, shown in the HUD with a red flash on each hit. At 0 it refills, because the training ground has no death (DECISION). R refills it too.
@@ -31,47 +21,10 @@ Not about the language, so they don't block the DSL freeze, but each has to be s
 - **Effects ignore `look`.** Every projectile, orb and attack uses the same glowing core (`NS_Pickup_Idle`), so everything looks like an orb. Walls and zones are glowing boundary shapes in the spell's color, times 4–6. Brown rock becomes a reddish see-through wall and poison mist a shining green sphere.
 - **Model slips (development data, not a measurement):** 16 of 31 matched the description, 12 partly, 2 were wrong (a wave of fire flying `up`, a rain of fire starting at the caster's feet), and 1 was rejected by the entity budget. Common partial slips were "from the sky" without `direction: down`, "then" without `on_after`, and "once enemies appear" written as `on_every` instead of `on_near`.
 
-### C-36 – Packaging on the development machine
-*Found 05.11.2026*
-
-- **IncrediBuild is installed without a licence.** Unreal's shader compiling hands work to it by default, and a cook stalled for 15 minutes before falling back to local workers (`No shader compile worker state change in 900 seconds`). `r.XGEController.Enabled=0` in `DefaultEngine.ini` turns that off. This is separate from `BuildConfiguration.xml`, which only covers UnrealBuildTool. Uninstalling IncrediBuild would also settle it; that's for Artem to decide.
-- **The MCP toolsets switch on the GameFeatures plugin,** which logs an error without a `GameFeatureData` rule, and an error makes the cook fail. The rule is in `DefaultGame.ini`.
-- **Unexplained: the process hung after a finished cook.** The cook wrote `Exiting ShaderCompilingThread` and then nothing for 42 minutes. If it happens again: the cook is done, so stop it and run `package-game.ps1 -SkipCook`.
-- **Unexplained: one file took 15 minutes to compile,** with `cl.exe` almost idle (9 s of CPU in 10 minutes), against 3 minutes for 25 actions earlier that evening. Possibly the slow F: disk, not checked.
-- ~~Not verified: a full cook with these fixes~~ *Verified 08.11.:* a full cook with the Niagara Examples Pack took 7 minutes in all (the editor had compiled the shaders), no stall.
-- **The game target uses unity builds, the editor target didn't group the same files:** two file-local helpers with the same name in different `.cpp` files compile in the editor and fail when packaging. Give file-local helpers distinct names.
-- **Also packaged:** the MCP plugins get mounted in the game too. No server shows up in the log, but this wasn't examined further.
-- **On C::** the cooked packages live in Unreal's Zen store under `%LOCALAPPDATA%\UnrealEngine\Common\Zen`, about 2 GB.
-
-### C-32 – An uncapped game starves the model
-*Found 05.11.2026 (first run of game and model together, Gemma 3 4B, windowed 1280×720, editor build in `-game` mode)*
-
-Game and model share one GPU. One spell each, so these only show the direction:
-
-| Game | Time for the spell | Tokens/s | Game fps while building |
-|---|---|---|---|
-| Uncapped | 76.9 s | 3 | about 80 |
-| `t.MaxFPS 60` | 11.7 s | 18 | about 59 |
-| `t.MaxFPS 30` | 5.9 s | 43 | about 29 |
-| No rendering (`-nullrhi`), for comparison | 2.5–6.2 s | 52–60 | – |
-
-- **The frame rate held at each cap, the model paid for it.** The longest frame while building was 166–207 ms in all three runs. Whether those spikes come from the inference is unknown: there's no baseline without it yet.
-- **Now:** capped at 60 from code, in `SpellForgeSubsystem` (DECISION). An ini setting doesn't work: at startup the game applies `UGameUserSettings::FrameRateLimit` over `t.MaxFPS`, and that value is 0 and gets saved to `Saved/Config`. The numbers above were forced with `-ExecCmds`; the first packaged game, with only the ini setting, ran uncapped at about 76 fps and took 93–129 s per spell. **Open for Artem:** dropping to 30 fps only while a spell is being built would halve the wait again, at a visible cost.
-- **With the cap, played by hand** (packaged game, 7 spells): 8–11 tokens/s, 27–55 s per spell. That's slower than the 18 tokens/s in the table, and the spells were longer too (up to 522 tokens). Why the speed differs isn't known; the window size is one candidate, it wasn't recorded.
-- **Played by Artem on 12.11., first session with the FF1 logging** (packaged game, Qwen3.5-9B, 2560×1440 **over a remote connection**, so not the measurement setup, which will be his 1080p display at home; cap 60; 4 spells, development data): the game held 58–60 fps while spells were built (p99 frame time 18–20 ms, no frame slower than 33 ms), and the model paid for it: **2–4 tokens/s, 19–59 s per spell**, against 49 tokens/s and 2.8 s median without the game. 1440p is four times the pixels of the earlier 1280×720 runs. VRAM wasn't logged; whether the card ran out of memory and spilled into system RAM is open. Next time, run `scripts/log-gpu.ps1` alongside.
-- **For FF1:** the frame cap has to be a stated part of every measurement: here it changed the time for a spell by a factor of 13. The resolution, and playing at the machine rather than remotely, belong in it too (12.11.). The FF1 design should vary it on purpose. These are development numbers from an editor build, not measurements.
-
-### C-33 – The C++ validator came before the freeze
-*Noted 05.11.2026*
-
-The spec planned the port for after the DSL freeze; Artem asked for it now, to try the prototype. So every change to the language now has to reach C++ as well:
-- **Words, ranges, structure:** come from the generated schema and grammar. After editing `vocab.py` or `schema_gen.py`, run `harness.dsl.schema_gen`, `harness.dsl.docs_gen`, `harness.dsl.grammar_gen` and `harness.export_game`.
-- **L2 rules and salvage logic** (`semantic.py`, `salvage.py`): exist twice. Change `SpellValidatorSemantic.cpp` / `SpellValidatorSalvage.cpp` too.
-- **After any of it:** `python -m harness.parity_export`, then the automation test `AbilityLab.Spell.Validator.Parity` (see C-23). It compares both validators on about 4500 texts (4532 on 11.11.), the potential body count included; pytest fails if the file is stale.
-- **Not compared:** the message texts of issues. Rule ids and paths are.
-
 ### C-34 – What the interpreter ignores in valid programs
 *Noted 05.11.2026*
+
+**Accepted 22.12.2026:** the gaps listed here stay. They concern what the engine shows, not whether a program is valid or fits its checklist.
 
 The validator accepts programs the interpreter doesn't fully carry out. So far this came up only with fixtures that avoid it; a model doesn't. All of them fail silently or with a message, none crashes (318 accepted programs cast in `-SpellSmokeCorpus` with v0.2; 1941 with v0.3 on 08.11., where only barriers blocking `spells` or `zones` were reported as missing):
 - ~~`after` on `self` and `ray` never fires~~ *Resolved by v0.3 (08.11.):* those bodies have no `on_after` any more.
@@ -82,100 +35,10 @@ The validator accepts programs the interpreter doesn't fully carry out. So far t
 - **"Away" has no destination:** `teleport` and `carry` go to the caster, the aim point or `this`. Asked to "teleport enemies away" (12.11.), Qwen3.5-9B teleported them *to* the caster. A gap in the frozen language; report it.
 - **Recast goes by name:** two different spells with the same name in the inventory share their `recast` (C-22), and a model can easily reuse a name.
 
-### C-35 – In-game choices made for the prototype
-*Noted 05.11.2026. All marked DECISION in the code; easy to change.*
-
-- **The altar is spawned from code,** 5 m in front of the PlayerStart, not placed in the level. No binary level change, but it can't be moved in the editor.
-- **One spell at a time.** The server has one slot (`--parallel 1`), so the altar is busy until the running spell is done. No queue.
-- **A full inventory:** the new spell takes the oldest's slot; nothing else moves. **Casting doesn't use a spell up,** and there's no mana or cooldown (spec §5.4 is open).
-- **Bad output:** valid → used; else salvaged → used; else it fizzles with the rule on the HUD. No second try (spec §2: no repair loop). Whatever comes back, the full report is in the log.
-- **The loading bar is an estimate.** A stream doesn't know its length; the bar goes by tokens received against an expected 250, and jumps to the end when done. On long spells it slows down near 95 %.
-- **No fixed seed** in the game, unlike the experiments. **Only constrained decoding** in the game.
-- **The server stays a separate process (spec §2):** the game doesn't start it. Without one, the HUD says so after about 2 s and the game runs on.
-- **HUD in plain Slate,** not UMG. Plain text in git, no assets; to be replaced if the HUD gets a design.
-- **Descriptions are cut at 500 characters.**
-
-### C-01 – Constrained decoding does not enforce decimal ranges
-*Found 30.10.2026 · Status: ignored for now (Artem, 30.10.)*
-
-- **Cause:** llama.cpp (b11669, `common/json-schema-to-grammar.cpp`) turns `minimum`/`maximum` into grammar rules only for `"type": "integer"`. A `"type": "number"` field just becomes "any number".
-- **Effect:** almost all Spell DSL ranges are decimals (metres, seconds, m/s). With constrained decoding, out-of-range values can still be generated. Only L1 (schema validation) catches them.
-- **Effect on results:** constrained outputs are not 100 % L1-valid "by construction". Report this in the FF3 discussion; don't hide it.
-- **Since v0.3 (decision 6):** a number out of range is capped to its limit before L1 and reported (`capped` in every record), so it no longer fails. Report how often capping happened next to validity.
-- **Possible fix (rejected for now):** integer units such as decimetres or deciseconds. That bends the DSL to suit the tool.
-
-### C-26 – Free decoding almost always wraps its answer in a code fence
-*Found 04.11.2026 (first real run, Gemma 3 4B)*
-
-- **What happened:** 35 of 36 free outputs from Gemma 3 are fenced, although the prompt forbids it and the examples show none. It's model-specific: Gemma 4 12B 9 of 36, Gemma 4 E4B and Nemotron none.
-- **Effect:** with strict L0, free decoding on Gemma 3 scores 0 %. With the fence removed: L0 94 %, L1 36 %, L2 36 % in the first run.
-- **Handled by:** the fence policy (`run.py --fence reject|strip`, `harness.reevaluate`, spec §7.1). **For the thesis:** always state which policy a number uses, and report both.
-- **Don't fix it in the prompt per model:** prompting is held fixed across configurations (spec §2). Other models may behave differently.
-
-### C-27 – Validity says nothing about content
-*Found 04.11.2026 (first real run, Gemma 3 4B)*
-
-Valid programs can still miss the point: asked for a wall, Gemma built a `zone` instead of a `barrier`; a lightning bolt got `gravity: 1` and `direction: toward_subject`. L0–L2 can't see that. FF3's fidelity comparison needs reference programs for the evaluation corpus (TED against a reference). Consider reviewing the few-shot examples and vocabulary doc before the freeze, since they're what the model learns from. Details: `docs/findings/iteration-0-first-run.md`.
-
-### C-31 – Models that think first
-*Found 04.11.2026*
-
-Gemma 4 and Nemotron reason in hidden text before answering, unless told not to. With the server's default, Nemotron and Gemma 4 12B used up the 1024-token limit and returned empty answers in half to nearly all of the calls, so they looked far worse and slower than they are. **Always** start the server with `--reasoning off` (the start script does), and check that `reasoning_chars` is 0 in every log. The logs from 19:00–19:58 on 04.11. (`20261104-190043`, `-191343`, `-192424`) were made with thinking on: not comparable with the others, but useful if thinking itself ever becomes a factor.
-
-**Since 11.11.2026 thinking is a run parameter** (`harness.run --thinking on`, `start-llama-server.ps1 -Reasoning on`). Off stays the study's setting. What to know:
-- **The server decides, the request asks.** The harness sends `enable_thinking` with every call and logs `thinking` (asked) next to `reasoning_chars` (done); the summary flags a mismatch. Start the server with the matching `--reasoning`.
-- **Under constrained decoding the grammar has to leave room:** it allows free text up to the model's closing tag, then the spell (`grammar_gen.with_thinking`, `--thinking-end`, default `</think>`). The tag is the template's: right for Qwen, Nemotron and DeepSeek-style models, **not tried on Gemma 4**, which uses another format.
-- **The game doesn't think.** It sends the plain grammar. A server started with `--reasoning on` would make a thinking model write the spell into its thinking, and every spell would fizzle at L0.
-- **First results** (Qwen3.5-9B, `docs/findings/qwen3.5-and-thinking.md`): 8 of 69 harder spells ran out of the 4096 tokens while thinking, median 12.5 s instead of 2.8 s. If thinking becomes a factor, the token limit and the context size become part of it.
-
-### C-30 – What L3 does and doesn't do
-*Noted 04.11.2026 (Iteration 0, step 5)*
-
-- **Deviations from spec §7.1:** "fill missing optional params" isn't a repair, because it changes no verdict (optional fields may be missing, and since v0.3 there are no defaults to fill in). Added: dropping empty optional lists and objects. Numbers out of range need no repair since v0.3: every validation caps them (C-01).
-- **Not repaired on purpose:** wrong structure, unknown words, missing required fields and semantic (L2) errors. Those fizzle.
-- **Results:** on Gemma 3, L3 = L2 in both modes once the fence is removed. Other models gain a little: up to 11 percentage points in free on Gemma 4 E4B (`docs/findings/iteration-0-model-comparison.md`).
-- **In the game:** since 05.11. the same repairs run in C++ (`SpellValidatorSalvage.cpp`, C-33).
-
-### C-04 – `name` length is not enforced
-*Noted 30.10.2026*
-
-The spec suggests creative names of usually 1–4 words. This is a hint in the prompt only; the schema checks just a maximum string length. Don't count deviating names as errors.
-
-### C-06 – Placement resolution needs checking in UE
-*Noted 30.10.2026*
-
-`at = { anchor, offset? }` resolves anchors in the context where the spell is created. For spawned sub-spells, `this` refers to the parent's trigger (spec §4.3; the `subject` anchor is gone since v0.3). The interpreter does this (`ResolvePlacement`), and all fixtures cast; the anchors `this`, `nearest` and `aim_point` aren't followed (v0.3.1). Still open: whether `forward`/`up` are enough, or whether `right` is needed (e.g. for side walls). No description so far asked for it.
-
-### C-07 – Units differ between DSL and engine
-*Noted 30.10.2026*
-
-The DSL uses metres, seconds and m/s; Unreal uses centimetres. The interpreter has to convert, in one place only.
-
-### C-08 – AD-01 record is not in the repo
-*Noted 30.10.2026*
-
-`AD01-dsl-abstraction-level.md` lives in the claude.ai project. Its gist ("middle ground" complexity) is summarised in spec §2. If the thesis cites it as an appendix or design record, export it into the repo.
-
-### C-12 – Constrained decoding fixes the key order
-*Found 30.10.2026 (llama.cpp source, `_build_object_rule`)*
-
-- **Rule (llama.cpp's own grammar from a schema):** an object's keys come out as required keys first, then optional keys, each group in schema order. Since 08.11. we send our own grammar instead (see below).
-- **Effect:** few-shot examples and fixtures should use the same order (the fixtures in `data/fixtures/valid` do). Otherwise the free and constrained modes see examples that the grammar itself could never produce.
-- **Comparison:** the canonical form sorts keys, so order never counts as a difference.
-- **Since v0.3.1 (11.11.2026) the order is ours:** the game and the harness send our own grammar (`grammar_gen.py`), which writes keys in the schema's order. So `on_near` and `on_enter` have their `filter` before `do`, and a `ray` or `burst` its optional fields before its event. `test_constrained_decoding_can_write_every_fixture` checks every fixture against the grammar with a small matcher (`harness/tests/gbnf_match.py`). It found that `elden_sorcery6`, written with `filter` first, could never have been produced under the old order.
-
-### C-19 – Should creatures be pushable?
-*Noted 04.11.2026*
-
-Depulso and Accio filter on `Movable`, and the test dummy is only tagged `Creature`, so both ignore it. That follows the spec (§6.2, §5.1), but it means "push an enemy away" isn't possible with these spells unless creatures also carry `Movable`. Bombarda does push the dummy, because its `impulse` has no filter. Decide when the world model gets its first real enemies (spec §8, Q10).
-
-### C-20 – `destroy` ignores falloff
-*Noted 04.11.2026*
-
-With Bombarda, a `Destructible` box at the very edge of the zone gets `damage 0` and `impulse 0.0`, but is still destroyed. `destroy` has no amount that falloff could scale. Acceptable for now.
-
 ### C-22 – Interpretations in the UE effects
 *Noted 04.11.2026*
+
+**Accepted 22.12.2026:** the interpretations stay as they are, including the parts that were not implemented.
 
 The spec leaves these to the engine (§5). They are first guesses, marked `DECISION` in the code; none of them changes the DSL:
 - **Burning:** 2 damage per second. **Reactions** (fire on `Flammable`, ice on `wet`, ...): 5 s.
@@ -197,8 +60,85 @@ The spec leaves these to the engine (§5). They are first guesses, marked `DECIS
 - Rays pass through barriers.
 - (`set_motion` on an orb can't be written since v0.3.)
 
+### C-35 – In-game choices made for the prototype
+*Noted 05.11.2026. All marked DECISION in the code; easy to change.*
+
+**Accepted 22.12.2026:** all choices were kept.
+
+- **The altar is spawned from code,** 5 m in front of the PlayerStart, not placed in the level. No binary level change, but it can't be moved in the editor.
+- **One spell at a time.** The server has one slot (`--parallel 1`), so the altar is busy until the running spell is done. No queue.
+- **A full inventory:** the new spell takes the oldest's slot; nothing else moves. **Casting doesn't use a spell up,** and there's no mana or cooldown (spec §5.4 is open).
+- **Bad output:** valid → used; else salvaged → used; else it fizzles with the rule on the HUD. No second try (spec §2: no repair loop). Whatever comes back, the full report is in the log.
+- **The loading bar is an estimate.** A stream doesn't know its length; the bar goes by tokens received against an expected 250, and jumps to the end when done. On long spells it slows down near 95 %.
+- **No fixed seed** in the game, unlike the experiments. **Only constrained decoding** in the game.
+- **The server stays a separate process (spec §2):** the game doesn't start it. Without one, the HUD says so after about 2 s and the game runs on.
+- **HUD in plain Slate,** not UMG. Plain text in git, no assets; to be replaced if the HUD gets a design.
+- **Descriptions are cut at 500 characters.**
+
+### C-01 – Constrained decoding does not enforce decimal ranges
+*Found 30.10.2026 · Status: ignored for now (Artem, 30.10.)*
+
+**Accepted 22.12.2026:** numbers out of range are capped before the schema check, and every record says so.
+
+- **Cause:** llama.cpp (b11669, `common/json-schema-to-grammar.cpp`) turns `minimum`/`maximum` into grammar rules only for `"type": "integer"`. A `"type": "number"` field just becomes "any number".
+- **Effect:** almost all Spell DSL ranges are decimals (metres, seconds, m/s). With constrained decoding, out-of-range values can still be generated. Only L1 (schema validation) catches them.
+- **Effect on results:** constrained outputs are not 100 % L1-valid "by construction". Report this in the FF3 discussion; don't hide it.
+- **Since v0.3 (decision 6):** a number out of range is capped to its limit before L1 and reported (`capped` in every record), so it no longer fails. Report how often capping happened next to validity.
+- **Possible fix (rejected for now):** integer units such as decimetres or deciseconds. That bends the DSL to suit the tool.
+
+### C-30 – What L3 does and doesn't do
+*Noted 04.11.2026 (Iteration 0, step 5)*
+
+**Accepted 22.12.2026:** kept. Fit is scored on what the game would cast, repairs included; validity counts answers that are correct by themselves (O14, O15).
+
+- **Deviations from spec §7.1:** "fill missing optional params" isn't a repair, because it changes no verdict (optional fields may be missing, and since v0.3 there are no defaults to fill in). Added: dropping empty optional lists and objects. Numbers out of range need no repair since v0.3: every validation caps them (C-01).
+- **Not repaired on purpose:** wrong structure, unknown words, missing required fields and semantic (L2) errors. Those fizzle.
+- **Results:** on Gemma 3, L3 = L2 in both modes once the fence is removed. Other models gain a little: up to 11 percentage points in free on Gemma 4 E4B (`docs/findings/iteration-0-model-comparison.md`).
+- **In the game:** since 05.11. the same repairs run in C++ (`SpellValidatorSalvage.cpp`, C-33).
+
+### C-04 – `name` length is not enforced
+*Noted 30.10.2026*
+
+**Accepted 22.12.2026:** kept. No analysis counts a deviating name as an error.
+
+The spec suggests creative names of usually 1–4 words. This is a hint in the prompt only; the schema checks just a maximum string length. Don't count deviating names as errors.
+
+### C-06 – Placement resolution needs checking in UE
+*Noted 30.10.2026*
+
+**Accepted 22.12.2026:** kept without `right`. All 30 reference programs of the corpus could be written with `forward` and `up`.
+
+`at = { anchor, offset? }` resolves anchors in the context where the spell is created. For spawned sub-spells, `this` refers to the parent's trigger (spec §4.3; the `subject` anchor is gone since v0.3). The interpreter does this (`ResolvePlacement`), and all fixtures cast; the anchors `this`, `nearest` and `aim_point` aren't followed (v0.3.1). Still open: whether `forward`/`up` are enough, or whether `right` is needed (e.g. for side walls). No description so far asked for it.
+
+### C-19 – Should creatures be pushable?
+*Noted 04.11.2026*
+
+**Accepted 22.12.2026:** creatures stay without the tag `Movable`. Spells that filter on `Movable` don't push them, spells without that filter do.
+
+Depulso and Accio filter on `Movable`, and the test dummy is only tagged `Creature`, so both ignore it. That follows the spec (§6.2, §5.1), but it means "push an enemy away" isn't possible with these spells unless creatures also carry `Movable`. Bombarda does push the dummy, because its `impulse` has no filter. Decide when the world model gets its first real enemies (spec §8, Q10).
+
+### C-20 – `destroy` ignores falloff
+*Noted 04.11.2026*
+
+**Accepted 22.12.2026:** kept.
+
+With Bombarda, a `Destructible` box at the very edge of the zone gets `damage 0` and `impulse 0.0`, but is still destroyed. `destroy` has no amount that falloff could scale. Acceptable for now.
+
+### C-18 – Spells only work in worlds prepared for them
+*Noted 04.11.2026 (Artem)*
+
+**Accepted 22.12.2026:** kept. The prototype's levels are tagged for the world model.
+
+- **The issue:** `occupants` only contains Pawns and tagged actors (spec §4.7). A normal Unreal level is full of untagged objects, so a zone ignores them: an untagged physics crate isn't pushed by Bombarda.
+- **Bigger than this rule:** filters need tags anyway. Depulso and Accio only act on `Movable` objects, whatever `occupants` means. The DSL therefore can't simply be dropped into an existing Unreal project; its levels have to be tagged for the world model first.
+- **False positives:** `Actor.Tags` is a general Unreal feature. An actor tagged for some unrelated purpose counts as an occupant too. Stricter alternative: check against the 7 tags from §5.1.
+- **Possible later fixes:** treat physics-simulating actors as occupants too, or a dedicated "spell target" component instead of tags.
+- **Thesis relevance:** low, because the thesis is about the DSL pipeline, not about integrating into existing games. Mention it under limitations.
+
 ### C-23 – Testing limits of the smoke test
 *Noted 04.11.2026*
+
+**Accepted 22.12.2026:** the limits of these tests stay. The 30 reference programs were also tried by hand in the game (`experiments/corpus/ingame-check.md`).
 
 `-SpellSmokeTest` casts every fixture without graphics, aimed at a tagged target, and writes to `AbilityLab/Saved/Logs/AbilityLab.log`:
 ```
@@ -216,22 +156,10 @@ Further checks without anyone at the keyboard (all from 05.11., results in `Abil
 - **`-SpellForgeTest`:** twelve descriptions through a running llama-server into the inventory, then all five slots are cast. Works with `-nullrhi`.
 - **`-SpellUiTest`:** the player's way, in a real window: altar, click, typing, Enter, loading bar, slot, cast, Esc. Input is made up inside the game, so it doesn't prove that Windows delivers real keys and clicks. Prints `PASS`/`FAIL` and writes screenshots to `Saved/SpellUiTest`.
 
-### C-24 – Adaptive unity and commits
-*Noted 04.11.2026*
-
-Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfiguration.xml`). Uncommitted files compile on their own, which is fast: 44–90 s against 540–700 s for rebuilding everything. After a commit they return to the shared unit, so the first build after a commit is slow again.
-
-### C-18 – Spells only work in worlds prepared for them
-*Noted 04.11.2026 (Artem)*
-
-- **The issue:** `occupants` only contains Pawns and tagged actors (spec §4.7). A normal Unreal level is full of untagged objects, so a zone ignores them: an untagged physics crate isn't pushed by Bombarda.
-- **Bigger than this rule:** filters need tags anyway. Depulso and Accio only act on `Movable` objects, whatever `occupants` means. The DSL therefore can't simply be dropped into an existing Unreal project; its levels have to be tagged for the world model first.
-- **False positives:** `Actor.Tags` is a general Unreal feature. An actor tagged for some unrelated purpose counts as an occupant too. Stricter alternative: check against the 7 tags from §5.1.
-- **Possible later fixes:** treat physics-simulating actors as occupants too, or a dedicated "spell target" component instead of tags.
-- **Thesis relevance:** low, because the thesis is about the DSL pipeline, not about integrating into existing games. Mention it under limitations.
-
 ### C-17 – UE slice: testing limits
 *Noted 04.11.2026*
+
+**Accepted 22.12.2026:** kept. Tests need someone in the editor or one of the command-line modes in C-23.
 
 - **MCP can't run console commands:** the toolsets have no command for it (`SearchCVars` doesn't list commands either), so someone has to cast by hand. I can only read the results from the log.
 - **Test targets are template boxes:** `BP_CombatDamageableBox` has 3 HP, so `Movable` boxes also break from damage. Depends on the template's Combat variant.
@@ -240,6 +168,126 @@ Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfigu
 ---
 
 ## Resolved
+
+### C-43 – Before the experiments: open points of the study design
+*Noted 11.11.2026, collected from C-29, C-37 and C-38 when they were resolved*
+
+**Resolved 22.12.2026:** every point was settled before the runs or named as a limitation, see `experiments/decisions.md`: fidelity by checklist (O1, O2), temperature as a factor (O4), five models with one size pair (O6), prompt and settings frozen (`dsl-v0.3.1`), failure counts over every issue (C-29). The mix of levels real players type wasn't measured, so results are reported per level (O11).
+
+Not about the language, so they don't block the DSL freeze, but each has to be settled before the runs that count. **Tracked since 12.11. in `experiments/decisions.md`** (open decisions with a recommendation each, and the to-dos).
+- **Fidelity:** validity is 97–100 % under constrained decoding on all five models, so it no longer tells models apart. The evaluation corpus needs reference programs or a checklist of what each spell must contain (C-27).
+- **Temperature** has been 0.7 since the start and was never varied. Identity across three seeds is 33–64 % per model (11.11.), so FF2's result depends on it. Decide whether it's fixed or a factor.
+- **Models for FF3:** family seems to matter at least as much as size. Five are tried: Gemma 3 4B, Gemma 4 E4B and 12B, Nemotron 3 Nano 4B, Qwen3.5-9B. A size series within one family isolates size better.
+- **Freeze the prompt** (system text, language section, seven few-shot examples) together with the DSL: one changed line moved results by several points (C-29). Also the sampling settings and the token limit.
+- **Which complexity level real players type** hasn't been checked; it matters for how the corpus's three levels are weighted (C-37).
+- **Failure statistics** must count every issue of a program, not just the first (C-29).
+- ~~**The game should log which model answered**~~ *Done 11.11.:* every spell adds a row to `Saved/SpellMeasurements.csv` (model, server build, timings, verdict, frame cap, window, frame times while building and just before), and `scripts/log-gpu.ps1` logs VRAM and load. For FF1 the frame cap is part of every measurement (C-32). ~~**Mind the "before" columns**~~ *Fixed 11.12.:* they cover the same length of time just before the spell, but never reach back past the end of the previous spell, so they always show the game without the model (shorter when spells come back to back, as in `-SpellForgeTest`). E5 waits 15 s between spells.
+
+### C-32 – An uncapped game starves the model
+*Found 05.11.2026 (first run of game and model together, Gemma 3 4B, windowed 1280×720, editor build in `-game` mode)*
+
+**Resolved 22.12.2026:** measured in E5. The frame cap decides the time for a spell: medians of 3.0–6.2 s at 30 fps, 12.8–30.3 s at 60 fps and 27.4–62.3 s uncapped, against 1.6–3.5 s without the game (`experiments/results/report.md`). None of the three models spilled out of VRAM (O22). The game keeps its cap of 60; lowering it while a spell is built stays an idea.
+
+Game and model share one GPU. One spell each, so these only show the direction:
+
+| Game | Time for the spell | Tokens/s | Game fps while building |
+|---|---|---|---|
+| Uncapped | 76.9 s | 3 | about 80 |
+| `t.MaxFPS 60` | 11.7 s | 18 | about 59 |
+| `t.MaxFPS 30` | 5.9 s | 43 | about 29 |
+| No rendering (`-nullrhi`), for comparison | 2.5–6.2 s | 52–60 | – |
+
+- **The frame rate held at each cap, the model paid for it.** The longest frame while building was 166–207 ms in all three runs. Whether those spikes come from the inference is unknown: there's no baseline without it yet.
+- **Now:** capped at 60 from code, in `SpellForgeSubsystem` (DECISION). An ini setting doesn't work: at startup the game applies `UGameUserSettings::FrameRateLimit` over `t.MaxFPS`, and that value is 0 and gets saved to `Saved/Config`. The numbers above were forced with `-ExecCmds`; the first packaged game, with only the ini setting, ran uncapped at about 76 fps and took 93–129 s per spell. **Open for Artem:** dropping to 30 fps only while a spell is being built would halve the wait again, at a visible cost.
+- **With the cap, played by hand** (packaged game, 7 spells): 8–11 tokens/s, 27–55 s per spell. That's slower than the 18 tokens/s in the table, and the spells were longer too (up to 522 tokens). Why the speed differs isn't known; the window size is one candidate, it wasn't recorded.
+- **Played by Artem on 12.11., first session with the FF1 logging** (packaged game, Qwen3.5-9B, 2560×1440 **over a remote connection**, so not the measurement setup, which will be his 1080p display at home; cap 60; 4 spells, development data): the game held 58–60 fps while spells were built (p99 frame time 18–20 ms, no frame slower than 33 ms), and the model paid for it: **2–4 tokens/s, 19–59 s per spell**, against 49 tokens/s and 2.8 s median without the game. 1440p is four times the pixels of the earlier 1280×720 runs. VRAM wasn't logged; whether the card ran out of memory and spilled into system RAM is open. Next time, run `scripts/log-gpu.ps1` alongside.
+- **For FF1:** the frame cap has to be a stated part of every measurement: here it changed the time for a spell by a factor of 13. The resolution, and playing at the machine rather than remotely, belong in it too (12.11.). The FF1 design should vary it on purpose. These are development numbers from an editor build, not measurements.
+
+### C-33 – The C++ validator came before the freeze
+*Noted 05.11.2026*
+
+**Resolved 22.12.2026:** the language is frozen, so nothing is left to carry over. The rule above still holds for anyone who changes a rule later.
+
+The spec planned the port for after the DSL freeze; Artem asked for it now, to try the prototype. So every change to the language now has to reach C++ as well:
+- **Words, ranges, structure:** come from the generated schema and grammar. After editing `vocab.py` or `schema_gen.py`, run `harness.dsl.schema_gen`, `harness.dsl.docs_gen`, `harness.dsl.grammar_gen` and `harness.export_game`.
+- **L2 rules and salvage logic** (`semantic.py`, `salvage.py`): exist twice. Change `SpellValidatorSemantic.cpp` / `SpellValidatorSalvage.cpp` too.
+- **After any of it:** `python -m harness.parity_export`, then the automation test `AbilityLab.Spell.Validator.Parity` (see C-23). It compares both validators on about 4500 texts (4532 on 11.11.), the potential body count included; pytest fails if the file is stale.
+- **Not compared:** the message texts of issues. Rule ids and paths are.
+
+### C-26 – Free decoding almost always wraps its answer in a code fence
+*Found 04.11.2026 (first real run, Gemma 3 4B)*
+
+**Resolved 22.12.2026:** as planned, both fence policies are computed from the same outputs. The main figures count an answer as correct only without fence stripping; stripping is reported as sensitivity (O14).
+
+- **What happened:** 35 of 36 free outputs from Gemma 3 are fenced, although the prompt forbids it and the examples show none. It's model-specific: Gemma 4 12B 9 of 36, Gemma 4 E4B and Nemotron none.
+- **Effect:** with strict L0, free decoding on Gemma 3 scores 0 %. With the fence removed: L0 94 %, L1 36 %, L2 36 % in the first run.
+- **Handled by:** the fence policy (`run.py --fence reject|strip`, `harness.reevaluate`, spec §7.1). **For the thesis:** always state which policy a number uses, and report both.
+- **Don't fix it in the prompt per model:** prompting is held fixed across configurations (spec §2). Other models may behave differently.
+
+### C-27 – Validity says nothing about content
+*Found 04.11.2026 (first real run, Gemma 3 4B)*
+
+**Resolved 22.12.2026:** the corpus has a checklist and a reference program per description, and fit is the main measure of content (O1, O2). A blind hand rating of 60 answers agrees with the checklist in 80 % of the cases (O18).
+
+Valid programs can still miss the point: asked for a wall, Gemma built a `zone` instead of a `barrier`; a lightning bolt got `gravity: 1` and `direction: toward_subject`. L0–L2 can't see that. FF3's fidelity comparison needs reference programs for the evaluation corpus (TED against a reference). Consider reviewing the few-shot examples and vocabulary doc before the freeze, since they're what the model learns from. Details: `docs/findings/iteration-0-first-run.md`.
+
+### C-31 – Models that think first
+*Found 04.11.2026*
+
+**Resolved 22.12.2026:** all counted runs used `--reasoning off`, except E3, which measured thinking on purpose with Qwen3.5-9B. The hosted models of E4 always reason; that is named as a difference (O24).
+
+Gemma 4 and Nemotron reason in hidden text before answering, unless told not to. With the server's default, Nemotron and Gemma 4 12B used up the 1024-token limit and returned empty answers in half to nearly all of the calls, so they looked far worse and slower than they are. **Always** start the server with `--reasoning off` (the start script does), and check that `reasoning_chars` is 0 in every log. The logs from 19:00–19:58 on 04.11. (`20261104-190043`, `-191343`, `-192424`) were made with thinking on: not comparable with the others, but useful if thinking itself ever becomes a factor.
+
+**Since 11.11.2026 thinking is a run parameter** (`harness.run --thinking on`, `start-llama-server.ps1 -Reasoning on`). Off stays the study's setting. What to know:
+- **The server decides, the request asks.** The harness sends `enable_thinking` with every call and logs `thinking` (asked) next to `reasoning_chars` (done); the summary flags a mismatch. Start the server with the matching `--reasoning`.
+- **Under constrained decoding the grammar has to leave room:** it allows free text up to the model's closing tag, then the spell (`grammar_gen.with_thinking`, `--thinking-end`, default `</think>`). The tag is the template's: right for Qwen, Nemotron and DeepSeek-style models, **not tried on Gemma 4**, which uses another format.
+- **The game doesn't think.** It sends the plain grammar. A server started with `--reasoning on` would make a thinking model write the spell into its thinking, and every spell would fizzle at L0.
+- **First results** (Qwen3.5-9B, `docs/findings/qwen3.5-and-thinking.md`): 8 of 69 harder spells ran out of the 4096 tokens while thinking, median 12.5 s instead of 2.8 s. If thinking becomes a factor, the token limit and the context size become part of it.
+
+### C-07 – Units differ between DSL and engine
+*Noted 30.10.2026*
+
+**Resolved 22.12.2026:** the interpreter converts in one function, `ToCm` in `SpellInterpreter.cpp`.
+
+The DSL uses metres, seconds and m/s; Unreal uses centimetres. The interpreter has to convert, in one place only.
+
+### C-08 – AD-01 record is not in the repo
+*Noted 30.10.2026*
+
+**Resolved 22.12.2026:** the record stays outside the repository. Its content is in `docs/spell-dsl-spec.md`, §2 (AD-01), and the thesis doesn't cite the original file.
+
+`AD01-dsl-abstraction-level.md` lives in the claude.ai project. Its gist ("middle ground" complexity) is summarised in spec §2. If the thesis cites it as an appendix or design record, export it into the repo.
+
+### C-12 – Constrained decoding fixes the key order
+*Found 30.10.2026 (llama.cpp source, `_build_object_rule`)*
+
+**Resolved 22.12.2026:** the key order comes from our own grammar since v0.3.1, and a test checks every fixture against it.
+
+- **Rule (llama.cpp's own grammar from a schema):** an object's keys come out as required keys first, then optional keys, each group in schema order. Since 08.11. we send our own grammar instead (see below).
+- **Effect:** few-shot examples and fixtures should use the same order (the fixtures in `data/fixtures/valid` do). Otherwise the free and constrained modes see examples that the grammar itself could never produce.
+- **Comparison:** the canonical form sorts keys, so order never counts as a difference.
+- **Since v0.3.1 (11.11.2026) the order is ours:** the game and the harness send our own grammar (`grammar_gen.py`), which writes keys in the schema's order. So `on_near` and `on_enter` have their `filter` before `do`, and a `ray` or `burst` its optional fields before its event. `test_constrained_decoding_can_write_every_fixture` checks every fixture against the grammar with a small matcher (`harness/tests/gbnf_match.py`). It found that `elden_sorcery6`, written with `filter` first, could never have been produced under the old order.
+
+### C-36 – Packaging on the development machine
+*Found 05.11.2026*
+
+**Resolved 22.12.2026:** packaging works, and the package used for E5 was built this way. The two unexplained stalls were not investigated further.
+
+- **IncrediBuild is installed without a licence.** Unreal's shader compiling hands work to it by default, and a cook stalled for 15 minutes before falling back to local workers (`No shader compile worker state change in 900 seconds`). `r.XGEController.Enabled=0` in `DefaultEngine.ini` turns that off. This is separate from `BuildConfiguration.xml`, which only covers UnrealBuildTool. Uninstalling IncrediBuild would also settle it; that's for Artem to decide.
+- **The MCP toolsets switch on the GameFeatures plugin,** which logs an error without a `GameFeatureData` rule, and an error makes the cook fail. The rule is in `DefaultGame.ini`.
+- **Unexplained: the process hung after a finished cook.** The cook wrote `Exiting ShaderCompilingThread` and then nothing for 42 minutes. If it happens again: the cook is done, so stop it and run `package-game.ps1 -SkipCook`.
+- **Unexplained: one file took 15 minutes to compile,** with `cl.exe` almost idle (9 s of CPU in 10 minutes), against 3 minutes for 25 actions earlier that evening. Possibly the slow F: disk, not checked.
+- ~~Not verified: a full cook with these fixes~~ *Verified 08.11.:* a full cook with the Niagara Examples Pack took 7 minutes in all (the editor had compiled the shaders), no stall.
+- **The game target uses unity builds, the editor target didn't group the same files:** two file-local helpers with the same name in different `.cpp` files compile in the editor and fail when packaging. Give file-local helpers distinct names.
+- **Also packaged:** the MCP plugins get mounted in the game too. No server shows up in the log, but this wasn't examined further.
+- **On C::** the cooked packages live in Unreal's Zen store under `%LOCALAPPDATA%\UnrealEngine\Common\Zen`, about 2 GB.
+
+### C-24 – Adaptive unity and commits
+*Noted 04.11.2026*
+
+**Resolved 22.12.2026:** a note on build times for the development machine, nothing to fix.
+
+Adaptive unity is back on (`%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfiguration.xml`). Uncommitted files compile on their own, which is fast: 44–90 s against 540–700 s for rebuilding everything. After a commit they return to the shared unit, so the first build after a commit is slow again.
 
 ### C-42 – The API baseline is built but untried against a real provider
 *Noted 11.11.2026 · Resolved 15.12.2026: tried on OpenRouter (GPT-6 Luna, then one call each to GPT-6.2 Sol and Gemini 4 Neon, all valid). Provider, model names, reasoning setting and what differs are in `experiments/decisions.md` (Decided 15.12., O24, O25); the backend changes in `CHANGELOG.md`. The key now also comes from the git-ignored `.env`. Strict mode stays untried: E4 runs free mode only.*

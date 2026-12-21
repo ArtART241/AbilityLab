@@ -19,7 +19,7 @@ namespace
 	TAutoConsoleVariable<int32> CVarDebugDraw(TEXT("spell.DebugDraw"), 0, TEXT("1: spells also draw their debug shapes"));
 
 	// The systems used, relative to /Game/NiagaraExamples. DECISION: chosen from the pack's
-	// parameters (docs/findings/vfx-sources.md); first picks, to be tuned by looking at them.
+	// parameters; first picks, to be tuned by looking at them.
 	const TCHAR* Core = TEXT("FX_PickUp/NS_Pickup_Idle");
 	const TCHAR* Sparks = TEXT("FX_Sparks/NS_Spark_Continuous");
 	const TCHAR* SparkBurst = TEXT("FX_Sparks/NS_Spark_Burst");

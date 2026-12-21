@@ -44,8 +44,10 @@ results/smoke/
 experiments/runs/smoke/
 experiments/runs/E5-dryrun/
 
-# Fab content: licensed for use, not for redistribution (docs/findings/vfx-sources.md)
-AbilityLab/Content/NiagaraExamples/
+# Epic's assets (Third Person template, Niagara Examples Pack): not ours to redistribute.
+# README.md says how to add them. Only the game's own spell data is versioned.
+AbilityLab/Content/*
+!AbilityLab/Content/SpellData/
 
 # Instructions for Claude Code sessions, kept local
 CLAUDE.md

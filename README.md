@@ -1,119 +1,198 @@
-# Spell DSL with local language models
+# AbilityLab
 
-Prototype and measurement harness for the bachelor thesis *KI-native Videospiele mittels einer domänenspezifischen Sprache und lokal ausgeführter Sprachmodelle* (IU Internationale Hochschule, 2026). A small local language model translates a player's description of a spell into a program in a JSON-based DSL; the program is validated before the game runs it.
+**Describe a spell in your own words, and a language model on your own machine builds it while the game runs.**
 
-Status: **Spell DSL v0.3.1, Iteration 4** (tag `iteration-4`, 11.11.2026). Vocabulary, schema and grammar, validator L0–L3 in Python and C++, model harness, and a playable prototype in Unreal: describe a spell at the altar, a local model builds it while the game runs, cast it, and try it on a training ground with targets that shoot back. No measurements yet: every number so far is development data.
+AbilityLab is the prototype and measurement harness of the bachelor thesis *KI-native Videospiele mittels einer domänenspezifischen Sprache und lokal ausgeführter Sprachmodelle* (IU Internationale Hochschule, 2026). A small local language model translates a player's description into a program in a JSON-based language, the Spell DSL. The program is validated, then an Unreal Engine game interprets it. No generated code is ever executed.
 
-| Document | Content |
-|---|---|
-| `docs/spell-dsl-spec.md` | The specification of the language (v0.3.1) |
-| `docs/dsl-v0.3-draft.md`, `docs/dsl-v0.3.1-draft.md` | Why v0.3 and v0.3.1 changed the language, Artem's decisions, and the trial runs |
-| `CHANGELOG.md` | What changed per iteration, and why |
-| `docs/handover.md` | State of the project, and how to build and test it on the development machine |
-| `CAVEATS.md` | Known limitations and open points |
-| `experiments/plan.md` | What the experiments test, with which models and settings, and how often (draft) |
-| `experiments/decisions.md` | What of the plan is decided, what is open, and what is left to do |
-| `experiments/matrix.json`, `harness/experiment.py` | The experiments as models × modes × temperatures, and the runner that works through them unattended: `plan`, `run` (resumes after a crash), `run --smoke`, `status` |
-| `experiments/corpus/` | The evaluation corpus and how to write it |
-| `scripts/run-experiments.ps1` | The overnight run in one command: checks, a smoke test, then E1, E1-rerun, E2, E3; keeps Windows awake; `-Status` afterwards |
-| `docs/findings/` | Observations: the first run, four models compared, our DSL against Drake & Dong (2025), Elden Ring-style spells |
+The project is complete as of December 2026: DSL v0.3.1 is frozen, and all five experiments (E1–E5) have been run and analysed.
 
-## Layout
+## How it works
 
-| Path | Content |
-|---|---|
-| `harness/dsl/vocab.py` | The Spell DSL vocabulary, the single source for schema and validator |
-| `harness/dsl/schema_gen.py`, `grammar_gen.py`, `docs_gen.py` | Generate the schema, the grammar for constrained decoding (`schema/spell.gbnf`, no whitespace) and the prompt's language section; don't edit those files by hand |
-| `harness/dsl/validate.py`, `cap.py`, `semantic.py` | Validator: L0 parse → numbers capped to their range → L1 schema → L2 semantic rule |
-| `harness/dsl/salvage.py`, `fence.py` | L3 salvage; the fence policy in front of L0 |
-| `harness/dsl/canonical.py`, `metrics.py` | Canonical form and consistency metrics |
-| `harness/run.py`, `reevaluate.py` | Run a model and log every call; evaluate a log again without the model |
-| `prompts/`, `data/dev/` | The fixed prompt; development descriptions (not the evaluation corpus) |
-| `data/fixtures/` | Valid and invalid programs shared by all validators; invalid ones are named `<level>__<rule>__<case>.json` |
-| `data/validator_parity.jsonl` | Python's verdicts on about 4500 texts, which the C++ validator must match (`harness/parity_export.py`) |
-| `harness/export_game.py` | Writes schema, grammar and prompt into `AbilityLab/Content/SpellData` for the game |
-| `scripts/start-llama-server.ps1` | Starts llama-server with the fixed settings |
-| `scripts/package-game.ps1` | Packages the game to run without the editor |
-| `scripts/log-gpu.ps1` | Logs GPU memory, load, clock and power, and the RAM of the system, llama-server and the game, to CSV files while you play (FF1) |
-| `AbilityLab/` | Unreal project; validator, interpreter and the in-game flow are in `Source/AbilityLab/Spells/` |
+```
+player's text → local LLM (llama.cpp) → JSON program → validator → inventory → interpreter in Unreal
+                     ↑ grammar allows only valid Spell DSL
+```
 
-## Setup (Windows, NVIDIA GPU)
+"Breathe a short cone of fire that sets everything in front of me ablaze." becomes:
 
-Not versioned, placed locally:
+```json
+{
+  "name": "Incendio",
+  "style": { "element": "fire", "vfx": "sparks" },
+  "body": {
+    "type": "burst",
+    "at": { "anchor": "wand_tip" },
+    "shape": { "kind": "cone", "angle": 40, "length": 6 },
+    "look": "cloud",
+    "on_start": [
+      { "effect": "damage", "target": { "select": "occupants" }, "amount": 15 },
+      { "effect": "apply_state", "target": { "select": "occupants" }, "state": "burning", "duration": 5 }
+    ]
+  }
+}
+```
 
-- **llama.cpp** v0.7.0 (build b11669, commit 620d2225c), `llama-b11669-bin-win-cuda-13.4-x64.zip` + `cudart-llama-bin-win-cuda-13.4-x64.zip` from the [ggml-org releases](https://github.com/ggml-org/llama.cpp/releases/tag/b11669), extracted to `third_party/llama.cpp/b11669/`
-- **Gemma 3 4B IT, Q4_K_M** (`gemma-3-4b-it-Q4_K_M.gguf`, SHA-256 `882e8d2d…a0863`) from [ggml-org/gemma-3-4b-it-GGUF](https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF) at revision `d0976223`, placed in `models/`. Licence: Gemma Terms of Use.
-- **Further models** for comparison: see the table in `docs/handover.md`. Each has its own licence terms.
+The full language is described in the [specification](docs/spell-dsl-spec.md).
+
+## Results in short
+
+Five local models with 4 to 12 billion parameters, 30 spell descriptions in three complexity levels, 10 repetitions each:
+
+- **The grammar makes every program valid.** In the main experiment, 100 % of the programs were valid with constrained decoding, against 10–50 % without it.
+- **Valid doesn't mean fitting.** With constrained decoding, 38–70 % of the programs did what the description asked for. Two hosted models reached 94 % and 96 %.
+- **The frame cap decides the waiting time.** On an RTX 3060 shared with the game, a spell took a median of 3–6 s at a cap of 30 fps, and 13–30 s at 60 fps.
+
+Every table and test is in the [report](experiments/results/report.md), and the raw logs are in [`experiments/runs/`](experiments/runs).
+
+## Getting started
+
+### Requirements
+
+- Windows 10 or 11 with an NVIDIA GPU. The measurements ran on 12 GB of VRAM; the smallest model needs about 3 GB next to the game.
+- Python 3.11
+- Unreal Engine 5.8 and Visual Studio with the C++ workload, only for the game
+
+The analysis needs only Python: no GPU, no model and no Unreal.
+
+### Python
 
 ```powershell
+git clone https://github.com/ArtART241/AbilityLab.git
+cd AbilityLab
 py -3.11 -m venv .venv
-.venv\Scripts\python.exe -m pip install --no-cache-dir -r requirements.txt
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pytest harness/tests
+```
+
+### Model server
+
+1. Download [llama.cpp build b11669](https://github.com/ggml-org/llama.cpp/releases/tag/b11669) (`llama-b11669-bin-win-cuda-13.4-x64.zip` and `cudart-llama-bin-win-cuda-13.4-x64.zip`) and extract both to `third_party/llama.cpp/b11669/`.
+2. Put at least one model into `models/`. Each has its own licence terms.
+
+   | File | Source on Hugging Face |
+   |---|---|
+   | `gemma-3-4b-it-Q4_K_M.gguf` | `ggml-org/gemma-3-4b-it-GGUF`, revision `d0976223` |
+   | `NVIDIA-Nemotron3-Nano-4B-Q4_K_M.gguf` | `nvidia/NVIDIA-Nemotron-3-Nano-4B-GGUF` |
+   | `gemma-4-E4B_q4_0-it.gguf` | `google/gemma-4-E4B-it-qat-q4_0-gguf` |
+   | `gemma-4-12b-it-qat-q4_0.gguf` | `google/gemma-4-12B-it-qat-q4_0-gguf` |
+   | `Qwen3.5-9B-Q4_K_M.gguf` | `unsloth/Qwen3.5-9B-GGUF`, revision `3885219b` |
+
+   The SHA-256 of the file used is in every record of the runs E1–E3 (`model_sha256`).
+3. Start the server:
+
+   ```powershell
+   .\scripts\start-llama-server.ps1 -Model gemma-3-4b-it-Q4_K_M.gguf
+   ```
+
+### Game
+
+Epic's assets are not part of this repository, so the game needs three things added once:
+
+1. **Template content:** in Unreal 5.8, create a new C++ project from the *Third Person* template. Copy everything in its `Content` folder into `AbilityLab/Content/`.
+2. **Tag the player:** in `BP_ThirdPersonCharacter`, add the actor tag `Ally`, which healing spells look for.
+3. **Effects (optional):** add Epic's free [Niagara Examples Pack](https://www.fab.com/listings/0e188eca-4e54-4fb2-a9ed-d8b8a565e600) through the editor's Fab panel, so that it ends up in `AbilityLab/Content/NiagaraExamples`.
+
+Then open `AbilityLab/AbilityLab.uproject` and let it compile. The development level also held a dummy and a few boxes next to the start. They aren't needed, since the training ground is built from code.
+
+To build the C++ from the command line, with the editor closed:
+
+```powershell
+& "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" AbilityLabEditor Win64 Development "-Project=$PWD\AbilityLab\AbilityLab.uproject" -WaitMutex
 ```
 
 ## Usage
 
+### Play
+
+1. Start the model server (see above), then press Play in the editor.
+2. Walk to the purple altar in front of you, look at it and left-click.
+3. Describe a spell and press Enter (Esc cancels). The game keeps running while the bar fills.
+4. Cast with keys **1–5**. When all five slots are full, a new spell replaces the oldest.
+5. **T** takes you to the training ground and back: shooters, dummies, an ally, boxes and crates. **R** resets it.
+
+The game uses whichever model the server has loaded. It expects the server at `http://127.0.0.1:8080`; use `-SpellLlmUrl=<address>` for another one. Useful console commands: `spell.Fx 0` turns effects off, `spell.DebugDraw 1` shows shapes, and `Spell.Cast <fixture>` casts a program from `data/fixtures/valid/`.
+
+`.\scripts\package-game.ps1` packages the game into `Packaged/`, to run without the editor.
+
+### Run a model without the game
+
 ```powershell
-.venv\Scripts\python.exe -m pytest harness/tests              # tests
-.venv\Scripts\python.exe -m harness.dsl.schema_gen            # after editing vocab.py: regenerate the schema
-.venv\Scripts\python.exe -m harness.dsl.docs_gen              # after editing vocab.py or the template: regenerate the prompt's language section
-.venv\Scripts\python.exe -m harness.dsl.grammar_gen           # after editing vocab.py or schema_gen.py: regenerate the grammar
-.venv\Scripts\python.exe -m harness.export_game               # after editing vocab.py or the prompt: update the game's copies
-.venv\Scripts\python.exe -m harness.parity_export             # after changing validator rules: new verdicts for the C++ test
-.venv\Scripts\python.exe -m harness.dsl.validate program.json # validate one program
+.venv\Scripts\python.exe -m harness.run data/dev/descriptions.jsonl --mode both --reps 3
+.venv\Scripts\python.exe -m harness.dsl.validate program.json
 ```
 
-### Running a model
+`--mode` is `free`, `constrained` or `both`. Logs go to `runs/`, which is not versioned. Hosted models work through any OpenAI-style API with `--backend api`; see `harness.run --help`.
+
+### Reproduce the analysis
 
 ```powershell
-.\scripts\start-llama-server.ps1 -Model <file in models\>     # terminal 1: start the model server (port 8080)
-.venv\Scripts\python.exe -m harness.run data/dev/descriptions.jsonl --mode both --reps 3   # terminal 2: writes runs/<run id>.jsonl
-.venv\Scripts\python.exe -m harness.reevaluate runs/<run id>.jsonl                         # both fence policies, no model needed
+.venv\Scripts\python.exe -m harness.analysis
 ```
 
-`--mode`: `free`, `constrained` (our grammar, sent instead of the schema) or `both`. `--thinking on` lets the model think first; start the server with `-Reasoning on` for it (off is the study's setting, `CAVEATS.md` C-31).
+This reads the raw logs in `experiments/runs/` and rewrites `experiments/results/`. It takes about 10 minutes.
 
-A hosted model as the baseline, through any OpenAI-style API (key in an environment variable, never logged; `CAVEATS.md` C-42):
+### Repeat the experiments
 
 ```powershell
-$env:OPENAI_API_KEY = "<your key>"
-.venv\Scripts\python.exe -m harness.run data/dev/descriptions.jsonl --backend api --url https://api.openai.com/v1 --api-model <model snapshot> --reps 3
+.venv\Scripts\python.exe -m harness.experiment plan
+.\scripts\run-experiments.ps1
+.\scripts\run-e5.ps1
 ```
- `--fence`: `reject` (pure JSON only) or `strip` (one enclosing code fence is removed first). `runs/` is not versioned, so keep the logs a result is based on. The start script turns hidden reasoning off, as the study design requires; each log line records `reasoning_chars`, which must be 0.
 
-Compare logs: `python scripts/compare_runs.py "20261105*"`. Run several models: `scripts/run_models.ps1`.
+The first command lists what would run. The second runs E1, its rerun, E2 and E3. The third runs E5 in the packaged game. E4 uses hosted models and needs an API key in `.env`; the settings are in `experiments/matrix.json`.
 
-### Playing the prototype
+## Repository layout
 
-1. Start the model server: `.\scripts\start-llama-server.ps1`, or with another model `.\scripts\start-llama-server.ps1 -Model gemma-4-12b-it-qat-q4_0.gguf`. The game uses what the server has loaded and needs no change. To switch, stop the server with Ctrl+C and start it again; the game can stay open.
-2. Start the game: press Play in `AbilityLab/AbilityLab.uproject`, or run the packaged `AbilityLab.exe`.
-3. Walk to the purple altar in front of you, look at it, and left-click.
-4. Describe a spell, press Enter (Esc cancels). The game keeps running while the bar fills.
-5. Cast with keys 1–5. There are five slots; when they're full, a new spell replaces the oldest.
-6. **T** takes you to the training ground and back: shooters that attack you, dummies, an ally, boxes, crates. **R** resets it. You have 100 health, shown bottom left.
+| Path | Content |
+|---|---|
+| `AbilityLab/` | Unreal project. The spell code is in `Source/AbilityLab/Spells/`, the rest of `Source/` is Epic's template |
+| `harness/` | Python: the DSL and its validator (`dsl/`), model backends, experiment runner, analysis, tests |
+| `schema/`, `prompts/` | Generated JSON Schema and grammar; the fixed prompt with its few-shot examples |
+| `data/` | Development descriptions, valid and invalid example programs, texts that compare both validators |
+| `experiments/` | Plan, decisions, corpus with checklists and reference programs, raw runs, results |
+| `scripts/` | PowerShell scripts for the server, packaging, logging and the experiment runs |
+| `docs/` | Language specification, reasons behind its versions, findings during development |
+| `drafts/` | The prototype of DSL v0.3, kept as a record |
 
-Spell effects come from Epic's free Niagara Examples Pack, which is not in git: add it to `AbilityLab/Content/NiagaraExamples` through the editor's Fab panel. `spell.Fx 0` turns effects off, `spell.DebugDraw 1` shows the debug shapes.
+## Documentation
 
-Whether a spell was valid, repaired or fizzled, and why, is in `Saved/Logs/AbilityLab.log` (lines with `[Forge]`). Each spell also adds a row to `Saved/SpellMeasurements.csv`: which model answered, how long it took, the verdict, the frame cap and window, and the frame times while it was built and just before. For VRAM, GPU load and RAM, run `.\scripts\log-gpu.ps1` next to the game; its files are stamped in local time, so they line up with the game's. The server is expected at `http://127.0.0.1:8080`; another address: `-SpellLlmUrl=<address>`. In the editor, `Spell.Cast <fixture>` in the console still casts a fixture.
+| Document | Content |
+|---|---|
+| [Language specification](docs/spell-dsl-spec.md) | The Spell DSL v0.3.1 |
+| [Experiment plan](experiments/plan.md) | What was tested and how, frozen with the tag `prereg-v1` before the first counted run |
+| [Decisions](experiments/decisions.md) | Every study decision with its date and reason, including those made after the runs |
+| [Results](experiments/results/report.md) | All tables and hypothesis tests |
+| [Test system](experiments/system.md) | Hardware, drivers and settings of the measurements |
+| [Corpus](experiments/corpus/README.md) | How the 30 descriptions were written and checked |
+| [Changelog](CHANGELOG.md) | What changed per iteration, and why |
+| [Known limitations](CAVEATS.md) | What the prototype and the study don't cover |
 
-### Packaging
+## Development
 
-With the editor closed: `.\scripts\package-game.ps1`. The result is `Packaged\Windows\AbilityLab.exe` in the repository (`-Output <folder>` puts it elsewhere; `-Engine <folder>` if UE 5.8 isn't in its default place). It only needs llama-server running next to it. The editor's Package Project runs the same command, so it isn't faster.
-
-After changing only C++ or `Content/SpellData`, `-SkipCook` reuses the last cook and saves most of the time. Problems seen on the development machine: `CAVEATS.md` C-36.
-
-### Tests in Unreal
-
-Editor closed; `UnrealEditor-Cmd.exe` is in the engine's `Engine\Binaries\Win64`, and results go to `AbilityLab/Saved/Logs/AbilityLab.log`.
+`harness/dsl/vocab.py` is the single source of the language. The schema, the grammar, the prompt's language section and the game's copies are generated from it, so don't edit those by hand:
 
 ```powershell
-# validator (including parity with Python), inventory, stream parsing
+.venv\Scripts\python.exe -m harness.dsl.schema_gen
+.venv\Scripts\python.exe -m harness.dsl.docs_gen
+.venv\Scripts\python.exe -m harness.dsl.grammar_gen
+.venv\Scripts\python.exe -m harness.export_game
+```
+
+The validator exists in Python and in C++. After changing a rule, change both, run `python -m harness.parity_export`, and run the automation tests in Unreal:
+
+```powershell
 UnrealEditor-Cmd.exe AbilityLab\AbilityLab.uproject "-ExecCmds=Automation RunTests AbilityLab.Spell; Quit" -unattended -nullrhi -nosound -nosplash
-
-# all from here on: add one of -SpellSmokeTest, -SpellSmokeCorpus, -SpellTrainingTest, -SpellForgeTest (needs the server)
-UnrealEditor-Cmd.exe AbilityLab\AbilityLab.uproject /Game/ThirdPerson/Lvl_ThirdPerson -game -nullrhi -nosound -unattended -nosplash -SpellForgeTest
-
-# the player's way, in a window, with screenshots in Saved/SpellUiTest (needs the server)
-UnrealEditor.exe AbilityLab\AbilityLab.uproject /Game/ThirdPerson/Lvl_ThirdPerson -game -windowed -resx=1280 -resy=720 -nosound -unattended -nosplash -SpellUiTest
 ```
 
-What each test does and doesn't show: `CAVEATS.md` C-23.
+The other test modes, and what each one does and doesn't show, are in `CAVEATS.md`, C-23.
+
+## Use of AI
+
+A major part of the development was assisted by Claude Opus 5.5 (Anthropic), including the checklists and the reference programs of the corpus. Artem wrote the 30 descriptions and reviewed every checklist and reference program before the experiments. The documents name who decided what.
+
+## Third-party content
+
+- **Epic Games:** the C++ files outside `Source/AbilityLab/Spells/` come from the Unreal Engine Third Person template and carry Epic's copyright notice. Epic's assets are not included.
+- **llama.cpp and the models** are not included and have their own licences.
+
+This repository has no open-source licence. It is public so that the thesis can be checked.
